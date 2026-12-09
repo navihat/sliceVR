@@ -1,0 +1,13 @@
+# Người review mặc định theo module (xem bảng module trong AGENTS.md).
+# Quy tắc khớp sau cùng được áp dụng.
+# navihat = Thái (Graphing), Nhoc-To = Duy (XR), Muteki-DLM = Hùng (UI)
+
+*                           @navihat @Nhoc-To @Muteki-DLM
+
+/Assets/_Project/Core/      @navihat @Nhoc-To @Muteki-DLM
+/Assets/_Project/XR/        @Nhoc-To
+/Assets/_Project/Graphing/  @navihat
+/Assets/_Project/UI/        @Muteki-DLM
+
+/Assets/Plugins/            @navihat
+/Assets/Scenes/Main.unity   @Nhoc-To

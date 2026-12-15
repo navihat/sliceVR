@@ -1,6 +1,7 @@
 # Ý tưởng dự án: SliceVR
 
 > Tổng hợp từ các buổi trao đổi 08–09/12/2026. Mục "Cần hỏi giảng viên" chưa có câu trả lời; khi có, ghi vào [`DECISIONS.md`](../decisions/DECISIONS.md).
+> Cập nhật 15/12: chuyển sang hình thức **lab khám phá tự do**; thêm đầu dò điểm, giữ nhiều lát cắt, kéo p liên tục, tiếp tuyến; bỏ điểm tới hạn tự động và nhập hàm tùy ý. Cùng ngày thêm tô màu theo độ cao và bật/tắt stereo.
 
 ## Đề tài
 
@@ -29,6 +30,8 @@ Hướng đã chọn dùng lại được parser và đường cong một biến
 
 Phần VR mang lại so với màn hình: cảm nhận chiều sâu bằng stereo, quan sát bằng quay đầu, đứng trên mặt cong như đứng trên địa hình.
 
+**Hình thức:** lab khám phá tự do, không dẫn từng bước. Người dùng tự đặt giả thuyết ("p bao nhiêu thì thành yên ngựa?"), thao tác, đo và quan sát. App không có câu hỏi hay chấm điểm bên trong; nhiệm vụ gợi mở nằm trên phiếu giấy trong lượt đánh giá (xem mục Đánh giá).
+
 ## Một lượt dùng mẫu (z = x² − y²)
 
 1. Người dùng đeo kính, thấy mặt yên ngựa có hệ trục Oxyz và vạch chia.
@@ -37,7 +40,11 @@ Phần VR mang lại so với màn hình: cảm nhận chiều sâu bằng stere
 4. Nhìn giữ thanh trượt **c** để kéo: tấm phẳng trượt dọc Ox, đường đỏ đổi theo.
 5. Bảng 2D bên cạnh vẽ lại đường đỏ kèm công thức, ví dụ x = 1 → z = 1 − y².
 6. Đổi sang **"Cắt theo y"** thì thấy parabol ngửa lên. Người dùng nhận ra gốc tọa độ là điểm yên ngựa.
-7. **"Cắt theo z"** cho đường đồng mức; **"Giữ lát cắt"** nhiều lần để có chồng đường đồng mức.
+7. **"Cắt theo z"** cho đường đồng mức.
+8. **"Giữ lát cắt"** để lưu đường hiện tại với màu riêng (tối đa 5 lát), rồi đổi c hoặc đổi trục để so sánh; bảng 2D chồng các lát cùng trục.
+9. Nhìn vào một điểm trên mặt hoặc trên đường thiết diện: **đầu dò** hiện (x, y, z), nhìn giữ để ghim (tối đa 3 điểm). Nhìn giữ một điểm trên đường thiết diện thì hiện **tiếp tuyến** và độ dốc m.
+10. Với z = x² + p·y², nhìn giữ nút ▶ để **p tăng liên tục**: mặt chuyển từ bát sang máng rồi yên ngựa.
+11. Bật **tô màu theo độ cao** để thấy vùng cao thấp (có thanh chú giải); **tắt stereo** để so sánh cảm nhận độ sâu giữa hai chế độ.
 
 ```
   [Chọn hàm]   [Tham số p]   [Mô hình 3D]   [Bảng 2D thiết diện]   [Cắt x | y | z]
@@ -46,18 +53,28 @@ Phần VR mang lại so với màn hình: cảm nhận chiều sâu bằng stere
 
 ## Tính năng theo 3 tầng
 
-### Tầng 1: Lõi toán (bắt buộc)
+### Tầng 1: Lõi toán và công cụ lab (bắt buộc)
 
-1. **Dựng mặt cong z = f(x, y)** từ danh sách hàm mẫu (yên ngựa, paraboloid, sin–cos, mặt nón...) hoặc hàm người dùng nhập; có hệ trục, vạch chia và thanh trượt tham số p.
+1. **Dựng mặt cong z = f(x, y)** từ danh sách hàm mẫu (yên ngựa, paraboloid, sin–cos, mặt nón...); có hệ trục và vạch chia.
 2. **Cắt mặt bằng mặt phẳng x = c, y = c, z = c**: hiện đường thiết diện trên mô hình 3D và vẽ lại trên bảng 2D. Lát z = c là đường đồng mức.
 
-Nhập hàm: bàn phím trong VR bằng nhìn giữ rất chậm, nên **nhập ở chế độ 2D trên điện thoại trước rồi mới bấm "Vào VR"**, hoặc chỉ chọn từ danh sách mẫu.
+3. **Đầu dò điểm (probe):** nhìn vào mặt hoặc đường thiết diện thì hiện (x, y, z); nhìn giữ để ghim, tối đa 3 điểm. Tính giao tia nhìn với mặt bằng cách bước dọc tia rồi chia đôi, không dùng `MeshCollider` vì mesh đổi liên tục khi kéo p.
+4. **Giữ nhiều lát cắt:** tối đa 5 lát, mỗi lát một màu (bảng Okabe-Ito, an toàn cho người mù màu), đóng băng cùng giá trị p lúc giữ và ghi p trong nhãn. Bảng 2D chồng các lát cùng trục; khác trục thì chuyển tab, vì x = c, y = c, z = c nằm trên ba hệ trục 2D khác nhau.
+5. **Kéo p liên tục:** chế độ "nhìn giữ để chạy" (còn nhìn thì p còn đổi), khác với "nhìn giữ để chọn". Chỉ mặt cong đổi, camera không đổi nên không vi phạm quy tắc 9. Khoảng p cố định, `ZLimit` cố định để mặt không tràn khung.
+6. **Tiếp tuyến của đường thiết diện:** độ dốc tại điểm được chọn là đạo hàm riêng (lát x = c cho ∂f/∂y, lát y = c cho ∂f/∂x), tính bằng sai phân trung tâm. Tại điểm không khả vi (đỉnh mặt nón) hiện "không có tiếp tuyến". Không áp dụng cho lát z = c.
+
+7. **Tô màu theo độ cao:** màu đỉnh theo z đã chuẩn hóa theo `ZLimit`, dùng bảng màu liên tục an toàn cho người mù màu (kiểu viridis, không dùng cầu vồng), có thanh chú giải z_min–z_max. Mặc định tắt để đường thiết diện nổi rõ; bật bằng một nút.
+
+Thứ tự ưu tiên: 3 → 4 → 5 → 6 → 7. Nếu trượt tiến độ thì cắt từ cuối lên.
+
+**Chỉ chọn hàm từ danh sách mẫu.** Nhập hàm tùy ý bị bỏ (15/12): bàn phím trong VR bằng nhìn giữ rất chậm, còn nhập ở màn hình 2D trước khi vào VR tốn công cho một tính năng ngoài trọng tâm chấm điểm.
 
 ### Tầng 2: Lớp VR (bắt buộc)
 
 | Phần | Chương |
 | --- | --- |
 | Hiển thị stereo, chỉnh méo thấu kính theo kính Shinecon | Ch.3 |
+| **Bật/tắt stereo** để so sánh cảm nhận độ sâu: khi tắt, hai mắt cùng nhìn một ảnh (IPD = 0), vẫn chia đôi màn hình và theo vết đầu; chuyển bằng tối màn hình ngắn. Số liệu đưa vào phiếu đánh giá | Ch.4 |
 | Theo vết hướng đầu, thí nghiệm đo độ trôi và độ rung, bộ lọc One-Euro | Ch.6 |
 | Tương tác bằng ánh nhìn: con trỏ, nhìn giữ để chọn, thanh trượt | Ch.7 |
 | Thiết kế tránh say VR | Ch.5 |
@@ -68,11 +85,17 @@ Nhập hàm: bàn phím trong VR bằng nhìn giữ rất chậm, nên **nhập 
 Theo thứ tự ưu tiên:
 
 1. **Đứng trên mặt cong** (chế độ địa hình): phóng to mặt cong, người dùng nhảy giữa 3–4 điểm đứng đặt sẵn, có chuyển cảnh tối màn hình. Đây là lý do mạnh nhất để làm bằng VR.
-2. Tô màu theo độ cao.
-3. Âm thanh không gian: cao độ theo z tại điểm đang nhìn, âm báo khi lát cắt qua cực trị.
-4. Viên bi lăn theo hướng dốc nhất, dừng ở cực tiểu.
+2. Âm thanh không gian: cao độ theo z tại điểm đang nhìn, âm báo khi lát cắt qua cực trị.
+3. Viên bi lăn theo hướng dốc nhất, dừng ở cực tiểu.
 
 **Thứ tự làm:** tầng 1 và tầng 2 chạy song song từ đầu; hai tầng này đủ để nộp đạt yêu cầu.
+
+### Không làm
+
+- **Điểm tới hạn tự động** (quét lưới, Newton, phân loại cực trị): tốn 2–3 ngày, ngoài khả năng của hai sprint còn lại. Người dùng tự tìm cực trị bằng lát cắt và đầu dò.
+- **Nhập hàm tùy ý.**
+- **Câu hỏi "đoán trước, kiểm tra sau" trong app:** lab không dẫn từng bước; việc này chuyển thành phiếu nhiệm vụ giấy.
+- **Mặt phẳng cắt nghiêng hoặc xoay tự do:** cần điều khiển nhiều bậc tự do chỉ bằng nhìn giữ.
 
 ## Phần dùng lại từ 3d_grapher
 
@@ -105,15 +128,17 @@ Theo thứ tự ưu tiên:
 
 5–10 bạn cùng lớp, mã ẩn danh P01, P02…; không đưa dữ liệu cá nhân vào repo.
 
+Vì app là lab nên người tham gia cần **3–4 phiếu nhiệm vụ gợi mở** trên giấy, ví dụ: "tìm giá trị p để z = x² + p·y² thành yên ngựa", "so sánh hai lát x = 0 và x = 1 của z = x² − y²", "tại (1, 0), đường cắt y = 0 dốc bao nhiêu?". Một phiếu cho người tham gia xem cùng một mặt với stereo bật rồi tắt và chấm độ sâu cảm nhận 1–5 mỗi chế độ (dữ liệu cho Ch.4). Phiếu xếp giữa bài kiểm tra trước và sau. Thời gian một lượt vẫn khoảng 15 phút.
+
 ## Cần hỏi giảng viên
 
 1. Người học là ai? Đề xuất: sinh viên năm 1–2 học giải tích nhiều biến.
 2. Mặt cong hàm số có được tính là "thiết diện hình học 3D" theo đề tài đã đăng ký không, hay phải là khối đa diện?
 3. Dùng lại code từ môn AR có được chấp nhận không, và cần ghi rõ ở đâu?
 4. Tên đề tài có được thêm phụ đề không?
-5. Có cần phần thiết kế bài học (learning design) đầy đủ như môn AR không?
+5. App theo dạng lab khám phá tự do (kèm phiếu nhiệm vụ giấy, không dẫn từng bước) có đủ không, hay cần phần thiết kế bài học (learning design) đầy đủ như môn AR?
 
-Câu tóm tắt để trình bày: *"Mô phỏng thiết diện của mặt cong z = f(x, y) trong VR. Người dùng cắt mặt bằng các mặt phẳng, xem đường thiết diện và đường đồng mức, và đứng trên mặt cong để quan sát cực trị và điểm yên ngựa. Chạy trên kính Cardboard."*
+Câu tóm tắt để trình bày: *"Mô phỏng thiết diện của mặt cong z = f(x, y) trong VR. Người dùng tự khám phá như trong phòng thí nghiệm: cắt mặt bằng các mặt phẳng, giữ nhiều lát cắt để so sánh, đo điểm bằng đầu dò, xem tiếp tuyến, kéo tham số p để thấy mặt biến dạng, và (nếu kịp) đứng trên mặt cong để quan sát cực trị và điểm yên ngựa. Chạy trên kính Cardboard."*
 
 ## Từ khoá tham khảo
 

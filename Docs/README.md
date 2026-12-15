@@ -10,4 +10,4 @@ Cấu trúc theo dự án 3d_grapher.
 | [`team/`](team/) | Kiến trúc và interface [`project-overview.md`](team/project-overview.md); quy ước code [`coding-conventions.md`](team/coding-conventions.md); nhánh, PR [`gitflow.md`](team/gitflow.md); làm việc với Unity [`unity-workflow.md`](team/unity-workflow.md); cam kết nhóm [`team-contract.md`](team/team-contract.md) |
 | `weekly_report/` | Báo cáo tiến độ gửi giảng viên (nếu cần), tạo khi có báo cáo đầu tiên |
 
-**Đang chạy:** [Sprint 1 (07/12 – 13/12)](sprints/sprint-01.md)
+**Đang chạy:** [Sprint 2 (14/12 – 20/12)](sprints/sprint-02.md)

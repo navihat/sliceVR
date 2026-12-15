@@ -8,6 +8,8 @@ Khi quyết định ở đây mâu thuẫn với `Docs/planning/`, quyết đị
 
 | Ngày | Quyết định | Nguồn | Biên bản |
 | --- | --- | --- | --- |
+| 2026-12-15 | Thêm **tô màu theo độ cao** (chuyển từ tầng 3 lên tầng 1, mặc định tắt) và **bật/tắt stereo** (tầng 2, Ch.4: tắt = IPD 0, chuyển bằng tối màn hình ngắn). Cả hai không chặn Gate 1; cắt tô màu đầu tiên khi trượt tiến độ, giữ bật/tắt stereo vì là số liệu Ch.4 | `hop-nhom` | [ý tưởng](../planning/y-tuong-du-an.md) |
+| 2026-12-15 | Hình thức **lab khám phá tự do** (không guided learning). Thêm vào tầng 1: đầu dò điểm, giữ nhiều lát cắt (tối đa 5), kéo p liên tục bằng nhìn giữ để chạy, tiếp tuyến của đường thiết diện. **Bỏ:** điểm tới hạn tự động, nhập hàm tùy ý (chỉ chọn từ danh sách mẫu). Câu hỏi đoán-kiểm-tra không nằm trong app mà thành phiếu nhiệm vụ giấy. Hướng lab cần hỏi GV cùng câu 5 | `hop-nhom` | [ý tưởng](../planning/y-tuong-du-an.md) |
 | 2026-12-09 | Quản lý mã bằng GitHub (`navihat/sliceVR`) + Git LFS; cấu trúc thư mục, quy ước và quy trình theo 3d_grapher | `<bổ sung>` | — |
 | 2026-12-09 | Phân công giữ vai như 3d_grapher: Thái – `Graphing/` và quản lý dự án; Duy – `XR/`, `Main.unity`, build APK; Hùng – `UI/` và đánh giá với người dùng | `<bổ sung>` | — |
 | 2026-12-09 | Tên sản phẩm **SliceVR**. **(Chưa chốt)** phụ đề đề tài "Khảo sát mặt cong z = f(x, y) bằng lát cắt trong thực tại ảo", chờ GV đồng ý | `<bổ sung>` | [ý tưởng](../planning/y-tuong-du-an.md) |

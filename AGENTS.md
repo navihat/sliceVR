@@ -1,6 +1,6 @@
 # AGENTS.md — SliceVR: Mô phỏng thiết diện hình học 3D
 
-App VR trên Android chạy với kính VR Shinecon (kính đặt điện thoại, giống Google Cardboard). Người dùng xem mặt cong z = f(x, y) có hệ trục, rồi cắt mặt bằng mặt phẳng x = c, y = c, z = c để thấy đường thiết diện và đường đồng mức. Học phần AC4010 – Thực tại ảo. Nhóm 3 người, hạn nộp **hết ngày 28/12/2026**.
+App VR trên Android chạy với kính VR Shinecon (kính đặt điện thoại, giống Google Cardboard). Người dùng xem mặt cong z = f(x, y) có hệ trục, rồi cắt mặt bằng mặt phẳng x = c, y = c, z = c để thấy đường thiết diện và đường đồng mức. Học phần AC4010 – Thực tại ảo. Nhóm 3 người, hạn nộp **hết ngày 30/12/2026**.
 
 **Trọng tâm chấm điểm gồm phần toán và phần kỹ thuật VR** theo đề cương: stereo và hồ sơ thấu kính (Ch.3), thiết kế tránh say VR (Ch.5), theo vết hướng đầu và thí nghiệm đo (Ch.6), tương tác bằng ánh nhìn (Ch.7), đánh giá với người dùng (Ch.9). Chỉ vẽ được đồ thị thì chưa đủ.
 

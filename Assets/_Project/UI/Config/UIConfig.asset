@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43a1afb636e3fec4f9120e3c0557e685, type: 3}
+  m_Name: UIConfig
+  m_EditorClassIdentifier: SliceVR.UI::SliceVR.UI.UIConfig
+  _dwellTimeSeconds: 1.5
+  _sliceStep: 0.25
+  _parameterPStep: 0.5
+  _rotationStepDegrees: 45
+  _panelDistanceMeters: 2
+  _normalColor: {r: 0.08, g: 0.34, b: 0.58, a: 0.64}
+  _hoverColor: {r: 0.18, g: 0.58, b: 0.88, a: 0.8}
+  _activeColor: {r: 0.06, g: 0.68, b: 0.94, a: 0.88}
+  _dwellProgressColor: {r: 1, g: 0.82, b: 0.28, a: 1}
+  _disabledColor: {r: 0.16, g: 0.26, b: 0.38, a: 0.34}

@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10c7dc493cb3330489f8c45ac0e2c72b, type: 3}
+  m_Name: FunctionCatalog
+  m_EditorClassIdentifier: SliceVR.UI::SliceVR.UI.FunctionCatalog
+  _presets:
+  - _displayName: "Y\xEAn ng\u1EF1a"
+    _displayFormula: "z = x\xB2 \u2212 y\xB2"
+    _expression: x^2 - y^2
+    _learningNote: "T\u1EA1i (0, 0): c\u1EAFt x cho parabol \xFAp xu\u1ED1ng, c\u1EAFt y cho parabol ng\u1EEDa l\xEAn"
+    _range: 2
+    _zLimit: 4
+    _hasParameterP: 0
+    _pMin: -1
+    _pMax: 1
+    _pDefault: 1
+  - _displayName: Paraboloid
+    _displayFormula: "z = x\xB2 + y\xB2"
+    _expression: x^2 + y^2
+    _learningNote: "C\u1EF1c ti\u1EC3u t\u1EA1i (0, 0); \u0111\u01B0\u1EDDng \u0111\u1ED3ng m\u1EE9c z = c (c > 0) l\xE0 \u0111\u01B0\u1EDDng tr\xF2n"
+    _range: 2
+    _zLimit: 4
+    _hasParameterP: 0
+    _pMin: -1
+    _pMax: 1
+    _pDefault: 1
+  - _displayName: "S\xF3ng sin\u2013cos"
+    _displayFormula: "z = sin(x)\xB7cos(y)"
+    _expression: sin(x)*cos(y)
+    _learningNote: "Nhi\u1EC1u c\u1EF1c \u0111\u1EA1i, c\u1EF1c ti\u1EC3u v\xE0 \u0111i\u1EC3m y\xEAn ng\u1EF1a xen k\u1EBD"
+    _range: 3
+    _zLimit: 2
+    _hasParameterP: 0
+    _pMin: -1
+    _pMax: 1
+    _pDefault: 1
+  - _displayName: "M\u1EB7t n\xF3n"
+    _displayFormula: "z = \u221A(x\xB2 + y\xB2)"
+    _expression: sqrt(x^2 + y^2)
+    _learningNote: "\u0110\u1EC9nh nh\u1ECDn t\u1EA1i (0, 0); l\xE1t x = 0 cho \u0111\u01B0\u1EDDng ch\u1EEF V, l\xE1t z = c l\xE0 \u0111\u01B0\u1EDDng tr\xF2n"
+    _range: 2
+    _zLimit: 4
+    _hasParameterP: 0
+    _pMin: -1
+    _pMax: 1
+    _pDefault: 1
+  - _displayName: "H\u1ECD tham s\u1ED1 p"
+    _displayFormula: "z = x\xB2 + p\xB7y\xB2"
+    _expression: x^2 + p*y^2
+    _learningNote: "\u0110\u1ED5i p t\u1EEB +1 \u2192 0 \u2192 \u22121: m\u1EB7t \u0111\u1ED5i t\u1EEB b\xE1t sang m\xE1ng r\u1ED3i sang y\xEAn ng\u1EF1a"
+    _range: 2
+    _zLimit: 4
+    _hasParameterP: 1
+    _pMin: -1
+    _pMax: 1
+    _pDefault: 1

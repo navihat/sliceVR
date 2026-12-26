@@ -1,0 +1,95 @@
+using SliceVR.UI;
+using SliceVR.XR;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using VRControls;
+
+namespace SliceVR.Sandbox
+{
+    /// <summary>Điểm lắp các bản thử riêng của Duy, không gắn tự động vào Main.</summary>
+    [DisallowMultipleComponent]
+    [DefaultExecutionOrder(-100)]
+    public sealed class DuySandbox : MonoBehaviour
+    {
+        private const string SandboxPath = "Assets/Scenes/Sandbox/Duy.unity";
+        private Transform _graph;
+        private TrackingRecorder _recorder;
+        private StereoControl _stereo;
+        private GazePointer _pointer;
+        private GraphGazePanel _panel;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Register()
+        {
+            SceneManager.sceneLoaded -= Connect;
+            SceneManager.sceneLoaded += Connect;
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+                Connect(SceneManager.GetSceneAt(i), LoadSceneMode.Additive);
+        }
+
+        private static void Connect(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.path == "Assets/_Project/VRControls/Scenes/VR_ControlsSettingsTest.unity")
+            {
+                foreach (var root in scene.GetRootGameObjects())
+                    if (root.TryGetComponent<VRControlsSettingsUI>(out var ui))
+                        Ensure<DuyCalibration>(ui.gameObject);
+                return;
+            }
+            if (scene.path != SandboxPath) return;
+            GameObject rig = null;
+            Transform graph = null;
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (root.name == "Graph") graph = root.transform;
+                if (root.name == "Rig") rig = root;
+            }
+            if (!graph || !rig)
+            {
+                Debug.LogError("Thiếu Graph hoặc Rig ở cấp gốc của sandbox Duy.");
+                return;
+            }
+            Ensure<DuySandbox>(rig)._graph = graph;
+        }
+
+        private static T Ensure<T>(GameObject owner) where T : Component =>
+            owner.TryGetComponent(out T component) ? component : owner.AddComponent<T>();
+
+        private void Start()
+        {
+            if (!_graph) return;
+            var left = transform.Find("LeftEye");
+            var right = transform.Find("RightEye");
+            if (!left || !right || !left.TryGetComponent(out Camera l) || !right.TryGetComponent(out Camera r))
+            {
+                Debug.LogError("Cần hai camera Rig/LeftEye và Rig/RightEye để chạy sandbox Duy.");
+                return;
+            }
+
+            var router = VRControlsRouter.GetOrCreateForScene(gameObject.scene);
+            _stereo = Ensure<StereoControl>(gameObject);
+            _stereo.Bind(l, r);
+            _pointer = Ensure<GazePointer>(gameObject);
+            Ensure<GazeCursor>(gameObject);
+            _recorder = Ensure<TrackingRecorder>(gameObject);
+
+            var panel = new GameObject("Graph Gaze Panel", typeof(RectTransform));
+            SceneManager.MoveGameObjectToScene(panel, gameObject.scene);
+            _panel = panel.AddComponent<GraphGazePanel>();
+            _panel.Build(transform.position, _pointer);
+            Ensure<GraphRotationControls>(_graph.gameObject).Bind(_panel, _pointer, router);
+            _panel.TargetAt(5).Select.AddListener(_recorder.ChangeTrial);
+            _panel.TargetAt(6).Select.AddListener(_recorder.Toggle);
+            _panel.TargetAt(7).Select.AddListener(() => _stereo.SetStereo(!_stereo.StereoEnabled));
+            _panel.TargetAt(8).Select.AddListener(() => _pointer.SmoothingEnabled = !_pointer.SmoothingEnabled);
+        }
+
+        private void LateUpdate()
+        {
+            if (!_panel) return;
+            _panel.ShowTools(_recorder.Mode == TrackingRecorder.Trial.Drift ? "Trôi 120 s" : "Rung 30 s",
+                _recorder.Recording ? "Dừng" : "Ghi CSV", _stereo.StereoEnabled ? "Stereo bật" : "Stereo tắt",
+                _pointer.SmoothingEnabled ? "Lọc bật" : "Lọc tắt", _recorder.Status);
+        }
+    }
+}

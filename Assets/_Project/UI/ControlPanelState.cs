@@ -82,6 +82,8 @@ namespace SliceVR.UI
             return ModelYawDegrees;
         }
 
+        internal void SyncModelYaw(float degrees) => ModelYawDegrees = degrees;
+
         public bool ToggleHideHalfSurface()
         {
             HideHalfSurface = !HideHalfSurface;

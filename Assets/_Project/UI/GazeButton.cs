@@ -1,4 +1,5 @@
 using System;
+using SliceVR.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -9,7 +10,7 @@ namespace SliceVR.UI
     /// Nút điều khiển world-space hỗ trợ tương tác nhìn giữ (gaze dwell).
     /// Cần gắn kèm BoxCollider trên cùng GameObject để tia nhìn từ GazePointer bắn trúng.
     /// </summary>
-    public class GazeButton : MonoBehaviour, IGazeSelectable
+    public class GazeButton : MonoBehaviour, IGazeSelectable, IGazeTarget
     {
         private static readonly Color DefaultNormal = new Color(0.08f, 0.34f, 0.58f, 0.64f);
         private static readonly Color DefaultHover = new Color(0.18f, 0.58f, 0.88f, 0.80f);
@@ -27,6 +28,8 @@ namespace SliceVR.UI
 
         private bool _isHovered;
         private bool _isActiveHighlight;
+        private Collider _hitArea;
+        private IGazePointer _pointer;
 
         public event Action Clicked;
         public event Action<GazeButton> HoverEntered;
@@ -36,6 +39,37 @@ namespace SliceVR.UI
         public bool IsHovered => _isHovered;
         public bool IsActiveHighlight => _isActiveHighlight;
         public string TooltipDescription => _tooltipDescription;
+        public int TabOrder { get; private set; }
+        public GazeMode Mode => GazeMode.Select;
+        public bool IsAvailable => this && IsInteractable && _hitArea && _hitArea.enabled;
+
+        public void BindGaze(IGazePointer pointer, int tabOrder)
+        {
+            _pointer?.Unregister(this);
+            _hitArea = GetComponent<Collider>();
+            _pointer = pointer;
+            TabOrder = tabOrder;
+            if (isActiveAndEnabled) _pointer?.Register(this);
+        }
+
+        public bool TryHit(Ray ray, float maxDistance, out float distance)
+        {
+            distance = 0f;
+            if (!IsAvailable || !_hitArea.Raycast(ray, out var hit, maxDistance)) return false;
+            distance = hit.distance;
+            return true;
+        }
+
+        public void OnTabFocus(bool focused)
+        {
+            if (focused) OnGazeEnter();
+            else OnGazeExit();
+        }
+
+        // Các nút của bảng chỉ chọn một lần, không chạy liên tục.
+        void IGazeTarget.OnGazeStay(float seconds) { }
+
+        private void OnEnable() => _pointer?.Register(this);
 
         private void Awake()
         {
@@ -56,6 +90,7 @@ namespace SliceVR.UI
 
         private void OnDisable()
         {
+            _pointer?.Unregister(this);
             if (_isHovered)
             {
                 _isHovered = false;

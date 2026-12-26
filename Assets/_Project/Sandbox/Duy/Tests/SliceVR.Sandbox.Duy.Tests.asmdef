@@ -1,0 +1,13 @@
+{
+    "name": "SliceVR.Sandbox.Duy.Tests",
+    "rootNamespace": "SliceVR.Sandbox.Tests",
+    "references": [
+        "SliceVR.Sandbox.Duy", "SliceVR.Core", "SliceVR.XR", "SliceVR.XR.Duy", "SliceVR.UI",
+        "UnityEngine.TestRunner", "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

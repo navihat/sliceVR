@@ -30,15 +30,16 @@ APK cục bộ ngày 18/12 nằm tại `Builds/Android/SliceVR-Duy-Gaze.apk`, d�
 | W A S D hoặc joystick | Chỉ đồ thị xoay. Tín hiệu cần ngắt bộ đếm. Nhả cần rồi nhìn vào nút để dùng lại nhìn giữ. |
 | Tab rồi Space | Vạch vàng báo nút được chọn. Tab chỉ chuyển mục. Space kích hoạt ngay, mũi tên ở Smooth đi một bước 15°. Giữ đầu yên không gây bấm lần hai. |
 | Nhìn vào một nút khác sau Tab | Quyền điều khiển trở lại ánh nhìn. |
+| **Căn hướng** | Đợi 1,5 giây. Hình tối khoảng 0,3 giây, hướng ngang trở về phía trước. Góc xoay mô hình giữ nguyên. Nút tạm khóa khi ghi hoặc lưu dữ liệu. |
 | **Stereo bật** | Hình tối khoảng 0,3 giây. Hai khung hình vẫn còn, khoảng cách hai camera về 0. Nhìn ra ngoài rồi chọn lại để khôi phục. |
 | **Lọc tắt** | Bật lọc One Euro cho hướng con trỏ. Camera vẫn dùng hướng đầu gốc. |
 
-Thứ tự Tab đi qua **Trái → Lên → Gốc → Xuống → Phải → Bài đo → Ghi CSV → Stereo → Lọc** rồi lặp lại. Khi nhấn nhanh liên tiếp, đợi khoảng 0,35 giây giữa hai lần để bộ lọc xung Y1 phân biệt hai lần bấm.
+Thứ tự Tab đi qua **Trái → Lên → Gốc → Xuống → Phải → Bài đo → Ghi CSV → Stereo → Lọc → Căn hướng** rồi lặp lại. Khi nhấn nhanh liên tiếp, đợi khoảng 0,35 giây giữa hai lần để bộ lọc xung Y1 phân biệt hai lần bấm.
 
 ## 2. Build và thử trên Android
 
 1. Mở **File → Build Profiles**. Chọn hồ sơ Android, nhấn **Switch Profile** nếu chưa kích hoạt. Kiểm tra **Scene List** của hồ sơ đang dùng, kể cả khi có **Override Global Scene List**.
-2. Xác nhận chỉ hai cảnh được bật theo thứ tự dưới đây. Cấu hình chung trong dự án đã có đúng thứ tự. Trong Inspector của **VR Controls Settings UI** ở màn hiệu chỉnh, **Next Scene Name** là `Duy`.
+2. Xác nhận chỉ hai cảnh được bật theo thứ tự dưới đây. Kiểm tra lại ở mỗi máy vì cấu hình thử này chưa được commit. Trong Inspector của **VR Controls Settings UI** ở màn hiệu chỉnh, **Next Scene Name** là `Duy`.
    - **0** — `Assets/_Project/VRControls/Scenes/VR_ControlsSettingsTest.unity`
    - **1** — `Assets/Scenes/Sandbox/Duy.unity`
 3. Tắt **Build App Bundle**, chọn **Build** để tạo APK trong `Builds/Android` hoặc **Build And Run** khi điện thoại đã kết nối USB và cho phép gỡ lỗi. Kiểm tra ứng dụng cũ trùng mã gói trước khi cài đè. Sao lưu dữ liệu cần giữ trước khi thay bản cũ.
@@ -70,17 +71,34 @@ New-Item -ItemType Directory -Force -Path '.\Builds\Measurements' | Out-Null
 
 ## 4. Thử một nút riêng dùng chung GazePointer
 
-Các bước này tùy chọn. Bản Duy đã có sẵn chín nút. Thử ở Duy và chờ nhóm chốt Core trước khi nối Main.
+Các bước này tùy chọn. Bản Duy đã có sẵn mười nút. Thử ở Duy trước khi nối Main.
 
 1. Dừng Play, chọn **Rig → Add Component → Gaze Pointer** nếu chưa có. Đặt **Dwell Seconds** bằng 1,5 và **Max Distance** bằng 4. Trong Duy, **Gaze Cursor** được tự thêm khi Play. Nếu thử ở sandbox trống, gắn cả hai cùng trên đối tượng tâm hai mắt có theo vết đầu.
 2. Tạo **GameObject → UI → Canvas**, đặt **Render Mode** là **World Space**. Ví dụ khi Rig hướng +Z, đặt Canvas lệch so với vị trí Rig `(0.8, 0.5, 1.8)` mét, xoay `(0,0,0)`, scale đều `0.001`. Tạo một Button con ở tâm, kích thước khoảng 260 × 150. Để bảng đứng yên trong thế giới.
-3. Chọn Button, thêm **Gaze Target**. Khóa Inspector thứ nhất hoặc mở thêm một Inspector để kéo đúng **component Gaze Pointer** từ Rig vào ô **Pointer**. Đặt **Tab Order** bằng 9 hoặc lớn hơn để nối sau chín nút có sẵn. Một vật 3D có Collider cũng dùng được.
+3. Chọn Button, thêm **Gaze Target**. Khóa Inspector thứ nhất hoặc mở thêm một Inspector để kéo đúng **component Gaze Pointer** từ Rig vào ô **Pointer**. Đặt **Tab Order** bằng 10 hoặc lớn hơn để nối sau mười nút có sẵn. Một vật 3D có Collider cũng dùng được.
 4. Để thử **Select**, chọn **Mode → Select**. Tạo một khối nhỏ làm dấu, kéo khối vào **Button → On Click()**, chọn **GameObject → SetActive(bool)** và bỏ chọn ô bool. Play rồi nhìn giữ nút để ẩn khối. Với đối tượng không có Button, dùng **On Select**. Tránh nối cùng hành động ở cả hai nơi vì cả hai được gọi.
 5. Để thử **Run**, xem ngay các mũi tên ở Smooth. Nếu tự nối, chọn **Mode → Run** và gắn **On Run (Single)** vào hàm nhận một `float` động. Giá trị là số giây của phần frame sau ngưỡng. Nhân với tốc độ để thay đổi tham số liên tục. **On Progress** nhận giá trị 0–1. Dùng **On Select** để xử lý một bước khi người dùng bấm Chọn. **On Tab** nhận trạng thái để tô sáng nút riêng.
 6. Kiểm tra rời giữa chừng, đổi nút, vô hiệu hóa nút, bấm Chọn khi vòng gần đầy và ngắt kết nối tay cầm. Trong sandbox khác, nếu cần Tab và Chọn, dùng một **VR Controls Router** trong scene hoặc router có sẵn từ màn hiệu chỉnh.
 
-## 5. Khi nhóm chốt giao diện chung
+## 5. Nối bảng của Hùng với XR trong Main
 
-- Đối chiếu `XR/Duy/Contracts` với Core của Thái, thống nhất thời gian của sự kiện Run và thứ tự Tab với Hùng. Đổi các tham chiếu thử sang Core trong lần tích hợp chính thức. Giữ chiều phụ thuộc từ UI và XR về Core.
-- Kiểm tra một nút chọn và một nút chạy trên bảng của Hùng. Thử chữ, khoảng cách, kích thước vùng chọn trên kính thật. Xác nhận tia nhìn trúng cả hai mắt và điều khiển không cần tay cầm.
-- Khi được phép tích hợp Main, dùng Unity Editor gắn thành phần vào Rig và các nút chính thức. Không sao chép bảng đo thử của Duy vào Main. Thử chuỗi chọn hàm → đổi trục cắt → đổi c → xem thiết diện 3D và 2D → khởi động lại. Chỉ chốt S2-16 sau khi chạy APK đó trên kính.
+APK 18/12 chưa có nút **Căn hướng**. Dùng Play hoặc build lại để thử mã hiện tại.
+
+1. Mở `Assets/Scenes/Main.unity`. Thêm **Gaze Pointer** và **Gaze Cursor** trên **Rig** đã có **Stereo Head Tracker**. Giữ nhãn MainCamera ở LeftEye. Không thêm Sandbox Gaze Tester lên camera VR.
+2. Kéo `Assets/_Project/UI/Prefabs/LabControlRig.prefab` vào scene, đặt gốc prefab trùng vị trí Rig và hướng ban đầu về +Z cùng phía với Graph. Giữ bảng độc lập với Rig. Kiểm tra mô hình không che nút.
+3. Trên Control Panel Controller, kiểm tra View Follower và Recenter Button đã được gán. Các nút Gaze Button có BoxCollider tự đăng ký với Gaze Pointer. Tránh gắn thêm Gaze Target lên cùng nút. Tắt Follow Enabled nếu muốn bảng cố định.
+4. Tắt tay cầm. Xoay đầu, nhìn giữ nút đặt lại 1,5 giây. Khi hình tối, Rig căn lại yaw về +Z và bảng trở về tư thế ban đầu. Kiểm tra góc cúi/ngẩng, độ nghiêng đầu, vị trí đứng, góc xoay mô hình và giá trị c được giữ nguyên. Rời nút rồi nhìn lại mới kích hoạt lần nữa.
+5. Nếu khởi chạy Main trực tiếp và cần phím tắt, thêm VR Controls Router vào một đối tượng gốc riêng. Tab chuyển mục, Select kích hoạt. Sandbox Duy vẫn có hiệu chỉnh, gán nút và xoay bằng cần gạt. Cần gạt đổi c trên bảng chung chưa được nối.
+6. Chọn Main làm scene khởi động trong Build Profiles cho bản tích hợp. Thử APK trên kính, kiểm tra cả hai mắt cùng tối và mỗi lần nhìn chỉ kích hoạt một lần. Danh sách scene ở mục 2 dành cho APK thử riêng.
+
+### Interface để tích hợp
+
+| Thành phần | Cách dùng |
+| --- | --- |
+| `SliceVR.Core.IGazePointer` | XR cung cấp tia nhìn, mục tiêu, tiến độ và sự kiện chọn. UI đăng ký và hủy đăng ký mục tiêu theo vòng đời của nút. |
+| `SliceVR.Core.IGazeTarget` | GazeButton và GazeTarget dùng chung GazeSession. Select kích hoạt một lần. Run trả số giây sau khi đủ ngưỡng và dừng khi rời. |
+| `SliceVR.Core.IViewRecenter` | StereoHeadTracker nhận `TryRecenter(onCentered)`. Callback chạy lúc hình tối để UI ResetToInitialPose. Lệnh trả false khi chưa sẵn sàng. Đường XR không gọi thêm RecenterView của backend. |
+| `SliceVR.Core.IStereoControl` | StereoControl đổi IPD. Dùng chung ViewFade với Recenter để tránh hai chuyển đổi chồng nhau. |
+| `VRControls.IVRControlsSource` | GazePointer.BindInput nhận nguồn input tùy chọn. Mặc định dùng router đang có. Khi không có router, vẫn nhìn giữ được. |
+
+Khi ghép với S3-06 của Thái, giữ một assembly Core chung. MockLabBackend có thể hiển thị dữ liệu mẫu. Chọn hàm, đổi c, xoay mô hình và stereo trên bảng chung còn cần backend thật. Chỉ chốt Gate 2 sau khi thử với đồ thị thật trên kính.

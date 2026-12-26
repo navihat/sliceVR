@@ -1,4 +1,5 @@
 using System.Globalization;
+using SliceVR.Core;
 using TMPro;
 using UnityEngine;
 
@@ -52,6 +53,9 @@ namespace SliceVR.UI
         private ControlPanelState _state;
         private ILabBackend _backend;
         private SandboxGazeTester _sandboxGazeTester;
+        private IGazePointer _pointer;
+        private IViewRecenter _view;
+        private int _nextTabOrder;
         private GazeButton _hoveredButton;
 
         public ControlPanelState State => _state;
@@ -66,7 +70,12 @@ namespace SliceVR.UI
             var mainCam = Camera.main;
             if (mainCam != null)
             {
+                // MainCamera là mắt trái. Luôn lấy tia và mốc hướng từ Rig ở giữa hai mắt.
+                _pointer = mainCam.GetComponentInParent<IGazePointer>();
+                _view = mainCam.GetComponentInParent<IViewRecenter>();
                 mainCam.TryGetComponent(out _sandboxGazeTester);
+                if (_pointer != null && _sandboxGazeTester)
+                    _sandboxGazeTester.enabled = false;
             }
 
             if (_backendBehaviour is ILabBackend assignedBackend)
@@ -205,6 +214,7 @@ namespace SliceVR.UI
 
             button.HoverEntered += HandleButtonHoverEntered;
             button.HoverExited += HandleButtonHoverExited;
+            if (_pointer != null) button.BindGaze(_pointer, _nextTabOrder++);
         }
 
         private void HandleButtonHoverEntered(GazeButton button)
@@ -286,9 +296,23 @@ namespace SliceVR.UI
 
         private void OnRecenterClicked()
         {
+            if (_view != null)
+            {
+                if (!_view.TryRecenter(OnViewCentered))
+                    ShowStatus("Chưa thể đặt lại hướng. Hãy nhìn ngang và thử lại.");
+                return;
+            }
+
+            // HungTest không có cảm biến và vẫn dùng camera giả lập.
             _sandboxGazeTester?.ResetViewToInitial();
-            _viewFollower?.ResetToInitialPose();
             _backend?.RecenterView();
+            OnViewCentered();
+        }
+
+        private void OnViewCentered()
+        {
+            if (!this) return;
+            if (_viewFollower) _viewFollower.ResetToInitialPose();
             ShowStatus("Đã đặt lại góc nhìn và bảng về vị trí ban đầu.");
         }
 

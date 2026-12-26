@@ -11,7 +11,7 @@ Hai ứng dụng lưu cấu hình nút riêng. Mỗi lần mở mặc định **
 
 ## Ba chế độ và nút ẩn bảng
 
-Trong Duy, ngẩng lên trên đồ thị để thấy thanh chọn chế độ. Nút đang bật có màu xanh lá. Các bảng chính giữ nguyên tọa độ trong phòng. Xoay và phóng to thu nhỏ chỉ tác động lên hộp đồ thị.
+Trong Duy, ngẩng lên trên đồ thị để thấy thanh chọn chế độ. Nút đang bật có màu xanh lá. Khi tiến, lùi hoặc dịch ngang trong Room, bảng Hùng, thanh chế độ và các bảng của Duy đi cùng vị trí giữa hai mắt. Chúng giữ nguyên hướng để bạn quay đầu nhìn tới các nút. Hộp, đồ thị, hệ trục và lát cắt giữ nguyên vị trí trong phòng. Chỉ các lệnh xoay và thu phóng mới trực tiếp thay đổi góc hoặc tỉ lệ hộp.
 
 | Chế độ | Chọn nút | Căn lại |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Chọn **Ẩn bảng** để chỉ xem mô hình. Nhìn về ngang tầm mắt, 
 
 1. Thử **cầm máy trên tay**, ở khu vực trống, đủ sáng. Khi quét và khi mất mốc, hai mắt dùng chung hình từ camera sau. Hình này không cho biết chính xác khoảng cách tới vật cản. Khi vào VR, hình camera sẽ ẩn. Không đi bộ khi kính che khuất tầm nhìn.
 2. Mở SliceVR Room, cấp quyền camera và cầm máy ngang. Dịch máy chậm sang hai bên trước sàn, mặt bàn hoặc tường có chi tiết. Vùng tô xanh có viền là phần mặt phẳng ARCore đã nhận. Khi thấy **Đã nhận mặt phẳng**, hướng máy nhìn thẳng và giữ yên. Ứng dụng chờ ít nhất hai giây kể từ lúc nhận mặt phẳng và kiểm tra hướng máy ổn định trước khi vào VR. Nếu chưa thấy vùng xanh, đổi bề mặt hoặc tăng ánh sáng. Tâm hộp nằm phía trước khoảng 1,9 m, không đặt trực tiếp lên mặt vừa quét.
-3. Dịch điện thoại sang ngang khoảng 20–30 cm và giữ hướng máy. Hộp và bảng phải thay đổi vị trí trên màn hình theo phối cảnh. Quay về chỗ cũ để kiểm tra độ lệch. Chọn **Ẩn bảng** trước khi thử quan sát từ bên cạnh. Khi hiện lại, bảng ở vị trí cũ trong phòng.
+3. Xem dòng **Cách tâm hộp** trên thanh chế độ. Giữ nguyên hướng và đưa điện thoại về phía đồ thị khoảng 30 cm. Khoảng cách sẽ giảm từ khoảng 190 cm xuống 160 cm. Đồ thị trông lớn hơn, còn các nút giữ nguyên kích thước và vị trí trên màn hình. Lùi về mốc cũ, sau đó dịch sang ngang để quan sát mặt bên. Chọn **Ẩn bảng** nếu các nút che khuất đồ thị. Khi hiện lại, bảng vẫn ở cùng khoảng cách với người dùng. Dòng `[Room] Box distance` trong log Android ghi khoảng cách đến tâm hộp tính bằng cm khi số đo thay đổi.
 4. Khi mất định vị, dừng di chuyển và hướng camera về vùng đã quét. Hình camera hiện lại và ứng dụng tạm khóa thao tác đồ thị. Khi tìm lại mốc, ứng dụng tự trở về cảnh cũ. Nếu không khôi phục, mở lại ứng dụng để tạo phiên mới.
 5. **Căn IMU** trong Room đặt lại cả vị trí và hướng gốc theo tư thế hiện tại khi hình tối. Chỉ dùng khi muốn đặt lại cả phòng. Mốc không lưu xuyên các lần mở ứng dụng.
 

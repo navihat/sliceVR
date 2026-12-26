@@ -6,7 +6,7 @@ using VRControls;
 
 namespace SliceVR.Sandbox
 {
-    // Thanh chế độ đứng yên trong phòng. Chỉ nút gọi lại di chuyển khi đã ẩn bảng.
+    // Thanh chế độ giữ nguyên hướng khi người dùng quay đầu.
     public sealed class ExhibitControls : MonoBehaviour
     {
         private static readonly Color Normal = new Color32(16, 34, 57, 255);
@@ -21,6 +21,11 @@ namespace SliceVR.Sandbox
         private ControlPanelController _lab;
         private GazeCursor _cursor;
         private Text _hint;
+        private Text _distance;
+        private Transform _box;
+        private StereoHeadTracker _tracker;
+        private float _nextReading;
+        private int _lastCm = -1;
         private float _tabStart = -1;
         private float _warningUntil;
         private Quaternion _showDirection;
@@ -79,6 +84,29 @@ namespace SliceVR.Sandbox
 
         public bool HasController => _router.Adapter.IsControllerConnected || Application.isEditor;
 
+        public void ShowBoxDistance(Transform box)
+        {
+            _box = box;
+            _tracker = _pointer.GetComponent<StereoHeadTracker>();
+            _distance = Label(_hint.transform, _hint.font, 38);
+            _distance.rectTransform.sizeDelta = new Vector2(900, 54);
+            _distance.rectTransform.anchoredPosition = new Vector2(0, 63);
+            _distance.color = new Color32(132, 247, 226, 255);
+        }
+
+        private void UpdateDistance()
+        {
+            if (!_box || _tracker.RoomBlocked || Time.unscaledTime < _nextReading) return;
+            _nextReading = Time.unscaledTime + .25f;
+            int cm = Mathf.RoundToInt(100 * Vector3.Distance(_pointer.transform.position, _box.position));
+            if (cm == _lastCm) return;
+            _lastCm = cm;
+            _distance.text = $"Cách tâm hộp {cm} cm";
+#if SLICEVR_ROOM
+            Debug.Log($"[Room] Box distance {cm} cm");
+#endif
+        }
+
         public void SelectMode(InteractionMode mode)
         {
             if (mode == InteractionMode.ControllerOnly && !HasController)
@@ -107,6 +135,7 @@ namespace SliceVR.Sandbox
         private void LateUpdate()
         {
             if (!_pointer || !_pointer.enabled || !_router) return;
+            UpdateDistance();
             if (_pointer.Mode == InteractionMode.ControllerOnly && !HasController)
                 SelectMode(InteractionMode.Combined);
             var frame = _router.Current;

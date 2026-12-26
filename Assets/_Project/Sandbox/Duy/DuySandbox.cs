@@ -27,6 +27,7 @@ namespace SliceVR.Sandbox
         private VRControlsSettingsUI _settings;
         private DuyCalibration _calibration;
         private GameObject _graphContainer;
+        private Transform _uiOrigin;
         private bool _measurementBusy;
         private StereoHeadTracker _tracker;
         private VRParkShortcutBridge _shortcuts;
@@ -105,16 +106,25 @@ namespace SliceVR.Sandbox
             box.BindEyes(left, right);
             _tracker = GetComponent<StereoHeadTracker>();
             _tracker.EnableNeutralPose();
+            // Gốc riêng chỉ nhận dịch chuyển của tâm hai mắt. Nếu làm con của Rig,
+            // bảng sẽ quay cùng tia nhìn và người dùng không thể nhìn tới các nút bên cạnh.
+            var ui = new GameObject("Duy UI");
+            SceneManager.MoveGameObjectToScene(ui, gameObject.scene);
+            _uiOrigin = ui.transform;
+            _uiOrigin.position = transform.position;
             if (!_toolsOnly) ConnectLab(box, _tracker);
 
             var panel = new GameObject("Graph Gaze Panel", typeof(RectTransform));
-            SceneManager.MoveGameObjectToScene(panel, gameObject.scene);
+            panel.transform.SetParent(_uiOrigin, false);
             _panel = panel.AddComponent<GraphGazePanel>();
             _panel.Build(transform.position, _pointer, _lab != null);
             var menu = new GameObject("Exhibit Controls", typeof(RectTransform));
-            SceneManager.MoveGameObjectToScene(menu, gameObject.scene);
+            menu.transform.SetParent(_uiOrigin, false);
             _exhibit = menu.AddComponent<ExhibitControls>();
             _exhibit.Build(_pointer, _router, _panel, _lab);
+#if SLICEVR_ROOM || UNITY_EDITOR
+            _exhibit.ShowBoxDistance(container.transform);
+#endif
             _panel.Calibration.Select.AddListener(OpenCalibration);
             _panel.TargetAt(0).Select.AddListener(() => box.StepYaw(-1));
             _panel.TargetAt(1).Select.AddListener(() => box.StepPitch(-1));
@@ -241,7 +251,7 @@ namespace SliceVR.Sandbox
             {
                 // Không đặt nextSceneName. Lưu hoặc đóng chỉ kết thúc phiên hiệu chỉnh tại chỗ.
                 var owner = new GameObject("Duy Controls Settings");
-                SceneManager.MoveGameObjectToScene(owner, gameObject.scene);
+                owner.transform.SetParent(_uiOrigin, false);
                 _settings = owner.AddComponent<VRControlsSettingsUI>();
                 _calibration = owner.AddComponent<DuyCalibration>();
             }
@@ -267,11 +277,14 @@ namespace SliceVR.Sandbox
                     "Assets/_Project/UI/Prefabs/LabControlRig.prefab")?.GetComponent<ControlPanelController>();
 #endif
             if (!_labPrefab) return;
-            _lab = Instantiate(_labPrefab, transform.position, Quaternion.identity);
+            _lab = Instantiate(_labPrefab, transform.position, Quaternion.identity, _uiOrigin);
             _lab.RecenterRequest = RequestCenter;
-            SceneManager.MoveGameObjectToScene(_lab.gameObject, gameObject.scene);
             var follower = _lab.GetComponent<UIViewFollower>();
-            if (follower) follower.FollowEnabled = false;
+            if (follower)
+            {
+                follower.FollowEnabled = false;
+                follower.enabled = false;
+            }
             var backend = _graph.gameObject.AddComponent<DuyLabBackend>();
             backend.Bind(_graph, box, _stereo, view);
             _lab.BindBackend(backend);
@@ -282,6 +295,15 @@ namespace SliceVR.Sandbox
         private void LateUpdate()
         {
             if (!_panel) return;
+            // Sau Update của StereoHeadTracker, trước LateUpdate của GazePointer.
+            // Cập nhật cả khi bảng ẩn hoặc đang gán nút để tránh nhảy vị trí khi mở lại.
+            if (!_uiOrigin.position.Equals(transform.position))
+            {
+                _uiOrigin.position = transform.position;
+                // GazeButton dùng Collider.Raycast ngay trong khung hình này.
+                if (_lab && _lab.isActiveAndEnabled && _pointer.Mode != InteractionMode.ControllerOnly)
+                    Physics.SyncTransforms();
+            }
             if (_pointer.Mode == InteractionMode.ControllerOnly && !_exhibit.HasController)
                 _exhibit.SelectMode(InteractionMode.Combined);
             if (_settings && _settings.gameObject.activeSelf)

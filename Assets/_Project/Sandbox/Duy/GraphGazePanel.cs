@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace SliceVR.Sandbox
 {
-    /// <summary>Bảng cố định trong không gian. Tia nhìn đi từ tâm Rig, không lệch theo mắt trái.</summary>
+    /// <summary>Bảng giữ hướng cố định. Tia nhìn đi từ tâm Rig, không lệch theo mắt trái.</summary>
     public sealed class GraphGazePanel : MonoBehaviour
     {
         private static readonly Color Normal = new Color32(16, 34, 57, 255);

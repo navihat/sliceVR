@@ -33,7 +33,7 @@ $launcher = Get-Content -LiteralPath "$templates/launcherTemplate.gradle" -Raw
 if ($Room) {
     $id = 'vn.slicevr.duy.room'
     $name = 'SliceVR-Room'
-    $version = '0.1.4-room'
+    $version = '0.1.5-room'
     $aar = Get-ChildItem -LiteralPath "$env:USERPROFILE/.gradle/caches/modules-2/files-2.1/com.google.ar/core/1.45.0" -Recurse -Filter core-1.45.0.aar | Select-Object -First 1
     if (!$aar) { throw 'Cần ARCore 1.45.0 trong bộ nhớ đệm Gradle.' }
     $java = New-Item -ItemType Directory -Path "$work/RoomJava" -Force
@@ -65,7 +65,7 @@ if ($Room) {
     $name = 'SliceVR-Duy-Gallery'
     $version = '0.1.3-gallery'
 }
-$code = if ($Room) { '5' } else { '4' }
+$code = if ($Room) { '6' } else { '4' }
 $launcher.Replace('**APPLICATIONID**',$id).Replace('**VERSIONNAME**',$version).Replace('**VERSIONCODE**',$code) |
     Set-Content -LiteralPath "$plugins/launcherTemplate.gradle" -Encoding utf8NoBOM
 $log = "$Staging/$name.log"

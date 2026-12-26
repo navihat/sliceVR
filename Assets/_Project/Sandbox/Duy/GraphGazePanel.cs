@@ -153,7 +153,7 @@ namespace SliceVR.Sandbox
             button.transform.SetPositionAndRotation(head.position + facing * Vector3.forward * 1.55f, facing);
             Rescue.enabled = !counting;
             if (!button.activeSelf) button.SetActive(true);
-            _rescueButton.color = counting || pointer.Focus == Rescue ? Highlight : Normal;
+            _rescueButton.color = counting || ReferenceEquals(pointer.Focus, Rescue) ? Highlight : Normal;
             _centerHint.text = message ?? "Nhìn giữ để căn IMU";
         }
 

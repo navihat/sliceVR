@@ -27,6 +27,7 @@ namespace VRControls
         public JoystickTravel StickTravel => _stickTravel;
         public int TabTaps => _tabTaps;
         public int SelectTaps => _selectTaps;
+        public int RecenterTaps { get; private set; }
         public void ShowVr(bool enabled) => InVr = enabled && VrAvailable && IsOpen;
         private VRControlsProfile _draftProfile;
         private readonly VRControlsGui _gui = new VRControlsGui();
@@ -39,7 +40,6 @@ namespace VRControls
         private VRControlFrame _frame;
         private int _tabTaps;
         private int _selectTaps;
-        private int _firstAction;
         private float _angle;
         private string _lastButton = "";
         private bool _lastHeld;
@@ -65,7 +65,6 @@ namespace VRControls
             IsOpen = true;
             _restoreDefaults = false;
             _lastButton = "";
-            _firstAction = 0;
             _showTravel = false;
             ClearTravel();
             InputState.onChange += RecordControllerEvent;
@@ -77,7 +76,7 @@ namespace VRControls
         {
             _preview.Reset();
             _frame = default;
-            _tabTaps = _selectTaps = 0;
+            _tabTaps = _selectTaps = RecenterTaps = 0;
             _angle = 0;
         }
 
@@ -157,6 +156,7 @@ namespace VRControls
             _frame = _preview.Sample(adapter, _draftProfile, targetRouter.RawAxis, now, Time.unscaledDeltaTime, false);
             if (_frame.TabDown) _tabTaps++;
             if (_frame.SelectDown) _selectTaps++;
+            if (_frame.RecenterDown) RecenterTaps++;
             _angle += _frame.SnapTurnDeltaDegrees;
         }
 
@@ -209,22 +209,20 @@ namespace VRControls
             Box(new Rect(24, 130, 682, 486), Panel, 14);
             _gui.Label(new Rect(48, 139, 210, 34), "GÁN NÚT", 19, Accent, true);
             var actions = VRControlsProfile.Actions;
-            if (actions.Length > 2 && _gui.Button(new Rect(478, 135, 202, 36), "Nút tiếp theo", Surface, Ink))
-                _firstAction = _firstAction + 2 < actions.Length ? _firstAction + 2 : 0;
-            for (int i = _firstAction; i < Mathf.Min(actions.Length, _firstAction + 2); i++)
+            for (int i = 0; i < actions.Length; i++)
             {
                 var action = actions[i];
-                float y = 178 + (i - _firstAction) * 51;
-                var row = new Rect(48, y, 632, 45);
+                float y = 172 + i * 40;
+                var row = new Rect(48, y, 632, 38);
                 bool listening = _setup.Binding && _setup.Target == action;
-                _gui.Label(new Rect(48, y, 147, 45), $"{i + 1}. Nút {VRControlsProfile.Label(action)}", 20, Ink, true);
+                _gui.Label(new Rect(48, y, 147, 38), $"{i + 1}. {VRControlsProfile.Label(action)}", 20, Ink, true);
                 string hint = action == VRControlActionId.Tab ? "Chuyển mục / Đổi chế độ" :
-                    action == VRControlActionId.Select ? "Xác nhận / Tương tác" : "";
-                _gui.Label(new Rect(195, y, 250, 45), hint, 17, Subtle);
+                    action == VRControlActionId.Select ? "Xác nhận / Tương tác" : "Lấy hướng hiện tại làm tâm";
+                _gui.Label(new Rect(195, y, 250, 38), hint, 17, Subtle);
                 string name = listening ? $"Đang chờ  {_setup.SecondsLeft(Time.unscaledTime):F1} s" :
                     _draftProfile.GetBinding(action);
-                Box(new Rect(451, y, 229, 45), listening ? Accent : Surface);
-                _gui.Label(new Rect(455, y, 221, 45), string.IsNullOrEmpty(name) ? "Chưa gán" : name,
+                Box(new Rect(451, y, 229, 38), listening ? Accent : Surface);
+                _gui.Label(new Rect(455, y, 221, 38), string.IsNullOrEmpty(name) ? "Chưa gán" : name,
                     19, listening ? Background : Ink, true, TextAnchor.MiddleCenter);
                 if (!_gui.Hit(row)) continue;
                 ToggleBinding(action);
@@ -306,7 +304,8 @@ namespace VRControls
             _gui.Label(new Rect(906, 208, 326, 30), last, 18, Ink, true, TextAnchor.MiddleRight);
             DrawAxisPlot();
             DrawLamp(746, "TAB", _frame.TabHeld, _tabTaps);
-            DrawLamp(994, "CHỌN", _frame.SelectHeld, _selectTaps);
+            DrawLamp(911, "CHỌN", _frame.SelectHeld, _selectTaps);
+            DrawLamp(1076, "CĂN IMU", _frame.RecenterHeld, RecenterTaps);
         }
 
         // Several reports can arrive between two rendered frames, including push and release.
@@ -394,10 +393,10 @@ namespace VRControls
 
         private void DrawLamp(float x, string label, bool held, int taps)
         {
-            Box(new Rect(x, 521, 238, 76), held ? Green : Surface);
-            Dot(new Vector2(x + 24, 559), 8, held ? Background : Subtle);
-            _gui.Label(new Rect(x + 44, 526, 178, 32), label, 20, held ? Background : Ink, true);
-            _gui.Label(new Rect(x + 44, 558, 178, 29), $"Tap Count   {taps}", 17, held ? Background : Subtle);
+            Box(new Rect(x, 521, 156, 76), held ? Green : Surface);
+            Dot(new Vector2(x + 19, 559), 7, held ? Background : Subtle);
+            _gui.Label(new Rect(x + 35, 526, 118, 32), label, 19, held ? Background : Ink, true);
+            _gui.Label(new Rect(x + 35, 558, 118, 29), $"{taps} lần bấm", 17, held ? Background : Subtle);
         }
 
         private void DrawFooter()

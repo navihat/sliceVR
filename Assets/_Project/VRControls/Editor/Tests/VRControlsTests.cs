@@ -197,6 +197,32 @@ namespace VRControls.Tests
         }
 
         [Test]
+        public void RecenterCanSwapWithSelectWithoutEditingActiveProfile()
+        {
+            var original = new VRControlsProfile();
+            var draft = original.Copy();
+            Assert.AreEqual("button2", draft.GetBinding(VRControlActionId.Recenter));
+            draft.AssignBindingWithAutoSwap(VRControlActionId.Recenter, "button4");
+            StringAssert.Contains("hoán đổi", draft.AssignBindingWithAutoSwap(VRControlActionId.Recenter, "trigger"));
+            Assert.AreEqual("button4", draft.selectControlName);
+            Assert.AreEqual("trigger", draft.GetBinding(VRControlActionId.Recenter));
+            Assert.AreEqual("trigger", original.selectControlName);
+            Assert.AreEqual("button2", original.GetBinding(VRControlActionId.Recenter));
+        }
+
+        [Test]
+        public void CaptureRecenterWaitsForReleaseAndUsesNewButton()
+        {
+            var setup = new VRControlsCalibration();
+            var draft = new VRControlsProfile();
+            setup.BeginBinding(VRControlActionId.Recenter, 0);
+            Assert.IsFalse(setup.Update(draft, .1f, false, "trigger", Vector2.zero));
+            Assert.IsTrue(setup.Update(draft, .6f, false, "button7", Vector2.zero));
+            Assert.AreEqual("button7", draft.GetBinding(VRControlActionId.Recenter));
+            Assert.AreEqual(VRControlsCalibration.Stage.Idle, setup.Step);
+        }
+
+        [Test]
         public void RebindRejectsOldPulsesUntilQuietAndCancelsAtFiveSeconds()
         {
             var profile = new VRControlsProfile();
@@ -257,6 +283,24 @@ namespace VRControls.Tests
             if (_backup == null) PlayerPrefs.DeleteKey(Key);
             else PlayerPrefs.SetString(Key, _backup);
             PlayerPrefs.Save();
+        }
+
+        [Test]
+        public void OldProfilePreservesBindingsAndAcceptsNewRecenterAfterReload()
+        {
+            PlayerPrefs.SetString(Key, "{\"schemaVersion\":1,\"tabControlName\":\"button2\"," +
+                "\"selectControlName\":\"trigger\",\"extraBindings\":[],\"deadzone\":0.21}");
+            Assert.IsTrue(VRControlsPersistence.TryLoad(out var draft));
+            Assert.IsEmpty(draft.GetBinding(VRControlActionId.Recenter));
+            draft.AssignBindingWithAutoSwap(VRControlActionId.Recenter, "trigger");
+            Assert.AreEqual("trigger", draft.selectControlName);
+            draft.AssignBindingWithAutoSwap(VRControlActionId.Recenter, "button4");
+            VRControlsPersistence.Save(draft);
+            Assert.IsTrue(VRControlsPersistence.TryLoad(out var saved));
+            Assert.AreEqual("button4", saved.GetBinding(VRControlActionId.Recenter));
+            Assert.AreEqual("button2", saved.tabControlName);
+            Assert.AreEqual("trigger", saved.selectControlName);
+            Assert.AreEqual(.21f, saved.deadzone);
         }
 
         [Test]

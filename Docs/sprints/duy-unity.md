@@ -17,14 +17,14 @@ APK cục bộ ngày 18/12 nằm tại `Builds/Android/SliceVR-Duy-Gaze.apk`, d�
 ## Căn IMU khi nhìn lệch trong Duy
 
 1. Cầm máy ngang trước mắt và nhìn thẳng, giữ yên khoảng 0,5 giây khi mở Duy. App chờ tới khi máy rời mặt bàn và hướng đủ ổn định. Mốc chỉ dùng trong phiên hiện tại.
-2. Nếu tâm bị lệch, đưa máy về đúng tư thế nhìn thẳng rồi **chạm nhanh hai lần** trong 0,4 giây ở màn đồ thị. Có thể dùng D trên Y1 nếu nút đó gửi `buttonEast` và chưa gán cho Tab hoặc Chọn.
+2. Nếu tâm bị lệch, nhìn thẳng rồi bấm một lần nút đã gán cho **Căn IMU**. Cũng có thể **chạm nhanh hai lần** trong 0,4 giây ở màn đồ thị.
 3. Khi đeo kính, nhìn giữ **Căn IMU** hoặc **Đặt lại hướng nhìn**. Nếu quay xa đến mức mất bảng, một nút **Nhìn giữ để căn IMU** xuất hiện ngay dưới tâm. Trong 2 giây đếm ngược, quay đầu về tư thế tự nhiên và giữ yên. Ứng dụng lấy mốc khi cả hai mắt cùng tối.
 4. Kiểm tra bằng cách quay nhẹ trái, phải rồi trở về giữa. Đồ thị phải ở trước mặt, các góc xoay hộp và lát cắt không đổi. Tạm khóa căn IMU trong khi đo, lưu CSV hoặc chỉnh tay cầm. Bản Main vẫn căn riêng hướng ngang.
 
 ## Mở lại bảng hiệu chỉnh từ Duy
 
 1. Nhìn giữ **Hiệu chỉnh** 1,5 giây ở bên phải **Căn IMU** trên bảng của Duy. Khi có bảng Hùng, nhìn xuống dưới thanh điều khiển. Khi chỉ có công cụ Duy, nhìn lên trên đồ thị. Trong lúc đếm ngược, ghi hoặc lưu CSV, nút này tạm khóa.
-2. Nhìn thẳng về phía trước. Bảng **Gán nút** hiện trên cùng Rig. Nhìn giữ **Tab** hoặc **Chọn**, thả rồi bấm nút muốn gán. Có thể đổi sang **Xoay**, **Đo cần** hoặc **Về 2D** như ở màn hiệu chỉnh ban đầu.
+2. Nhìn thẳng về phía trước. Trong **Gán nút**, nhìn giữ dòng **Căn IMU** 1,5 giây, thả các nút rồi bấm nút muốn gán trong 5 giây. Kiểm tra tên nút và bộ đếm bên phải. Khi bảng đang mở, bấm thử chỉ tăng bộ đếm. Nếu nút đã dùng cho Tab hoặc Chọn, ứng dụng hoán đổi hai nút khi có thể. Nếu Căn IMU đang trống, hãy chọn nút còn trống trước.
 3. Nhìn giữ **LƯU & VÀO VR** để áp dụng cấu hình ngay. Duy giữ nguyên hàm, lát cắt và tư thế hộp. Ở 2D, chọn **LƯU CÀI ĐẶT** hoặc **Đóng (Không lưu)** để quay lại. Mở lại **Hiệu chỉnh** để kiểm tra nút đã lưu.
 
 ## 1. Thử nhanh trên máy tính
@@ -57,7 +57,7 @@ Khi nhìn về đồ thị, Tab đi qua **Trái → Lên → Gốc → Xuống �
    - **1** — `Assets/Scenes/Sandbox/Duy.unity`
 3. Tắt **Build App Bundle**, chọn **Build** để tạo APK trong `Builds/Android` hoặc **Build And Run** khi điện thoại đã kết nối USB và cho phép gỡ lỗi. Kiểm tra ứng dụng cũ trùng mã gói trước khi cài đè. Sao lưu dữ liệu cần giữ trước khi thay bản cũ.
 4. Trên VR PARK Y1, gạt sang Android, giữ **@ + C**, ghép Bluetooth. Mở ứng dụng theo chiều ngang. Có thể chỉnh ngay trong kính như phần đầu. Để thử bản cảm ứng theo các bước tiếp theo, chọn **Về 2D**. Nếu chỉ thử ánh nhìn, có thể bỏ qua ghép tay cầm và dùng **LƯU & VÀO VR**.
-5. Ở **Gán nút**, chạm dòng **Nút Tab**, thả các phím rồi bấm nút muốn dùng. Lặp lại với **Nút Chọn** bằng nút khác. Kiểm tra hai dòng trong phần kiểm tra trực tiếp. Mặc định Android dùng `buttonNorth` và `buttonSouth`, ưu tiên kết quả máy nhận được khi gán.
+5. Ở **Gán nút**, chạm dòng **Tab**, thả các phím rồi bấm nút muốn dùng. Lặp lại với **Chọn** và **Căn IMU** bằng các nút khác nhau. Kiểm tra ba bộ đếm trong phần kiểm tra trực tiếp. Mặc định Android dùng `buttonNorth`, `buttonSouth` và `buttonEast`. Hồ sơ cũ giữ Tab và Chọn, kể cả khi một trong hai đã dùng `buttonEast`.
 6. Chọn **Dò nhanh hướng lên & phải**, làm theo hai bước. Bấm **Đo hành trình**, đẩy cần chậm theo một trục, dừng ở 1/4, 1/2, 3/4 rồi thả. Chấm trắng là vị trí hiện tại, vệt xanh là các mức đã đi qua. Xem cả hai ô **D-pad / Hat** và **Stick**.
 7. Nếu chỉ thấy tâm và biên dù đẩy chậm, đường tín hiệu đang thử chỉ cho biết hướng. Smooth có thể làm tốc độ tăng dần theo thời gian. Nó không khôi phục được độ nghiêng trung gian mà thiết bị chưa gửi. Nếu có mức giữa, thử so tốc độ khi giữ nửa cần và hết cần.
 8. Bấm **Về kiểm tra nút**, chọn **Xoay mượt (Smooth)** và **LƯU & VÀO VR**. Giữ điện thoại ngang, mặt hướng thẳng lúc vào cảnh để căn hướng. Lắp vào kính, nhìn lên bảng, lặp lại mục 1 bằng đầu, joystick và hai nút đã gán. Ngắt tay cầm và thử lại nhìn giữ.

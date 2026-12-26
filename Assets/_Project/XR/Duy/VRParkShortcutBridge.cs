@@ -17,13 +17,10 @@ namespace SliceVR.XR
         [SerializeField] private UnityEvent _onD = new UnityEvent();
 #if UNITY_ANDROID && !UNITY_EDITOR
         [SerializeField] private string _buttonC = "buttonWest";
-        [SerializeField] private string _buttonD = "buttonEast";
 #else
         [SerializeField] private string _buttonC = "button4";
-        [SerializeField] private string _buttonD = "button2";
 #endif
         private readonly ButtonPulseFilter _c = new ButtonPulseFilter();
-        private readonly ButtonPulseFilter _d = new ButtonPulseFilter();
         private IViewRecenter _view;
         private IStereoControl _stereo;
         private float _nextStep;
@@ -54,10 +51,10 @@ namespace SliceVR.XR
 
             var frame = router.Current;
             bool c = frame.IsControllerConnected && Pressed(router, _buttonC, _c);
-            bool d = frame.IsControllerConnected && Pressed(router, _buttonD, _d);
             if (_view?.IsRecentering == true || _stereo?.IsSwitching == true ||
                 frame.TabDown || frame.SelectDown) return;
-            if (d) { _onD.Invoke(); return; }
+            // Giữ đầu nối UnityEvent OnD cũ, nguồn nút lấy từ hồ sơ đã hiệu chỉnh.
+            if (frame.RecenterDown) { _onD.Invoke(); return; }
             if (c) { _onC.Invoke(); return; }
             var axis = frame.RotateRaw;
             var profile = router.ActiveProfile;
@@ -93,7 +90,10 @@ namespace SliceVR.XR
         private static bool Pressed(VRControlsRouter router, string name, ButtonPulseFilter filter)
         {
             var profile = router.ActiveProfile;
-            if (string.IsNullOrEmpty(name) || name == profile.tabControlName || name == profile.selectControlName)
+            if (string.IsNullOrEmpty(name) ||
+                string.Equals(name, profile.tabControlName, System.StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(name, profile.selectControlName, System.StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(name, profile.GetBinding(VRControlActionId.Recenter), System.StringComparison.OrdinalIgnoreCase))
                 return false;
             router.Adapter.ReadButtonState(name, out var down, out var held);
             filter.PulseBridgeSeconds = profile.pulseBridgeSeconds;

@@ -14,9 +14,11 @@ namespace VRControls
 
         public int schemaVersion = SchemaVersion;
 #if UNITY_ANDROID && !UNITY_EDITOR
+        private const string DefaultRecenter = "buttonEast";
         public string tabControlName = "buttonNorth";
         public string selectControlName = "buttonSouth";
 #else
+        private const string DefaultRecenter = "button2";
         public string tabControlName = "button5";
         public string selectControlName = "trigger";
 #endif
@@ -49,6 +51,12 @@ namespace VRControls
             {
                 case VRControlActionId.Tab: return tabControlName;
                 case VRControlActionId.Select: return selectControlName;
+                case VRControlActionId.Recenter:
+                    // Hồ sơ v1 cũ chưa có phím này. Giữ phím D nếu Tab/Chọn chưa dùng nó.
+                    string name = extraBindings[(int)action - 2];
+                    if (string.IsNullOrWhiteSpace(name)) name = DefaultRecenter;
+                    return string.Equals(name, tabControlName, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(name, selectControlName, StringComparison.OrdinalIgnoreCase) ? "" : name;
                 default: return extraBindings[(int)action - 2];
             }
         }
@@ -65,7 +73,12 @@ namespace VRControls
 
         public static string Label(VRControlActionId action)
         {
-            return action == VRControlActionId.Select ? "Chọn" : action.ToString();
+            return action switch
+            {
+                VRControlActionId.Select => "Chọn",
+                VRControlActionId.Recenter => "Căn IMU",
+                _ => action.ToString()
+            };
         }
 
         public string AssignBindingWithAutoSwap(VRControlActionId targetAction, string newControlName)
@@ -76,6 +89,8 @@ namespace VRControls
             {
                 if (other == targetAction || !string.Equals(GetBinding(other), newControlName,
                         StringComparison.OrdinalIgnoreCase)) continue;
+                if (string.IsNullOrEmpty(previous))
+                    return $"Nút này đang dùng cho {Label(other)}. Hãy chọn nút khác hoặc gán lại {Label(other)} trước.";
                 SetBinding(other, previous);
                 SetBinding(targetAction, newControlName);
                 return $"Đã tự hoán đổi nút {Label(targetAction)} và {Label(other)}.";

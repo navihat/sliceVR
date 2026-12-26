@@ -10,6 +10,7 @@ namespace VRControls
     {
         private readonly ButtonPulseFilter _tab = new ButtonPulseFilter();
         private readonly ButtonPulseFilter _select = new ButtonPulseFilter();
+        private readonly ButtonPulseFilter _recenter = new ButtonPulseFilter();
         private readonly RotationAxisProcessor _rotation = new RotationAxisProcessor();
         private bool _connected;
 
@@ -17,6 +18,7 @@ namespace VRControls
         {
             _tab.Reset();
             _select.Reset();
+            _recenter.Reset();
             _rotation.Reset();
         }
 
@@ -28,6 +30,7 @@ namespace VRControls
             var frame = new VRControlFrame { IsControllerConnected = _connected };
             adapter.ReadButtonState(profile.tabControlName, out bool tabDown, out bool tabHeld);
             adapter.ReadButtonState(profile.selectControlName, out bool selectDown, out bool selectHeld);
+            adapter.ReadButtonState(profile.GetBinding(VRControlActionId.Recenter), out bool recenterDown, out bool recenterHeld);
 #if UNITY_EDITOR
             var keyboard = Keyboard.current;
             if (keyboardFallback && keyboard != null)
@@ -47,9 +50,12 @@ namespace VRControls
                 }
             }
 #endif
-            _tab.PulseBridgeSeconds = _select.PulseBridgeSeconds = profile.pulseBridgeSeconds;
+            _tab.PulseBridgeSeconds = _select.PulseBridgeSeconds = _recenter.PulseBridgeSeconds = profile.pulseBridgeSeconds;
             _tab.Update(tabDown, tabHeld, now, out frame.TabDown, out frame.TabHeld, out frame.TabUp);
             _select.Update(selectDown, selectHeld, now, out frame.SelectDown, out frame.SelectHeld, out frame.SelectUp);
+            _recenter.Update(recenterDown, recenterHeld, now, out frame.RecenterDown, out frame.RecenterHeld, out _);
+            // Không lấy mốc nếu nút còn đang giữ khi thoát màn gán nút.
+            frame.RecenterDown &= recenterDown;
             _rotation.Update(raw, profile, deltaTime, out frame.RotateRaw, out frame.RotateSmooth,
                 out frame.SnapTurnDeltaDegrees);
             return frame;

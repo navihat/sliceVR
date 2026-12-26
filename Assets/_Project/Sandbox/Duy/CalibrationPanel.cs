@@ -30,7 +30,7 @@ namespace SliceVR.Sandbox
         private VRControlsProfile Profile => _ui.Draft;
         private Font _font;
         private int _page;
-        private Text _message, _device, _tab, _select, _axes, _counts, _smooth, _snap;
+        private Text _message, _device, _tab, _select, _recenter, _axes, _counts, _smooth, _snap;
         private CalibrationPlot _live;
         private float _refresh;
 
@@ -127,9 +127,10 @@ namespace SliceVR.Sandbox
 
         private void BuildBindings(Transform page)
         {
-            _tab = Button(page, "Tab", -304, 105, 544, 109, () => _ui.ToggleBinding(VRControlActionId.Tab));
-            _select = Button(page, "Chọn", -304, -34, 544, 109, () => _ui.ToggleBinding(VRControlActionId.Select));
-            _axes = Button(page, "Dò hướng", -304, -173, 544, 109, _ui.ToggleAxes);
+            _tab = Button(page, "Tab", -304, 115, 544, 90, () => _ui.ToggleBinding(VRControlActionId.Tab));
+            _select = Button(page, "Chọn", -304, 5, 544, 90, () => _ui.ToggleBinding(VRControlActionId.Select));
+            _recenter = Button(page, "Căn IMU", -304, -105, 544, 90, () => _ui.ToggleBinding(VRControlActionId.Recenter));
+            _axes = Button(page, "Dò hướng", -304, -215, 544, 90, _ui.ToggleAxes);
             _live = Add<CalibrationPlot>(page, "Axis", 177, -18, 282, 282);
             _counts = Label(page, "", 455, -18, 250, 289, 34, Ink);
             Label(page, "Trắng · Gốc      Xanh · Mượt", 304, -201, 548, 75, 30, Mint);
@@ -215,13 +216,15 @@ namespace SliceVR.Sandbox
             _message.text = setup.Step != VRControlsCalibration.Stage.Idle ? setup.Message :
                 _page == 2 ? "Đẩy chậm rồi thả. Chấm trắng là vị trí, vệt xanh là các mức đã qua." :
                 _page == 1 ? "Nút xanh đang bật. Giữ ánh nhìn vào − hoặc + để chỉnh liên tục." :
-                setup.Message == VRControlsSettingsUI.DefaultHint ? "Nhìn giữ Tab hoặc Chọn rồi bấm nút muốn gán trên tay cầm." : setup.Message;
+                setup.Message == VRControlsSettingsUI.DefaultHint ? "Nhìn giữ Tab, Chọn hoặc Căn IMU rồi bấm nút muốn gán trên tay cầm." : setup.Message;
             if (_page == 0)
             {
                 _tab.text = Binding(VRControlActionId.Tab);
                 _select.text = Binding(VRControlActionId.Select);
+                _recenter.text = Binding(VRControlActionId.Recenter);
+                _recenter.color = frame.RecenterHeld ? Mint : Ink;
                 _axes.text = setup.DetectingAxes ? "Hủy dò hướng" : "Dò hướng lên và phải";
-                _counts.text = $"Tab  ·  {_ui.TabTaps}\nChọn  ·  {_ui.SelectTaps}\n\n{frame.RotateRaw.x:F2}   {frame.RotateRaw.y:F2}";
+                _counts.text = $"Tab  ·  {_ui.TabTaps}\nChọn  ·  {_ui.SelectTaps}\nCăn IMU  ·  {_ui.RecenterTaps}\n\n{frame.RotateRaw.x:F2}   {frame.RotateRaw.y:F2}";
             }
             else if (_page == 1)
             {
@@ -249,7 +252,7 @@ namespace SliceVR.Sandbox
             var setup = _ui.Setup;
             string value = setup.Binding && setup.Target == action ?
                 $"Chờ {setup.SecondsLeft(Time.unscaledTime):F1} s" : Profile.GetBinding(action);
-            return $"{VRControlsProfile.Label(action)}   ·   {value}";
+            return $"{VRControlsProfile.Label(action)}   ·   {(string.IsNullOrEmpty(value) ? "Chưa gán" : value)}";
         }
 
         private static string Report(JoystickTravel travel, bool available)

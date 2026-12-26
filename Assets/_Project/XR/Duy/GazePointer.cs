@@ -74,9 +74,10 @@ namespace SliceVR.XR
                 return;
             }
 
-            if (_view?.IsRecentering == true)
+            if (_view?.IsRecentering == true || _stereo?.IsSwitching == true)
             {
                 // Giữ chốt một lần cho nút vừa chọn, ngừng đếm và bỏ hướng lọc cũ.
+                _session?.CancelDwell();
                 _filter.Reset();
                 CurrentRay = default;
                 HitDistance = 0;
@@ -86,8 +87,6 @@ namespace SliceVR.XR
             var raw = transform.forward;
             FilteredDirection = _filter.Sample(raw, dt, _minCutoff, _beta);
             CurrentRay = new Ray(transform.position, _smoothingEnabled ? FilteredDirection : raw);
-            // Preserve the one-shot latch while the stereo button is hidden by the fade.
-            if (_stereo?.IsSwitching == true) return;
             Session.ToleranceDegrees = _toleranceDegrees;
             var hit = Session.HitTest(CurrentRay, _maxDistance, out float distance);
             HitDistance = distance;

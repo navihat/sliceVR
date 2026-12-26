@@ -17,6 +17,7 @@ namespace VRControls
         public VRControlsProfile ActiveProfile { get; private set; }
         public bool IsCalibrated { get; private set; }
         public bool SettingsModalOpen { get; private set; }
+        public bool InputLocked => SettingsModalOpen || Time.unscaledTime < _unlockAt;
         public VRParkDeviceAdapter Adapter { get; private set; }
         public WrongModeGuard ModeGuard { get; } = new WrongModeGuard();
         public Vector2 RawAxis { get; private set; }
@@ -119,7 +120,7 @@ namespace VRControls
             float now = Time.unscaledTime;
             RawAxis = Adapter.ReadRotation();
             ModeGuard.Poll(now, RawAxis != Vector2.zero || !Adapter.AreAllControllerButtonsReleased());
-            if (SettingsModalOpen || now < _unlockAt)
+            if (InputLocked)
             {
                 Current = default;
                 return;

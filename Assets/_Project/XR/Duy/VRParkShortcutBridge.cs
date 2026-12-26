@@ -1,0 +1,104 @@
+using SliceVR.Core;
+using UnityEngine;
+using UnityEngine.Events;
+using VRControls;
+
+namespace SliceVR.XR
+{
+    /// <summary>Tab và Select vẫn do GazePointer nhận. Không phát lại hai phím ở đây.</summary>
+    public sealed class VRParkShortcutBridge : MonoBehaviour
+    {
+        [SerializeField] private GraphBoxManipulator _box;
+        [SerializeField] private bool _boxMode;
+        [SerializeField, Min(.1f)] private float _repeatSeconds = .4f;
+        [SerializeField] private UnityEvent<int> _onSliceStep = new UnityEvent<int>();
+        [SerializeField] private UnityEvent<int> _onModelRotateStep = new UnityEvent<int>();
+        [SerializeField] private UnityEvent _onC = new UnityEvent();
+        [SerializeField] private UnityEvent _onD = new UnityEvent();
+#if UNITY_ANDROID && !UNITY_EDITOR
+        [SerializeField] private string _buttonC = "buttonWest";
+        [SerializeField] private string _buttonD = "buttonEast";
+#else
+        [SerializeField] private string _buttonC = "button4";
+        [SerializeField] private string _buttonD = "button2";
+#endif
+        private readonly ButtonPulseFilter _c = new ButtonPulseFilter();
+        private readonly ButtonPulseFilter _d = new ButtonPulseFilter();
+        private IViewRecenter _view;
+        private IStereoControl _stereo;
+        private float _nextStep;
+        private Vector2Int _previous;
+
+        public UnityEvent<int> OnSliceStep => _onSliceStep;
+        public UnityEvent<int> OnModelRotateStep => _onModelRotateStep;
+        public UnityEvent OnC => _onC;
+        public UnityEvent OnD => _onD;
+        public bool BoxMode { get => _boxMode; set => _boxMode = value; }
+
+        private void Awake()
+        {
+            _view = GetComponent<IViewRecenter>();
+            _stereo = GetComponent<IStereoControl>();
+        }
+
+        public void Bind(GraphBoxManipulator box) => _box = box;
+
+        private void Update()
+        {
+            var router = VRControlsRouter.Instance;
+            if (!router || !router.isActiveAndEnabled || router.InputLocked || Time.timeScale == 0f)
+            {
+                _previous = default;
+                return;
+            }
+
+            var frame = router.Current;
+            bool c = frame.IsControllerConnected && Pressed(router, _buttonC, _c);
+            bool d = frame.IsControllerConnected && Pressed(router, _buttonD, _d);
+            if (_view?.IsRecentering == true || _stereo?.IsSwitching == true ||
+                frame.TabDown || frame.SelectDown) return;
+            if (d) { _onD.Invoke(); return; }
+            if (c) { _onC.Invoke(); return; }
+            var axis = frame.RotateRaw;
+            var profile = router.ActiveProfile;
+            if (_boxMode && _box && profile.rotationMode == RotationMode.Smooth)
+            {
+                if (axis != Vector2.zero)
+                {
+                    var delta = frame.RotateSmooth * (profile.rotationSpeed * Time.deltaTime);
+                    _box.RotateContinuous(delta.x, -delta.y);
+                }
+                return;
+            }
+            var step = ReadStep(axis, Time.unscaledTime);
+            if (step == Vector2Int.zero) return;
+            if (_boxMode && _box) _box.RotateStep(step.x, -step.y);
+            else if (step.x != 0) _onSliceStep.Invoke(step.x);
+            else _onModelRotateStep.Invoke(step.y);
+        }
+
+        // Trục đã qua swap, invert và deadzone của VRControlsRouter.
+        public Vector2Int ReadStep(Vector2 axis, float now)
+        {
+            if (axis == Vector2.zero) return _previous = Vector2Int.zero;
+            var step = Mathf.Abs(axis.x) >= Mathf.Abs(axis.y)
+                ? new Vector2Int(axis.x > 0 ? 1 : -1, 0)
+                : new Vector2Int(0, axis.y > 0 ? 1 : -1);
+            if (step == _previous && now < _nextStep) return Vector2Int.zero;
+            _previous = step;
+            _nextStep = now + _repeatSeconds;
+            return step;
+        }
+
+        private static bool Pressed(VRControlsRouter router, string name, ButtonPulseFilter filter)
+        {
+            var profile = router.ActiveProfile;
+            if (string.IsNullOrEmpty(name) || name == profile.tabControlName || name == profile.selectControlName)
+                return false;
+            router.Adapter.ReadButtonState(name, out var down, out var held);
+            filter.PulseBridgeSeconds = profile.pulseBridgeSeconds;
+            filter.Update(down, held, Time.unscaledTime, out var pressed, out _, out _);
+            return pressed;
+        }
+    }
+}

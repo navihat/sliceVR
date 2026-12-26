@@ -74,6 +74,12 @@ namespace SliceVR.XR
             return nearest;
         }
 
+        public void CancelDwell()
+        {
+            // Giữ chốt Select đã bấm cho đến khi ánh nhìn rời nút.
+            if (_mode != GazeMode.Select || _held < DwellSeconds) EndDwell();
+        }
+
         public void Clear()
         {
             _lastExactHit = null;

@@ -141,6 +141,22 @@ namespace SliceVR.XR.Tests
         }
 
         [Test]
+        public void FadeCancelsPartialDwellButKeepsCompletedSelectLatched()
+        {
+            var s = new GazeSession();
+            var t = new Target { Mode = GazeMode.Select };
+            s.Step(t, 1.4f);
+            s.CancelDwell();
+            Assert.AreEqual(0f, s.Progress);
+            s.Step(t, .2f);
+            Assert.AreEqual(0, t.Clicks);
+            s.Step(t, 1.4f);
+            s.CancelDwell();
+            s.Step(t, 2f);
+            Assert.AreEqual(1, t.Clicks);
+        }
+
+        [Test]
         public void DirectClickBlocksFollowingDwellAndStickInterruptsRun()
         {
             var s = new GazeSession();

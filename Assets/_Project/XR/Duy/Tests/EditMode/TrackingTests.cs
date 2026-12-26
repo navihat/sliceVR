@@ -9,6 +9,33 @@ namespace SliceVR.XR.Tests
     public sealed class TrackingTests
     {
         [Test]
+        public void RoomScanWaitsForVisiblePlaneThenStableForwardView()
+        {
+            var scan = new RoomTracking.Scan();
+            var level = Quaternion.identity;
+            var down = Quaternion.Euler(45, 0, 0);
+            Assert.IsFalse(scan.Ready(10, true, level, false));
+            Assert.IsFalse(scan.Detected);
+            Assert.IsFalse(scan.Ready(11, true, down, true));
+            Assert.IsTrue(scan.Detected);
+            Assert.IsFalse(scan.Ready(14, true, down, true));
+            Assert.IsFalse(scan.Ready(15, true, level, false));
+            Assert.IsTrue(scan.Ready(15.7f, true, level, false));
+        }
+
+        [Test]
+        public void RoomScanShowsConfirmationAndDiscardsLostTracking()
+        {
+            var scan = new RoomTracking.Scan();
+            Assert.IsFalse(scan.Ready(0, true, Quaternion.identity, true));
+            Assert.IsFalse(scan.Ready(1, true, Quaternion.identity, true));
+            Assert.IsFalse(scan.Ready(2, true, Quaternion.Euler(0, 20, 0), true));
+            Assert.IsFalse(scan.Ready(3, false, Quaternion.identity, true));
+            Assert.IsFalse(scan.Detected);
+            Assert.IsFalse(scan.Ready(5, true, Quaternion.identity, false));
+        }
+
+        [Test]
         public void RoomPoseUsesUnityForwardAndPreservesDistanceFromAnchor()
         {
             float s = Mathf.Sqrt(.5f);

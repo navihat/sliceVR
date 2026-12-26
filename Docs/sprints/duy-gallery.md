@@ -23,13 +23,13 @@ Chọn **Ẩn bảng** để chỉ xem mô hình. Nhìn về ngang tầm mắt, 
 
 ## Thử định vị trong phòng
 
-1. Thử **cầm máy trên tay**, ở khu vực trống, đủ sáng. Bản Room hiển thị thế giới ảo kín, không có hình camera nền, cảnh báo chướng ngại hoặc ranh giới an toàn. Không đi bộ khi kính che khuất tầm nhìn.
-2. Mở SliceVR Room. Cấp quyền camera khi dùng ứng dụng. Để camera sau nhìn thấy bề mặt có chi tiết, đưa máy ngang và dịch nhẹ. Khi đã nhận định vị, giữ yên khoảng nửa giây. Tâm hộp nằm phía trước khoảng 1,9 m.
+1. Thử **cầm máy trên tay**, ở khu vực trống, đủ sáng. Khi quét và khi mất mốc, hai mắt dùng chung hình từ camera sau. Hình này không cho biết chính xác khoảng cách tới vật cản. Khi vào VR, hình camera sẽ ẩn. Không đi bộ khi kính che khuất tầm nhìn.
+2. Mở SliceVR Room, cấp quyền camera và cầm máy ngang. Dịch máy chậm sang hai bên trước sàn, mặt bàn hoặc tường có chi tiết. Vùng tô xanh có viền là phần mặt phẳng ARCore đã nhận. Khi thấy **Đã nhận mặt phẳng**, hướng máy nhìn thẳng và giữ yên. Ứng dụng chờ ít nhất hai giây kể từ lúc nhận mặt phẳng và kiểm tra hướng máy ổn định trước khi vào VR. Nếu chưa thấy vùng xanh, đổi bề mặt hoặc tăng ánh sáng. Tâm hộp nằm phía trước khoảng 1,9 m, không đặt trực tiếp lên mặt vừa quét.
 3. Dịch điện thoại sang ngang khoảng 20–30 cm và giữ hướng máy. Hộp và bảng phải thay đổi vị trí trên màn hình theo phối cảnh. Quay về chỗ cũ để kiểm tra độ lệch. Chọn **Ẩn bảng** trước khi thử quan sát từ bên cạnh. Khi hiện lại, bảng ở vị trí cũ trong phòng.
-4. Khi mất định vị, dừng di chuyển và hướng camera về vùng đã quét. Bản thử che cảnh và ngừng nhận thao tác đồ thị khi chưa có tư thế hợp lệ. Nếu không khôi phục, mở lại ứng dụng để tạo phiên mới.
+4. Khi mất định vị, dừng di chuyển và hướng camera về vùng đã quét. Hình camera hiện lại và ứng dụng tạm khóa thao tác đồ thị. Khi tìm lại mốc, ứng dụng tự trở về cảnh cũ. Nếu không khôi phục, mở lại ứng dụng để tạo phiên mới.
 5. **Căn IMU** trong Room đặt lại cả vị trí và hướng gốc theo tư thế hiện tại khi hình tối. Chỉ dùng khi muốn đặt lại cả phòng. Mốc không lưu xuyên các lần mở ứng dụng.
 
-Pixel 4 XL có [hỗ trợ ARCore và Depth API](https://developers.google.com/ar/devices). Bản thử dùng [theo dõi chuyển động của ARCore](https://developers.google.com/ar/develop/fundamentals) với một anchor, không dùng Depth API hoặc đếm bước để suy ra tọa độ. Android trả tư thế của camera sau. Chưa hiệu chuẩn khoảng lệch từ camera tới tâm hai mắt. Mã ứng dụng chỉ lấy tư thế, không lưu ảnh. Chưa đo độ trôi, độ trễ và FPS của bản Room trên kính.
+Pixel 4 XL có [hỗ trợ ARCore và Depth API](https://developers.google.com/ar/devices). Bản thử dùng [theo dõi chuyển động của ARCore](https://developers.google.com/ar/develop/fundamentals) với một anchor, không dùng Depth API hoặc đếm bước để suy ra tọa độ. [Ảnh camera](https://developers.google.com/ar/reference/java/com/google/ar/core/Frame#acquireCameraImage()) và [đường bao mặt phẳng](https://developers.google.com/ar/reference/java/com/google/ar/core/Plane#getPolygon()) được xử lý trong bộ nhớ trên máy. Ứng dụng không ghi ảnh ra tệp. Chưa hiệu chuẩn khoảng lệch từ camera tới tâm hai mắt. Chưa đo độ trôi, độ trễ và FPS của bản Room trên kính.
 
 ## Build riêng trên máy Windows
 

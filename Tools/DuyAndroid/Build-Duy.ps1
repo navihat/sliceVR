@@ -33,7 +33,7 @@ $launcher = Get-Content -LiteralPath "$templates/launcherTemplate.gradle" -Raw
 if ($Room) {
     $id = 'vn.slicevr.duy.room'
     $name = 'SliceVR-Room'
-    $version = '0.1.3-room'
+    $version = '0.1.4-room'
     $aar = Get-ChildItem -LiteralPath "$env:USERPROFILE/.gradle/caches/modules-2/files-2.1/com.google.ar/core/1.45.0" -Recurse -Filter core-1.45.0.aar | Select-Object -First 1
     if (!$aar) { throw 'Cần ARCore 1.45.0 trong bộ nhớ đệm Gradle.' }
     $java = New-Item -ItemType Directory -Path "$work/RoomJava" -Force
@@ -41,11 +41,11 @@ if ($Room) {
     try {
         & "$jdk/jar.exe" xf $aar.FullName classes.jar
         if ($LASTEXITCODE) { throw 'Không đọc được ARCore.' }
-        & "$jdk/javac.exe" -encoding UTF-8 -classpath "classes.jar;$android/SDK/platforms/android-36/android.jar" -d . "$PSScriptRoot/RoomPose.java"
+        & "$jdk/javac.exe" -encoding UTF-8 -classpath "classes.jar;$android/SDK/platforms/android-36/android.jar" -d . "$PSScriptRoot/RoomPose.java" "$PSScriptRoot/RoomPreview.java"
         if ($LASTEXITCODE) { throw 'Lỗi biên dịch Java.' }
         New-Item -ItemType Directory -Path plugin -Force | Out-Null
         Copy-Item -LiteralPath "$PSScriptRoot/AndroidManifest.xml" -Destination plugin -Force
-        & "$jdk/jar.exe" cf plugin/classes.jar vn/slicevr/tracking/RoomPose.class
+        & "$jdk/jar.exe" cf plugin/classes.jar vn/slicevr/tracking/RoomPose.class vn/slicevr/tracking/RoomPreview.class
         if ($LASTEXITCODE) { throw 'Không tạo được JAR.' }
         & "$jdk/jar.exe" cf "$plugins/DuyRoom.aar" -C plugin .
         if ($LASTEXITCODE) { throw 'Không tạo được AAR.' }
@@ -65,7 +65,8 @@ if ($Room) {
     $name = 'SliceVR-Duy-Gallery'
     $version = '0.1.3-gallery'
 }
-$launcher.Replace('**APPLICATIONID**',$id).Replace('**VERSIONNAME**',$version).Replace('**VERSIONCODE**','4') |
+$code = if ($Room) { '5' } else { '4' }
+$launcher.Replace('**APPLICATIONID**',$id).Replace('**VERSIONNAME**',$version).Replace('**VERSIONCODE**',$code) |
     Set-Content -LiteralPath "$plugins/launcherTemplate.gradle" -Encoding utf8NoBOM
 $log = "$Staging/$name.log"
 $process = Start-Process -WindowStyle Hidden -FilePath "$Editor/Unity.exe" -ArgumentList "-batchmode -nographics -quit -projectPath `"$Staging`" -buildTarget Android -executeMethod DuyDeviceBuild.Run -logFile `"$log`"" -PassThru

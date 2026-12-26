@@ -35,10 +35,16 @@ namespace SliceVR.XR
         private float _enabledTime;
         private Vector2 _mouseAngles;
         private ViewFade _fade;
+#if SLICEVR_ROOM && UNITY_ANDROID && !UNITY_EDITOR
+        private RoomTracking _room;
+        private Vector3 _roomOrigin;
+        private Vector3 _roomSample;
+#endif
+        public bool RoomBlocked { get; private set; }
 
         public bool IsRecentering => _fade && _fade.IsActiveFor(this);
         public bool WaitingForNeutral => _useNeutralPose && !_recentered &&
-            AttitudeSensor.current != null && AttitudeSensor.current.enabled;
+            (RoomBlocked || (AttitudeSensor.current != null && AttitudeSensor.current.enabled));
 
         // Chỉ bật cho bản thử Duy. Main vẫn dùng hợp đồng căn hướng ngang.
         public void EnableNeutralPose()
@@ -46,6 +52,10 @@ namespace SliceVR.XR
             _useNeutralPose = true;
 #if UNITY_ANDROID && !UNITY_EDITOR
             Screen.orientation = ScreenOrientation.LandscapeLeft;
+#if SLICEVR_ROOM
+            _room = gameObject.AddComponent<RoomTracking>();
+            RoomBlocked = true;
+#endif
 #endif
         }
 
@@ -92,6 +102,26 @@ namespace SliceVR.XR
 
         private void Update()
         {
+#if SLICEVR_ROOM && UNITY_ANDROID && !UNITY_EDITOR
+            if (_room)
+            {
+                // ARCore đã kết hợp ảnh và IMU. Không cộng góc con quay lần thứ hai.
+                if (!_room.TryRead(out var sample))
+                {
+                    RoomBlocked = true;
+                    _candidate = default;
+                    return;
+                }
+                _roomSample = sample.position;
+                bool first = !_recentered;
+                ApplyPose(sample.rotation);
+                RoomBlocked = !_recentered;
+                if (RoomBlocked) return;
+                if (first) _roomOrigin = _roomSample;
+                transform.localPosition = RoomTracking.ToRoomPosition(_roomSample, _roomOrigin, _recenter);
+                return;
+            }
+#endif
             var sensor = AttitudeSensor.current;
             if (sensor != null && sensor.enabled)
             {
@@ -112,7 +142,12 @@ namespace SliceVR.XR
                 return;
             }
 
-            _sensorPose = SensorToUnity * new Quaternion(q.x, q.y, -q.z, -q.w).normalized;
+            ApplyPose(SensorToUnity * new Quaternion(q.x, q.y, -q.z, -q.w).normalized);
+        }
+
+        private void ApplyPose(Quaternion rotation)
+        {
+            _sensorPose = rotation;
             if (!_recentered)
             {
                 // Đừng hiển thị hướng la bàn thô khi cảm biến vừa bật hoặc máy còn nằm trên bàn.
@@ -152,18 +187,28 @@ namespace SliceVR.XR
 
         public bool TryCenterNeutralPose()
         {
-            if (!_useNeutralPose || !_fade || !isActiveAndEnabled || IsRecentering) return false;
+            if (!_useNeutralPose || !_fade || !isActiveAndEnabled || IsRecentering || RoomBlocked) return false;
             var sensor = AttitudeSensor.current;
             bool tracking = sensor != null && sensor.enabled;
+#if SLICEVR_ROOM && UNITY_ANDROID && !UNITY_EDITOR
+            tracking |= _room != null;
+#endif
             if (tracking && !TryGetNeutralPose(_sensorPose, out _, out _)) return false;
             return _fade.TryBegin(this, () =>
             {
                 if (tracking)
                 {
-                    if (!TryGetNeutralPose(_sensorPose, out var heading, out var mount)) return;
+                    if (RoomBlocked || !TryGetNeutralPose(_sensorPose, out var heading, out var mount)) return;
                     _recenter = heading;
                     _mount = mount;
                     _recentered = true;
+#if SLICEVR_ROOM && UNITY_ANDROID && !UNITY_EDITOR
+                    if (_room)
+                    {
+                        _roomOrigin = _roomSample;
+                        transform.localPosition = Vector3.zero;
+                    }
+#endif
                 }
                 _mouseAngles = Vector2.zero;
                 transform.localRotation = Quaternion.identity;

@@ -72,9 +72,11 @@ namespace SliceVR.XR
         private void LateUpdate()
         {
             var router = _input ?? VRControlsRouter.Instance;
-            if (Time.timeScale == 0f || (router?.SettingsModalOpen == true && CalibrationInput == null))
+            if (Time.timeScale == 0f || _view is StereoHeadTracker { RoomBlocked: true } ||
+                (router?.SettingsModalOpen == true && CalibrationInput == null))
             {
                 Session.Clear();
+                CurrentRay = default;
                 HitDistance = 0;
                 return;
             }

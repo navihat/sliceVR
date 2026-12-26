@@ -182,7 +182,7 @@ namespace SliceVR.Sandbox
             _lastRelease = float.NegativeInfinity;
         }
 
-        private bool CanCenter => !_recorder.Busy && !_router.SettingsModalOpen &&
+        private bool CanCenter => !_recorder.Busy && !_router.SettingsModalOpen && !_tracker.RoomBlocked &&
             !_tracker.IsRecentering && !_stereo.IsSwitching && Time.timeScale > 0f;
 
         private void RequestCenter()

@@ -1,0 +1,43 @@
+# Duy · Xem đồ thị như vật trưng bày
+
+## Chọn bản thử trên Pixel 4 XL
+
+| Ứng dụng | Mã gói | Cách theo dõi |
+| --- | --- | --- |
+| sliceVR | `vn.slicevr.duy.lab` | 3DoF. Xoay đầu, không đo dịch chuyển. Không cần camera. |
+| SliceVR Room | `vn.slicevr.duy.room` | Bản thử ARCore. Camera sau và IMU ước lượng vị trí và hướng so với một mốc trong phòng. |
+
+Hai ứng dụng lưu cấu hình nút riêng. Mỗi lần mở mặc định **Kết hợp**. Không dùng APK cũ có mã gói Unity mẫu trùng với 3D Grapher AR.
+
+## Ba chế độ và nút ẩn bảng
+
+Trong Duy, ngẩng lên trên đồ thị để thấy thanh chọn chế độ. Nút đang bật có màu xanh lá. Các bảng chính giữ nguyên tọa độ trong phòng. Xoay và phóng to thu nhỏ chỉ tác động lên hộp đồ thị.
+
+| Chế độ | Chọn nút | Căn lại |
+| --- | --- | --- |
+| Kết hợp | Nhìn giữ 1,5 giây hoặc Tab và Chọn. Cần gạt điều khiển lát cắt và góc xoay. | Nhìn giữ, phím đã gán hoặc chạm nhanh hai lần |
+| Tay cầm | Tab chuyển mục, Chọn xác nhận. Quay đầu chỉ đổi góc nhìn. Mất kết nối sẽ trở về Kết hợp. | Phím đã gán hoặc Tab đến Căn IMU rồi Chọn |
+| Ánh nhìn | Chỉ nhìn giữ. Các nút tay cầm và cần gạt không điều khiển đồ thị. | Nhìn giữ Căn IMU, nhìn thẳng khi đếm ngược |
+
+Chọn **Ẩn bảng** để chỉ xem mô hình. Nhìn về ngang tầm mắt, sau đó ngẩng lên khoảng 29° và nhìn giữ **Hiện bảng**. Trong chế độ có tay cầm, giữ Tab khoảng một giây để ẩn hoặc hiện bảng. Trước khi dùng Tay cầm, vào **Hiệu chỉnh → Gán nút** để kiểm tra Tab, Chọn và Căn IMU. Khi bảng hiệu chỉnh mở, các nút vật lý có thể được ghi nhận để gán hoặc kiểm tra.
+
+## Thử định vị trong phòng
+
+1. Thử **cầm máy trên tay**, ở khu vực trống, đủ sáng. Bản Room hiển thị thế giới ảo kín, không có hình camera nền, cảnh báo chướng ngại hoặc ranh giới an toàn. Không đi bộ khi kính che khuất tầm nhìn.
+2. Mở SliceVR Room. Cấp quyền camera khi dùng ứng dụng. Để camera sau nhìn thấy bề mặt có chi tiết, đưa máy ngang và dịch nhẹ. Khi đã nhận định vị, giữ yên khoảng nửa giây. Tâm hộp nằm phía trước khoảng 1,9 m.
+3. Dịch điện thoại sang ngang khoảng 20–30 cm và giữ hướng máy. Hộp và bảng phải thay đổi vị trí trên màn hình theo phối cảnh. Quay về chỗ cũ để kiểm tra độ lệch. Chọn **Ẩn bảng** trước khi thử quan sát từ bên cạnh. Khi hiện lại, bảng ở vị trí cũ trong phòng.
+4. Khi mất định vị, dừng di chuyển và hướng camera về vùng đã quét. Bản thử che cảnh và ngừng nhận thao tác đồ thị khi chưa có tư thế hợp lệ. Nếu không khôi phục, mở lại ứng dụng để tạo phiên mới.
+5. **Căn IMU** trong Room đặt lại cả vị trí và hướng gốc theo tư thế hiện tại khi hình tối. Chỉ dùng khi muốn đặt lại cả phòng. Mốc không lưu xuyên các lần mở ứng dụng.
+
+Pixel 4 XL có [hỗ trợ ARCore và Depth API](https://developers.google.com/ar/devices). Bản thử dùng [theo dõi chuyển động của ARCore](https://developers.google.com/ar/develop/fundamentals) với một anchor, không dùng Depth API hoặc đếm bước để suy ra tọa độ. Android trả tư thế của camera sau. Chưa hiệu chuẩn khoảng lệch từ camera tới tâm hai mắt. Mã ứng dụng chỉ lấy tư thế, không lưu ảnh. Chưa đo độ trôi, độ trễ và FPS của bản Room trên kính.
+
+## Build riêng trên máy Windows
+
+Trong PowerShell 7 tại gốc dự án, chạy một trong hai lệnh dưới đây. Dùng Unity 6000.6.4f1 với Android SDK 36, NDK và OpenJDK. Bản Room cần gói Maven `com.google.ar:core:1.45.0` có sẵn trong cache Gradle của người dùng.
+
+```powershell
+./Tools/DuyAndroid/Build-Duy.ps1
+./Tools/DuyAndroid/Build-Duy.ps1 -Room
+```
+
+Script tạo bản sao trong thư mục tạm và in đường dẫn APK sau khi build. Chỉ bật `SLICEVR_ROOM` và thêm quyền camera cho bản Room. Bộ xử lý build gán LabControlRig vào bản sao scene trong bộ nhớ. Không lưu thay đổi vào scene, prefab hoặc ProjectSettings gốc. Tham số `-Staging` chỉ dùng để chạy lại trong bản sao cùng biến thể khi không có file đổi tên hoặc xóa.

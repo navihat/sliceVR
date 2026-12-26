@@ -1,5 +1,7 @@
 # Duy · Chạy thử GazePointer và VRControls trong Unity
 
+Xem [ba chế độ điều khiển, ẩn bảng và bản thử ARCore riêng](duy-gallery.md).
+
 Bản thử cục bộ trên `feat/xr-vr-controls`. Xem [kế hoạch Sprint 02 của Duy](sprint-02-duy.md) và [phiếu đo](../planning/research-notes.md). Các thành phần thử tự gắn lúc Play trong màn hiệu chỉnh và Sandbox Duy. Main chưa nối với các bản thử. Xem [kế hoạch và cách bật bảng Hùng trên Android](duy-graphbox.md).
 
 APK cục bộ ngày 18/12 nằm tại `Builds/Android/SliceVR-Duy-Gaze.apk`, dành cho Android ARM64 từ API 26. Gói dùng mã ứng dụng sẵn có `com.UnityTechnologies.com.unity.template.urpblank`. Bản thử đã qua 223 kiểm thử EditMode và ba lượt chạy kiểm tra trong bản sao Unity với đầu vào mô phỏng. Chưa đo trên điện thoại, tay cầm Y1 hoặc kính Shinecon thật.

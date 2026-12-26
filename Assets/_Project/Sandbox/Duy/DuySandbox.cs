@@ -2,6 +2,7 @@ using SliceVR.Core;
 using SliceVR.UI;
 using SliceVR.XR;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using VRControls;
 
@@ -26,6 +27,13 @@ namespace SliceVR.Sandbox
         private DuyCalibration _calibration;
         private GameObject _graphContainer;
         private bool _measurementBusy;
+        private StereoHeadTracker _tracker;
+        private VRParkShortcutBridge _shortcuts;
+        private float _centerAt;
+        private float _centerErrorUntil;
+        private bool _touchDown;
+        private float _pressedAt;
+        private float _lastRelease = float.NegativeInfinity;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Register()
@@ -94,8 +102,9 @@ namespace SliceVR.Sandbox
             container.AddComponent<GraphBoxWireframe>();
             var box = container.AddComponent<GraphBoxManipulator>();
             box.BindEyes(left, right);
-            var view = GetComponent<IViewRecenter>();
-            if (!_toolsOnly) ConnectLab(box, view);
+            _tracker = GetComponent<StereoHeadTracker>();
+            _tracker.EnableNeutralPose();
+            if (!_toolsOnly) ConnectLab(box, _tracker);
 
             var panel = new GameObject("Graph Gaze Panel", typeof(RectTransform));
             SceneManager.MoveGameObjectToScene(panel, gameObject.scene);
@@ -121,13 +130,11 @@ namespace SliceVR.Sandbox
                 else _stereo.SetStereo(!_stereo.StereoEnabled);
             });
             _panel.TargetAt(8).Select.AddListener(() => _pointer.SmoothingEnabled = !_pointer.SmoothingEnabled);
-            _panel.TargetAt(9).Select.AddListener(() =>
-            {
-                // Đổi mốc yaw giữa lượt đo sẽ làm sai số liệu trôi.
-                if (!_recorder.Busy) view?.TryRecenter();
-            });
+            _panel.TargetAt(9).Select.AddListener(RequestCenter);
+            _panel.Rescue.Select.AddListener(RequestCenter);
 
             var shortcuts = Ensure<VRParkShortcutBridge>(gameObject);
+            _shortcuts = shortcuts;
             shortcuts.Bind(box);
             if (_lab)
             {
@@ -136,7 +143,89 @@ namespace SliceVR.Sandbox
                 shortcuts.OnC.AddListener(_lab.CycleAxis);
             }
             else shortcuts.BoxMode = true;
-            shortcuts.OnD.AddListener(() => _panel.TargetAt(9).Select.Invoke());
+            shortcuts.OnD.AddListener(CenterNow);
+        }
+
+        private void ReadDoubleTap(float now)
+        {
+            var touch = Touchscreen.current?.primaryTouch;
+            if (touch == null || !CanCenter || touch.phase.ReadValue() == UnityEngine.InputSystem.TouchPhase.Canceled)
+            {
+                ResetTouches();
+                return;
+            }
+            bool down = touch.press.isPressed;
+            if (down == _touchDown) return;
+            _touchDown = down;
+            if (down)
+            {
+                _pressedAt = now;
+                if (now - _lastRelease > .4f) _lastRelease = float.NegativeInfinity;
+            }
+            else if (now - _pressedAt > .3f) ResetTouches();
+            else if (_lastRelease >= 0f)
+            {
+                ResetTouches();
+                CenterNow();
+            }
+            else _lastRelease = now;
+        }
+
+        private void ResetTouches()
+        {
+            _touchDown = false;
+            _lastRelease = float.NegativeInfinity;
+        }
+
+        private bool CanCenter => !_recorder.Busy && !_router.SettingsModalOpen &&
+            !_tracker.IsRecentering && !_stereo.IsSwitching && Time.timeScale > 0f;
+
+        private void RequestCenter()
+        {
+            if (!CanCenter || _centerAt > 0f) return;
+            // Tab/Chọn không buộc người dùng phải quay đầu về nút.
+            if (_pointer.TabTarget != null) { CenterNow(); return; }
+            _centerAt = Time.unscaledTime + 2f;
+            ResetTouches();
+            _pointer.enabled = false;
+            _shortcuts.enabled = false;
+        }
+
+        private void CenterNow()
+        {
+            if (!CanCenter) return;
+            _centerErrorUntil = _tracker.TryCenterNeutralPose() ? 0 : Time.unscaledTime + 2f;
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (!paused) return;
+            ResetTouches();
+            if (_centerAt <= 0f) return;
+            _centerAt = 0;
+            _pointer.enabled = true;
+            _shortcuts.enabled = true;
+        }
+
+        private void UpdateCenter()
+        {
+            float now = Time.unscaledTime;
+            if (_centerAt > 0f)
+            {
+                if (now >= _centerAt || !CanCenter)
+                {
+                    _centerAt = 0;
+                    _pointer.enabled = true;
+                    _shortcuts.enabled = true;
+                    CenterNow();
+                }
+            }
+            else ReadDoubleTap(now);
+            string message = _centerAt > now ? (_centerAt - now > 1f ? "Nhìn thẳng · 2" : "Giữ yên · 1")
+                : _centerErrorUntil > now ? "Dựng máy và thử lại"
+                : _tracker.WaitingForNeutral ? "Giữ máy ngang, nhìn thẳng"
+                : null;
+            _panel.ShowCenterHint(transform, CanCenter, message, _pointer);
         }
 
         private void OpenCalibration()
@@ -151,6 +240,7 @@ namespace SliceVR.Sandbox
                 _calibration = owner.AddComponent<DuyCalibration>();
             }
             SetLabVisible(false);
+            ResetTouches();
             _settings.gameObject.SetActive(true);
             _calibration.OpenInSandbox(_settings, _pointer);
         }
@@ -171,6 +261,7 @@ namespace SliceVR.Sandbox
 #endif
             if (!_labPrefab) return;
             _lab = Instantiate(_labPrefab, transform.position, Quaternion.identity);
+            _lab.RecenterRequest = RequestCenter;
             SceneManager.MoveGameObjectToScene(_lab.gameObject, gameObject.scene);
             var follower = _lab.GetComponent<UIViewFollower>();
             if (follower) follower.FollowEnabled = false;
@@ -190,6 +281,7 @@ namespace SliceVR.Sandbox
                 _settings.gameObject.SetActive(false);
                 SetLabVisible(true);
             }
+            UpdateCenter();
             if (_measurementBusy != _recorder.Busy)
             {
                 _measurementBusy = _recorder.Busy;

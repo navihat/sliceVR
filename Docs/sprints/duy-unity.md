@@ -14,9 +14,16 @@ APK cục bộ ngày 18/12 nằm tại `Builds/Android/SliceVR-Duy-Gaze.apk`, d�
 6. **Về 2D** luôn nằm phía dưới bên phải. Nhìn giữ nút đó hoặc chạm màn hình điện thoại một lần, kể cả khi không có cảm biến. Từ giao diện cảm ứng, bấm **MỞ HIỆU CHỈNH VR** ở góc trên phải để quay lại. Trong Editor có thể nhấn **F2** để chuyển qua lại. Các thay đổi đang chỉnh được giữ trong cả hai giao diện.
 7. Chọn **LƯU & VÀO VR** trong một trong hai giao diện để lưu cấu hình và mở **Duy**. Khi chỉ muốn đổi cách hiển thị, dùng nút chuyển VR/2D. **Đóng (Không lưu)** ở 2D bỏ các thay đổi chưa lưu.
 
+## Căn IMU khi nhìn lệch trong Duy
+
+1. Cầm máy ngang trước mắt và nhìn thẳng, giữ yên khoảng 0,5 giây khi mở Duy. App chờ tới khi máy rời mặt bàn và hướng đủ ổn định. Mốc chỉ dùng trong phiên hiện tại.
+2. Nếu tâm bị lệch, đưa máy về đúng tư thế nhìn thẳng rồi **chạm nhanh hai lần** trong 0,4 giây ở màn đồ thị. Có thể dùng D trên Y1 nếu nút đó gửi `buttonEast` và chưa gán cho Tab hoặc Chọn.
+3. Khi đeo kính, nhìn giữ **Căn IMU** hoặc **Đặt lại hướng nhìn**. Nếu quay xa đến mức mất bảng, một nút **Nhìn giữ để căn IMU** xuất hiện ngay dưới tâm. Trong 2 giây đếm ngược, quay đầu về tư thế tự nhiên và giữ yên. Ứng dụng lấy mốc khi cả hai mắt cùng tối.
+4. Kiểm tra bằng cách quay nhẹ trái, phải rồi trở về giữa. Đồ thị phải ở trước mặt, các góc xoay hộp và lát cắt không đổi. Tạm khóa căn IMU trong khi đo, lưu CSV hoặc chỉnh tay cầm. Bản Main vẫn căn riêng hướng ngang.
+
 ## Mở lại bảng hiệu chỉnh từ Duy
 
-1. Nhìn giữ **Hiệu chỉnh** 1,5 giây ở bên phải **Căn hướng** trên bảng của Duy. Khi có bảng Hùng, nhìn xuống dưới thanh điều khiển. Khi chỉ có công cụ Duy, nhìn lên trên đồ thị. Trong lúc đếm ngược, ghi hoặc lưu CSV, nút này tạm khóa.
+1. Nhìn giữ **Hiệu chỉnh** 1,5 giây ở bên phải **Căn IMU** trên bảng của Duy. Khi có bảng Hùng, nhìn xuống dưới thanh điều khiển. Khi chỉ có công cụ Duy, nhìn lên trên đồ thị. Trong lúc đếm ngược, ghi hoặc lưu CSV, nút này tạm khóa.
 2. Nhìn thẳng về phía trước. Bảng **Gán nút** hiện trên cùng Rig. Nhìn giữ **Tab** hoặc **Chọn**, thả rồi bấm nút muốn gán. Có thể đổi sang **Xoay**, **Đo cần** hoặc **Về 2D** như ở màn hiệu chỉnh ban đầu.
 3. Nhìn giữ **LƯU & VÀO VR** để áp dụng cấu hình ngay. Duy giữ nguyên hàm, lát cắt và tư thế hộp. Ở 2D, chọn **LƯU CÀI ĐẶT** hoặc **Đóng (Không lưu)** để quay lại. Mở lại **Hiệu chỉnh** để kiểm tra nút đã lưu.
 
@@ -36,11 +43,11 @@ APK cục bộ ngày 18/12 nằm tại `Builds/Android/SliceVR-Duy-Gaze.apk`, d�
 | W A S D hoặc joystick | Ở bản lab, A/D đổi c, W/S xoay 45°. Ở Box Mode, cần gạt điều khiển hộp. Đẩy cần hủy đếm nhìn giữ. Nhả cần rồi nhìn vào nút để dùng lại nhìn giữ. |
 | Tab rồi Space | Vạch vàng báo nút được chọn. Tab chỉ chuyển mục. Space kích hoạt ngay, bấm mũi tên xoay một bước 45°. Giữ đầu yên không gây bấm lần hai. |
 | Nhìn vào một nút khác sau Tab | Quyền điều khiển trở lại ánh nhìn. |
-| **Căn hướng** | Đợi 1,5 giây. Hình tối khoảng 0,3 giây, hướng ngang trở về phía trước. Góc xoay mô hình giữ nguyên. Nút tạm khóa khi ghi hoặc lưu dữ liệu. |
+| **Căn IMU** | Nhìn giữ 1,5 giây, sau đó nhìn thẳng trong 2 giây đếm ngược. Hình tối khoảng 0,3 giây. Tab rồi Chọn căn ngay tại tư thế hiện tại. |
 | **Stereo bật** | Hình tối khoảng 0,3 giây. Hai khung hình vẫn còn, khoảng cách hai camera về 0. Nhìn ra ngoài rồi chọn lại để khôi phục. |
 | **Lọc tắt** | Bật lọc One Euro cho hướng con trỏ. Camera vẫn dùng hướng đầu gốc. |
 
-Thứ tự Tab đi qua **Trái → Lên → Gốc → Xuống → Phải → Bài đo → Ghi CSV → Stereo → Lọc → Căn hướng → Thu nhỏ → Phóng to → Hiệu chỉnh** rồi đến các nút đang bật của bảng Hùng nếu có. Khi nhấn nhanh liên tiếp, đợi khoảng 0,35 giây giữa hai lần để bộ lọc xung Y1 phân biệt hai lần bấm.
+Khi nhìn về đồ thị, Tab đi qua **Trái → Lên → Gốc → Xuống → Phải → Bài đo → Ghi CSV → Stereo → Lọc → Căn IMU → Thu nhỏ → Phóng to → Hiệu chỉnh** rồi đến các nút đang bật của bảng Hùng nếu có. Khi nhấn nhanh liên tiếp, đợi khoảng 0,35 giây giữa hai lần để bộ lọc xung Y1 phân biệt hai lần bấm.
 
 ## 2. Build và thử trên Android
 

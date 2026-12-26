@@ -60,6 +60,7 @@ namespace SliceVR.UI
         private bool _started;
 
         public ControlPanelState State => _state;
+        public System.Action RecenterRequest { private get; set; }
 
         public void SetRecenterAvailable(bool available)
         {
@@ -325,6 +326,11 @@ namespace SliceVR.UI
 
         public void OnRecenterClicked()
         {
+            if (RecenterRequest != null)
+            {
+                RecenterRequest();
+                return;
+            }
             if (_view != null)
             {
                 if (!_view.TryRecenter(OnViewCentered))

@@ -14,8 +14,8 @@ Nguồn đối chiếu gồm [Sprint 3](sprint-03.md), bản mô tả XR, workbo
 | Xoay mô hình | Trái/phải 45° của Hùng, bốn mũi tên của Duy cho yaw và pitch | Lên/xuống hoặc W/S xoay theo nấc. Box Mode chuyển cần sang yaw và pitch |
 | Xoay liên tục | Bốn mũi tên ở Smooth, dừng khi rời | Box Mode và Smooth dùng tốc độ đã hiệu chỉnh |
 | Zoom và reset | − hoặc + đổi 10% tỉ lệ gốc. Gốc trả cả tỉ lệ và góc ban đầu | Tab và Chọn |
-| Căn hướng | Nút của Hùng hoặc Căn hướng của Duy | D trên tay cầm. Khóa cả hai nút lúc đo |
-| Hiệu chỉnh | Bên phải Căn hướng. Gán nút rồi nhìn giữ LƯU & VÀO VR để tiếp tục với cùng đồ thị | Tab và Chọn. Khóa lúc đo và lưu CSV |
+| Căn IMU | Nút của Hùng hoặc Căn IMU của Duy. Đưa đầu về tư thế thẳng trong 2 giây đếm ngược | D trên tay cầm hoặc chạm nhanh hai lần. Khóa lúc đo |
+| Hiệu chỉnh | Bên phải Căn IMU. Gán nút rồi nhìn giữ LƯU & VÀO VR để tiếp tục với cùng đồ thị | Tab và Chọn. Khóa lúc đo và lưu CSV |
 | Stereo | Nút Stereo ở một trong hai bảng | Tab và Chọn |
 
 C và D là gợi ý cần kiểm tra trên Y1. Bỏ qua nút phụ khi trùng phím Tab hoặc Select đã gán. GazePointer xử lý Tab và Select một lần. VRParkShortcutBridge chỉ xử lý cần gạt và hai nút phụ.

@@ -26,12 +26,28 @@ namespace SliceVR.XR
         private static readonly Quaternion SensorToUnity = Quaternion.Euler(90f, 0f, 0f);
 
         private Quaternion _recenter = Quaternion.identity;
+        private Quaternion _mount = Quaternion.identity;
+        private Quaternion _sensorPose;
+        private Quaternion _candidate;
+        private float _candidateSince;
+        private bool _useNeutralPose;
         private bool _recentered;
         private float _enabledTime;
         private Vector2 _mouseAngles;
         private ViewFade _fade;
 
         public bool IsRecentering => _fade && _fade.IsActiveFor(this);
+        public bool WaitingForNeutral => _useNeutralPose && !_recentered &&
+            AttitudeSensor.current != null && AttitudeSensor.current.enabled;
+
+        // Chỉ bật cho bản thử Duy. Main vẫn dùng hợp đồng căn hướng ngang.
+        public void EnableNeutralPose()
+        {
+            _useNeutralPose = true;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            Screen.orientation = ScreenOrientation.LandscapeLeft;
+#endif
+        }
 
         private void Awake()
         {
@@ -46,6 +62,8 @@ namespace SliceVR.XR
         {
             _enabledTime = Time.time;
             _recentered = false;
+            _sensorPose = default;
+            _candidate = default;
             var sensor = AttitudeSensor.current;
             if (sensor != null)
             {
@@ -88,17 +106,68 @@ namespace SliceVR.XR
         private void UpdateFromSensor(Quaternion q)
         {
             // Cảm biến chưa có dữ liệu thì trả về quaternion 0.
-            if (q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w < 0.5f)
+            if (!(Quaternion.Dot(q, q) > .5f))
             {
+                _sensorPose = _candidate = default;
                 return;
             }
 
-            var head = SensorToUnity * new Quaternion(q.x, q.y, -q.z, -q.w);
-            if (!_recentered && Time.time - _enabledTime >= _recenterDelay)
+            _sensorPose = SensorToUnity * new Quaternion(q.x, q.y, -q.z, -q.w).normalized;
+            if (!_recentered)
             {
-                _recentered = TryGetYawCorrection(head, out _recenter);
+                // Đừng hiển thị hướng la bàn thô khi cảm biến vừa bật hoặc máy còn nằm trên bàn.
+                if (_useNeutralPose)
+                {
+                    // Khi nhấc máy khỏi bàn, chờ người dùng giữ yên ở tư thế nhìn thẳng.
+                    if (Mathf.Abs((_sensorPose * Vector3.forward).y) > .8f ||
+                        Quaternion.Angle(_candidate, _sensorPose) > 3f)
+                    {
+                        _candidate = _sensorPose;
+                        _candidateSince = Time.unscaledTime;
+                        return;
+                    }
+                    if (Time.unscaledTime - _candidateSince < _recenterDelay) return;
+                }
+                else if (Time.time - _enabledTime < _recenterDelay) return;
+                _recentered = _useNeutralPose
+                    ? TryGetNeutralPose(_sensorPose, out _recenter, out _mount)
+                    : TryGetYawCorrection(_sensorPose, out _recenter);
+                if (!_recentered) return;
             }
-            transform.localRotation = _recenter * head;
+            transform.localRotation = _recenter * _sensorPose * _mount;
+        }
+
+        // Bù hướng ngang trong hệ thế giới, bù tư thế lắp điện thoại trong hệ máy.
+        // Quay đầu quanh phương thẳng đứng sau đó vẫn là yaw, kể cả khi máy đặt ngang.
+        public static bool TryGetNeutralPose(Quaternion pose, out Quaternion heading, out Quaternion mount)
+        {
+            heading = mount = Quaternion.identity;
+            if (!(Quaternion.Dot(pose, pose) > .5f)) return false;
+            pose = pose.normalized;
+            if (Mathf.Abs((pose * Vector3.forward).y) > .95f ||
+                !TryGetYawCorrection(pose, out heading)) return false;
+            mount = Quaternion.Inverse(heading * pose);
+            return true;
+        }
+
+        public bool TryCenterNeutralPose()
+        {
+            if (!_useNeutralPose || !_fade || !isActiveAndEnabled || IsRecentering) return false;
+            var sensor = AttitudeSensor.current;
+            bool tracking = sensor != null && sensor.enabled;
+            if (tracking && !TryGetNeutralPose(_sensorPose, out _, out _)) return false;
+            return _fade.TryBegin(this, () =>
+            {
+                if (tracking)
+                {
+                    if (!TryGetNeutralPose(_sensorPose, out var heading, out var mount)) return;
+                    _recenter = heading;
+                    _mount = mount;
+                    _recentered = true;
+                }
+                _mouseAngles = Vector2.zero;
+                transform.localRotation = Quaternion.identity;
+            });
         }
 
         /// <summary>Hướng thẳng đứng không xác định được yaw. Chờ mẫu hợp lệ tiếp theo.</summary>

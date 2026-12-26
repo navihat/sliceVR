@@ -17,6 +17,10 @@ namespace SliceVR.Sandbox
         private readonly GazeTarget[] _targets = new GazeTarget[CalibrationIndex + 1];
         private readonly Text[] _tools = new Text[6];
         public GazeTarget Calibration => _targets[CalibrationIndex];
+        public GazeTarget Rescue { get; private set; }
+        private Image _rescueButton;
+        private Text _centerHint;
+        private Quaternion _rescueAnchor;
         private Text _status;
         private Image _tabMarker;
 
@@ -97,7 +101,7 @@ namespace SliceVR.Sandbox
                 label.alignment = TextAnchor.MiddleCenter;
                 _tools[i] = label;
             }
-            _tools[4].text = "Căn hướng";
+            _tools[4].text = "Căn IMU";
             _tools[5].text = "Hiệu chỉnh";
             for (int i = 0; i < 2; i++)
             {
@@ -120,6 +124,37 @@ namespace SliceVR.Sandbox
             _tabMarker = Add<Image>("Tab", root, new Vector2(176, 12));
             _tabMarker.color = new Color32(255, 199, 80, 255);
             _tabMarker.enabled = false;
+
+            _rescueButton = Add<Image>("Recenter away from graph", root, new Vector2(520, 135));
+            _rescueButton.color = Normal;
+            _centerHint = Add<Text>("Label", _rescueButton.rectTransform, _rescueButton.rectTransform.sizeDelta);
+            _centerHint.font = hint.font;
+            _centerHint.fontSize = 36;
+            _centerHint.alignment = TextAnchor.MiddleCenter;
+            Rescue = _rescueButton.gameObject.AddComponent<GazeTarget>();
+            Rescue.Bind(pointer, -100);
+            _rescueButton.gameObject.SetActive(false);
+        }
+
+        public void ShowCenterHint(Transform head, bool available, string message, IGazePointer pointer)
+        {
+            bool counting = message != null;
+            bool visible = counting || (available && head.forward.z < .57f);
+            var button = _rescueButton.gameObject;
+            if (!visible)
+            {
+                if (button.activeSelf) button.SetActive(false);
+                return;
+            }
+            // Lúc lạc hướng, đặt nút cách tâm 11 độ rồi để yên cho người dùng nhìn tới.
+            if (!button.activeSelf || Quaternion.Angle(_rescueAnchor, head.rotation) > 24f)
+                _rescueAnchor = head.rotation;
+            var facing = counting ? head.rotation : _rescueAnchor * Quaternion.Euler(11f, 0, 0);
+            button.transform.SetPositionAndRotation(head.position + facing * Vector3.forward * 1.55f, facing);
+            Rescue.enabled = !counting;
+            if (!button.activeSelf) button.SetActive(true);
+            _rescueButton.color = counting || pointer.Focus == Rescue ? Highlight : Normal;
+            _centerHint.text = message ?? "Nhìn giữ để căn IMU";
         }
 
         private static T Add<T>(string name, RectTransform parent, Vector2 size) where T : Graphic

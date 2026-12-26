@@ -8,6 +8,27 @@ namespace SliceVR.XR.Tests
 {
     public sealed class TrackingTests
     {
+        [TestCase(179f, -18f, 90f)]
+        [TestCase(-105f, 32f, -88f)]
+        [TestCase(38f, -5f, 8f)]
+        public void NeutralPoseCentersMountedPhoneAndKeepsHorizontalTurns(float yaw, float pitch, float roll)
+        {
+            var raw = Quaternion.Euler(pitch, yaw, roll);
+            Assert.IsTrue(StereoHeadTracker.TryGetNeutralPose(raw, out var heading, out var mount));
+            Assert.Less(Quaternion.Angle(Quaternion.identity, heading * raw * mount), .05f);
+            var turn = Quaternion.Euler(0, 25, 0);
+            Assert.Less(Quaternion.Angle(turn, heading * (turn * raw) * mount), .05f);
+            var tilt = Quaternion.Euler(15, yaw, 0) * Quaternion.Inverse(Quaternion.Euler(0, yaw, 0));
+            Assert.Less(Quaternion.Angle(Quaternion.Euler(15, 0, 0), heading * tilt * raw * mount), .05f);
+        }
+
+        [Test]
+        public void NeutralPoseRejectsMissingSensorAndPhoneLyingFlat()
+        {
+            Assert.IsFalse(StereoHeadTracker.TryGetNeutralPose(default, out _, out _));
+            Assert.IsFalse(StereoHeadTracker.TryGetNeutralPose(Quaternion.Euler(88, 20, 90), out _, out _));
+        }
+
         [TestCase(71f, 18f, -20f)]
         [TestCase(-179.9f, -40f, 15f)]
         [TestCase(180f, 0f, 0f)]

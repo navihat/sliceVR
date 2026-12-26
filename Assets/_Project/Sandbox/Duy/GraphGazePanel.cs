@@ -12,14 +12,14 @@ namespace SliceVR.Sandbox
         private static readonly Color Highlight = new Color32(12, 102, 145, 255);
         private static readonly Color Active = new Color32(0, 126, 98, 255);
         private static readonly Color Selected = new Color32(148, 79, 8, 255);
-        private readonly Image[] _buttons = new Image[10];
-        private readonly GazeTarget[] _targets = new GazeTarget[10];
+        private readonly Image[] _buttons = new Image[12];
+        private readonly GazeTarget[] _targets = new GazeTarget[12];
         private readonly Text[] _tools = new Text[5];
         private Text _status;
         private Image _tabMarker;
 
 
-        public void Build(Vector3 origin, IGazePointer pointer)
+        public void Build(Vector3 origin, IGazePointer pointer, bool withLab = false)
         {
             var canvas = gameObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
@@ -27,15 +27,20 @@ namespace SliceVR.Sandbox
             root.sizeDelta = new Vector2(1000, 170);
             root.position = origin + new Vector3(0, 0.96f, 1.8f);
             root.localScale = Vector3.one * 0.001f;
+            if (withLab)
+            {
+                root.position = origin + new Vector3(0, -1.28f, 1.65f);
+                root.rotation = Quaternion.Euler(38, 0, 0);
+            }
 
             var hint = Add<Text>("Controls", root, new Vector2(1420, 68));
-            hint.rectTransform.anchoredPosition = new Vector2(0, 335);
+            hint.rectTransform.anchoredPosition = new Vector2(0, withLab ? -200 : 335);
             hint.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             hint.fontSize = 40;
             hint.alignment = TextAnchor.MiddleCenter;
             hint.text = $"Tab chuyển mục    ·    Chọn xác nhận    ·    Nhìn giữ {pointer.DwellSeconds:0.##} s";
             _status = Add<Text>("Status", root, new Vector2(1420, 70));
-            _status.rectTransform.anchoredPosition = new Vector2(0, 274);
+            _status.rectTransform.anchoredPosition = new Vector2(0, withLab ? -130 : 274);
             _status.font = hint.font;
             _status.fontSize = 44;
             _status.fontStyle = FontStyle.Bold;
@@ -90,10 +95,23 @@ namespace SliceVR.Sandbox
                 _tools[i] = label;
             }
             _tools[4].text = "Căn hướng";
+            for (int i = 0; i < 2; i++)
+            {
+                var button = Add<Image>(i == 0 ? "Zoom out" : "Zoom in", root, new Vector2(176, 156));
+                button.rectTransform.anchoredPosition = new Vector2(i == 0 ? -594 : 594, 0);
+                button.color = Normal;
+                var label = Add<Text>("Label", button.rectTransform, button.rectTransform.sizeDelta);
+                label.font = hint.font;
+                label.fontSize = 72;
+                label.alignment = TextAnchor.MiddleCenter;
+                label.text = i == 0 ? "−" : "+";
+                _buttons[10 + i] = button;
+            }
             for (int i = 0; i < _buttons.Length; i++)
             {
                 _targets[i] = _buttons[i].gameObject.AddComponent<GazeTarget>();
-                _targets[i].Bind(pointer, i);
+                // Các nút của bảng lab bắt đầu tại 0. Giữ thứ tự phím tắt cũ của Duy.
+                _targets[i].Bind(pointer, withLab ? i - _buttons.Length : i);
             }
             _tabMarker = Add<Image>("Tab", root, new Vector2(176, 12));
             _tabMarker.color = new Color32(255, 199, 80, 255);

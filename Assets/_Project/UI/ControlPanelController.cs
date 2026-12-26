@@ -57,8 +57,20 @@ namespace SliceVR.UI
         private IViewRecenter _view;
         private int _nextTabOrder;
         private GazeButton _hoveredButton;
+        private bool _started;
 
         public ControlPanelState State => _state;
+
+        public void SetRecenterAvailable(bool available)
+        {
+            if (_recenterButton) _recenterButton.SetInteractable(available);
+        }
+
+        public void SetSurfaceOptionsAvailable(bool available)
+        {
+            if (_hideHalfButton) _hideHalfButton.SetInteractable(available);
+            if (_heightColorButton) _heightColorButton.SetInteractable(available);
+        }
 
         private void Awake()
         {
@@ -100,6 +112,7 @@ namespace SliceVR.UI
 
         private void Start()
         {
+            _started = true;
             SyncAllToBackend();
             RefreshView();
         }
@@ -131,6 +144,7 @@ namespace SliceVR.UI
             if (isActiveAndEnabled)
             {
                 _backend.SlicePlotUpdated += HandleSlicePlotUpdated;
+                if (!_started) return;
                 SyncAllToBackend();
                 RefreshView();
             }
@@ -138,6 +152,13 @@ namespace SliceVR.UI
 
         private void WireButtons()
         {
+            // Font TMP đi kèm chưa có bộ ký tự mũi tên của prefab.
+            if (_rotateLeftButton) _rotateLeftButton.SetLabel("Trái 45°");
+            if (_rotateRightButton) _rotateRightButton.SetLabel("Phải 45°");
+            if (_paramPDecreaseButton) _paramPDecreaseButton.SetLabel("Giảm p");
+            if (_paramPIncreaseButton) _paramPIncreaseButton.SetLabel("Tăng p");
+            if (_sliceDecreaseButton) _sliceDecreaseButton.SetLabel("c −");
+            if (_sliceIncreaseButton) _sliceIncreaseButton.SetLabel("c +");
             if (_functionButtons != null)
             {
                 for (var i = 0; i < _functionButtons.Length; i++)
@@ -278,7 +299,7 @@ namespace SliceVR.UI
             RefreshView();
         }
 
-        private void OnSliceStepped(int direction)
+        public void OnSliceStepped(int direction)
         {
             var step = _config != null ? _config.SliceStep : 0.25f;
             var newValue = _state.StepSliceValue(direction, step);
@@ -286,7 +307,7 @@ namespace SliceVR.UI
             RefreshView();
         }
 
-        private void OnRotateStepped(int direction)
+        public void OnRotateStepped(int direction)
         {
             var stepDegrees = _config != null ? _config.RotationStepDegrees : 45f;
             var yaw = _state.RotateModel(direction, stepDegrees);
@@ -294,7 +315,15 @@ namespace SliceVR.UI
             RefreshView();
         }
 
-        private void OnRecenterClicked()
+        public void SyncModelYaw(float degrees)
+        {
+            _state.SyncModelYaw(degrees);
+            if (_rotationText) _rotationText.SetText("Góc xoay: {0}°", degrees);
+        }
+
+        public void CycleAxis() => OnAxisSelected((SliceAxisType)(((int)_state.SliceAxis + 1) % 3));
+
+        public void OnRecenterClicked()
         {
             if (_view != null)
             {
@@ -339,7 +368,7 @@ namespace SliceVR.UI
             RefreshView();
         }
 
-        private void OnStereoToggled()
+        public void OnStereoToggled()
         {
             var enabled = _state.ToggleStereo();
             _backend?.SetStereoEnabled(enabled);

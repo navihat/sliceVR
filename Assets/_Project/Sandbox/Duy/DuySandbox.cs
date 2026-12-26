@@ -13,11 +13,16 @@ namespace SliceVR.Sandbox
     public sealed class DuySandbox : MonoBehaviour
     {
         private const string SandboxPath = "Assets/Scenes/Sandbox/Duy.unity";
+        [SerializeField] private ControlPanelController _labPrefab;
+        [SerializeField] private bool _toolsOnly;
         private Transform _graph;
         private TrackingRecorder _recorder;
         private StereoControl _stereo;
         private GazePointer _pointer;
         private GraphGazePanel _panel;
+        private VRControlsRouter _router;
+        private ControlPanelController _lab;
+        private bool _measurementBusy;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Register()
@@ -68,6 +73,7 @@ namespace SliceVR.Sandbox
             }
 
             var router = VRControlsRouter.GetOrCreateForScene(gameObject.scene);
+            _router = router;
             _stereo = Ensure<StereoControl>(gameObject);
             _stereo.Bind(l, r);
             _pointer = Ensure<GazePointer>(gameObject);
@@ -75,26 +81,89 @@ namespace SliceVR.Sandbox
             Ensure<GazeCursor>(gameObject);
             _recorder = Ensure<TrackingRecorder>(gameObject);
 
+            var container = new GameObject("GraphBoxContainer");
+            SceneManager.MoveGameObjectToScene(container, gameObject.scene);
+            container.transform.position = transform.position + new Vector3(0, .08f, 1.9f);
+            _graph.SetParent(container.transform, false);
+            _graph.localPosition = Vector3.zero;
+            _graph.localScale = Vector3.one * .098f;
+            container.AddComponent<GraphBoxWireframe>();
+            var box = container.AddComponent<GraphBoxManipulator>();
+            box.BindEyes(left, right);
+            var view = GetComponent<IViewRecenter>();
+            if (!_toolsOnly) ConnectLab(box, view);
+
             var panel = new GameObject("Graph Gaze Panel", typeof(RectTransform));
             SceneManager.MoveGameObjectToScene(panel, gameObject.scene);
             _panel = panel.AddComponent<GraphGazePanel>();
-            _panel.Build(transform.position, _pointer);
-            Ensure<GraphRotationControls>(_graph.gameObject).Bind(_panel, _pointer, router);
+            _panel.Build(transform.position, _pointer, _lab != null);
+            _panel.TargetAt(0).Select.AddListener(() => box.StepYaw(-1));
+            _panel.TargetAt(1).Select.AddListener(() => box.StepPitch(-1));
+            _panel.TargetAt(2).Select.AddListener(box.ResetTransform);
+            _panel.TargetAt(3).Select.AddListener(() => box.StepPitch(1));
+            _panel.TargetAt(4).Select.AddListener(() => box.StepYaw(1));
+            _panel.TargetAt(0).Run.AddListener(box.RunLeft);
+            _panel.TargetAt(1).Run.AddListener(box.RunUp);
+            _panel.TargetAt(3).Run.AddListener(box.RunDown);
+            _panel.TargetAt(4).Run.AddListener(box.RunRight);
+            _panel.TargetAt(10).Select.AddListener(() => box.AdjustScale(-.1f));
+            _panel.TargetAt(11).Select.AddListener(() => box.AdjustScale(.1f));
             _panel.TargetAt(5).Select.AddListener(_recorder.ChangeTrial);
             _panel.TargetAt(6).Select.AddListener(_recorder.Toggle);
-            _panel.TargetAt(7).Select.AddListener(() => _stereo.SetStereo(!_stereo.StereoEnabled));
+            _panel.TargetAt(7).Select.AddListener(() =>
+            {
+                if (_lab) _lab.OnStereoToggled();
+                else _stereo.SetStereo(!_stereo.StereoEnabled);
+            });
             _panel.TargetAt(8).Select.AddListener(() => _pointer.SmoothingEnabled = !_pointer.SmoothingEnabled);
-            var view = GetComponent<IViewRecenter>();
             _panel.TargetAt(9).Select.AddListener(() =>
             {
                 // Đổi mốc yaw giữa lượt đo sẽ làm sai số liệu trôi.
                 if (!_recorder.Busy) view?.TryRecenter();
             });
+
+            var shortcuts = Ensure<VRParkShortcutBridge>(gameObject);
+            shortcuts.Bind(box);
+            if (_lab)
+            {
+                shortcuts.OnSliceStep.AddListener(_lab.OnSliceStepped);
+                shortcuts.OnModelRotateStep.AddListener(_lab.OnRotateStepped);
+                shortcuts.OnC.AddListener(_lab.CycleAxis);
+            }
+            else shortcuts.BoxMode = true;
+            shortcuts.OnD.AddListener(() => _panel.TargetAt(9).Select.Invoke());
+        }
+
+        private void ConnectLab(GraphBoxManipulator box, IViewRecenter view)
+        {
+#if UNITY_EDITOR
+            if (!_labPrefab)
+                _labPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                    "Assets/_Project/UI/Prefabs/LabControlRig.prefab")?.GetComponent<ControlPanelController>();
+#endif
+            if (!_labPrefab) return;
+            _lab = Instantiate(_labPrefab, transform.position, Quaternion.identity);
+            SceneManager.MoveGameObjectToScene(_lab.gameObject, gameObject.scene);
+            var follower = _lab.GetComponent<UIViewFollower>();
+            if (follower) follower.FollowEnabled = false;
+            var backend = _graph.gameObject.AddComponent<DuyLabBackend>();
+            backend.Bind(_graph, box, _stereo, view);
+            _lab.BindBackend(backend);
+            box.YawChanged += _lab.SyncModelYaw;
+            _lab.SetSurfaceOptionsAvailable(false);
         }
 
         private void LateUpdate()
         {
             if (!_panel) return;
+            if (_measurementBusy != _recorder.Busy)
+            {
+                _measurementBusy = _recorder.Busy;
+                _panel.TargetAt(9).enabled = !_measurementBusy;
+                if (_lab) _lab.SetRecenterAvailable(!_measurementBusy);
+            }
+            _panel.SetRotationMode(_router.ActiveProfile.rotationMode == RotationMode.Smooth);
+            _panel.ShowFocus(_pointer, _router.Current.SelectHeld);
             _panel.ShowTools(_recorder.Mode == TrackingRecorder.Trial.Drift ? "Trôi 120 s" : "Rung 30 s",
                 _recorder.Recording ? "Dừng" : "Ghi CSV", _stereo.StereoEnabled ? "Stereo bật" : "Stereo tắt",
                 _pointer.SmoothingEnabled ? "Lọc bật" : "Lọc tắt", _recorder.Status);

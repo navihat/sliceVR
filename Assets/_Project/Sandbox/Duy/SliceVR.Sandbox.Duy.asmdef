@@ -1,5 +1,5 @@
 {
     "name": "SliceVR.Sandbox.Duy",
     "rootNamespace": "SliceVR.Sandbox",
-    "references": ["SliceVR.XR.Duy", "SliceVR.Core", "SliceVR.UI", "VRControls.Runtime", "Unity.InputSystem", "UnityEngine.UI"]
+    "references": ["SliceVR.XR", "SliceVR.XR.Duy", "SliceVR.Core", "SliceVR.UI", "SliceVR.Graphing", "VRControls.Runtime", "Unity.InputSystem", "UnityEngine.UI"]
 }

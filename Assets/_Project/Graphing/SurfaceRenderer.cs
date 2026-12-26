@@ -44,14 +44,19 @@ namespace SliceVR.Graphing
         }
 
         /// <summary>Biên dịch và vẽ lại mặt. Trả về thông báo lỗi tiếng Việt, hoặc null nếu thành công.</summary>
-        public string Draw(string expression)
+        public string Draw(string expression) => Draw(expression, _range, _zLimit);
+
+        public string Draw(string expression, float range, float zLimit)
         {
+            if (!(range > 0 && zLimit > 0)) return "Miền vẽ và giới hạn độ cao phải dương.";
             if (!CompiledFunction.TryCompile(expression, out var function, out var error, SecondVariable))
             {
                 return error;
             }
 
             _expression = expression;
+            _range = range;
+            _zLimit = zLimit;
             _function = function;
             Rebuild();
             return null;

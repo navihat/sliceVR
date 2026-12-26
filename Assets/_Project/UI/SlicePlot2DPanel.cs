@@ -75,7 +75,7 @@ namespace SliceVR.UI
             {
                 _boundsText.text = string.Format(
                     CultureInfo.InvariantCulture,
-                    "{0} ∈ [{1:0.#}, {2:0.#}]  |  {3} ∈ [{4:0.#}, {5:0.#}]",
+                    "{0} [{1:0.#}, {2:0.#}]  |  {3} [{4:0.#}, {5:0.#}]",
                     data.HorizontalAxisLabel,
                     data.MinHorizontal,
                     data.MaxHorizontal,

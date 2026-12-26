@@ -13,6 +13,7 @@ namespace SliceVR.Sandbox
     {
         private VRControlsSettingsUI _settings;
         private CalibrationPanel _panel;
+        private GazePointer _sandboxPointer;
         private Transform _head;
         private Camera _phone;
         private bool _cameraEnabled;
@@ -28,10 +29,32 @@ namespace SliceVR.Sandbox
 
         private void Start()
         {
+            if (_sandboxPointer) return;
             _settings = GetComponent<VRControlsSettingsUI>();
             _phone = Camera.main;
             _settings.VrAvailable = true;
             _settings.ShowVr(true);
+        }
+
+        // Trong Duy, dùng luôn Rig đang theo dõi đầu, không tạo thêm camera hoặc đổi mốc nhìn.
+        public void OpenInSandbox(VRControlsSettingsUI settings, GazePointer pointer)
+        {
+            _settings = settings;
+            _sandboxPointer = pointer;
+            _settings.Open();
+            _settings.VrAvailable = true;
+            _settings.ShowVr(true);
+            if (!_panel) CreatePanel(pointer);
+            _panel.transform.position = pointer.transform.position + Vector3.forward * 1.65f;
+            _panel.ShowBindings();
+            SetSandboxView(true);
+        }
+
+        private void SetSandboxView(bool show)
+        {
+            _panel.gameObject.SetActive(show);
+            _sandboxPointer.CalibrationInput = show ? ReadShortcuts : null;
+            _ignoreUntil = Time.unscaledTime + .4f;
         }
 
         private void CreateViews()
@@ -44,6 +67,11 @@ namespace SliceVR.Sandbox
             var pointer = _head.gameObject.AddComponent<GazePointer>();
             pointer.CalibrationInput = ReadShortcuts;
             _head.gameObject.AddComponent<GazeCursor>();
+            CreatePanel(pointer);
+        }
+
+        private void CreatePanel(GazePointer pointer)
+        {
             _panel = new GameObject("Calibration Panel", typeof(RectTransform)).AddComponent<CalibrationPanel>();
             _panel.transform.SetParent(transform, false);
             _panel.Build(_settings, pointer);
@@ -109,14 +137,19 @@ namespace SliceVR.Sandbox
             // A touch also works if the phone has no orientation sensor or the panel is out of sight.
             if (_settings.InVr && Touchscreen.current?.primaryTouch.press.wasPressedThisFrame == true)
                 _settings.ShowVr(false);
+            if (_settings.Setup.Step != VRControlsCalibration.Stage.Idle)
+                _ignoreUntil = Time.unscaledTime + .45f;
+            if (_sandboxPointer)
+            {
+                if (_panel.gameObject.activeSelf != _settings.InVr) SetSandboxView(_settings.InVr);
+                return;
+            }
             if (!_settings.InVr)
             {
                 Exit();
                 return;
             }
             if (!_head || !_head.gameObject.activeSelf) Enter();
-            if (_settings.Setup.Step != VRControlsCalibration.Stage.Idle)
-                _ignoreUntil = Time.unscaledTime + .45f;
             UpdatePose();
         }
 
@@ -164,6 +197,7 @@ namespace SliceVR.Sandbox
 
         private void OnDisable()
         {
+            if (_sandboxPointer) _sandboxPointer.CalibrationInput = null;
             if (_settings)
             {
                 _settings.ShowVr(false);

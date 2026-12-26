@@ -15,6 +15,7 @@ Nguồn đối chiếu gồm [Sprint 3](sprint-03.md), bản mô tả XR, workbo
 | Xoay liên tục | Bốn mũi tên ở Smooth, dừng khi rời | Box Mode và Smooth dùng tốc độ đã hiệu chỉnh |
 | Zoom và reset | − hoặc + đổi 10% tỉ lệ gốc. Gốc trả cả tỉ lệ và góc ban đầu | Tab và Chọn |
 | Căn hướng | Nút của Hùng hoặc Căn hướng của Duy | D trên tay cầm. Khóa cả hai nút lúc đo |
+| Hiệu chỉnh | Bên phải Căn hướng. Gán nút rồi nhìn giữ LƯU & VÀO VR để tiếp tục với cùng đồ thị | Tab và Chọn. Khóa lúc đo và lưu CSV |
 | Stereo | Nút Stereo ở một trong hai bảng | Tab và Chọn |
 
 C và D là gợi ý cần kiểm tra trên Y1. Bỏ qua nút phụ khi trùng phím Tab hoặc Select đã gán. GazePointer xử lý Tab và Select một lần. VRParkShortcutBridge chỉ xử lý cần gạt và hai nút phụ.
@@ -28,7 +29,7 @@ C và D là gợi ý cần kiểm tra trên Y1. Bỏ qua nút phụ khi trùng p
 
 ## Từ thử nghiệm tới bản nộp
 
-1. **Thử Duy trên máy.** Dùng chuột phải nhìn giữ Paraboloid → Z → c + bốn lần. Kiểm tra đường tròn bán kính 1, quay, thu phóng, Gốc, Căn hướng, Stereo. Đẩy cần khi gần đầy vòng để thử hủy thao tác. Tab chuyển hết 12 nút Duy trước khi tới bảng Hùng.
+1. **Thử Duy trên máy.** Dùng chuột phải nhìn giữ Paraboloid → Z → c + bốn lần. Kiểm tra đường tròn bán kính 1, quay, thu phóng, Gốc, Căn hướng, Stereo. Đẩy cần khi gần đầy vòng để thử hủy thao tác. Tab chuyển hết 13 nút Duy trước khi tới bảng Hùng.
 2. **APK thử Duy.** Trước khi Play, gắn DuySandbox lên Rig một lần trong Editor. Kéo prefab `Assets/_Project/UI/Prefabs/LabControlRig.prefab` vào Lab Prefab, bỏ chọn Tools Only và lưu scene Duy. Không đặt thêm bản sao prefab trong Hierarchy. APK không có AssetDatabase. Nếu bỏ trống ô này thì chỉ có công cụ Duy. Xem [cấu hình build thử](duy-unity.md#2-build-và-thử-trên-android).
 3. **Main trong Unity Editor.** Tạo GraphBoxContainer ở vị trí trên, đưa Graph thành con, localPosition bằng 0 và đặt tỉ lệ đồng đều. Gắn GraphBoxWireframe và GraphBoxManipulator lên container. Gán Target Root là container, Eye và Other Eye là hai camera. Có thể dùng Line.mat cho viền. Không gắn thêm GraphRotationControls đồng thời.
 4. **Rig trong Main.** Giữ StereoHeadTracker, thêm GazePointer, GazeCursor và StereoControl. Gán LeftEye và RightEye. ViewFade được tạo tự động. LeftEye giữ tag MainCamera. Bỏ SandboxGazeTester khỏi camera thật.

@@ -22,6 +22,9 @@ namespace SliceVR.Sandbox
         private GraphGazePanel _panel;
         private VRControlsRouter _router;
         private ControlPanelController _lab;
+        private VRControlsSettingsUI _settings;
+        private DuyCalibration _calibration;
+        private GameObject _graphContainer;
         private bool _measurementBusy;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -82,6 +85,7 @@ namespace SliceVR.Sandbox
             _recorder = Ensure<TrackingRecorder>(gameObject);
 
             var container = new GameObject("GraphBoxContainer");
+            _graphContainer = container;
             SceneManager.MoveGameObjectToScene(container, gameObject.scene);
             container.transform.position = transform.position + new Vector3(0, .08f, 1.9f);
             _graph.SetParent(container.transform, false);
@@ -97,6 +101,7 @@ namespace SliceVR.Sandbox
             SceneManager.MoveGameObjectToScene(panel, gameObject.scene);
             _panel = panel.AddComponent<GraphGazePanel>();
             _panel.Build(transform.position, _pointer, _lab != null);
+            _panel.Calibration.Select.AddListener(OpenCalibration);
             _panel.TargetAt(0).Select.AddListener(() => box.StepYaw(-1));
             _panel.TargetAt(1).Select.AddListener(() => box.StepPitch(-1));
             _panel.TargetAt(2).Select.AddListener(box.ResetTransform);
@@ -134,6 +139,29 @@ namespace SliceVR.Sandbox
             shortcuts.OnD.AddListener(() => _panel.TargetAt(9).Select.Invoke());
         }
 
+        private void OpenCalibration()
+        {
+            if (_recorder.Busy || _router.SettingsModalOpen) return;
+            if (!_settings)
+            {
+                // Không đặt nextSceneName. Lưu hoặc đóng chỉ kết thúc phiên hiệu chỉnh tại chỗ.
+                var owner = new GameObject("Duy Controls Settings");
+                SceneManager.MoveGameObjectToScene(owner, gameObject.scene);
+                _settings = owner.AddComponent<VRControlsSettingsUI>();
+                _calibration = owner.AddComponent<DuyCalibration>();
+            }
+            SetLabVisible(false);
+            _settings.gameObject.SetActive(true);
+            _calibration.OpenInSandbox(_settings, _pointer);
+        }
+
+        private void SetLabVisible(bool visible)
+        {
+            _panel.gameObject.SetActive(visible);
+            _graphContainer.SetActive(visible);
+            if (_lab) _lab.gameObject.SetActive(visible);
+        }
+
         private void ConnectLab(GraphBoxManipulator box, IViewRecenter view)
         {
 #if UNITY_EDITOR
@@ -156,10 +184,17 @@ namespace SliceVR.Sandbox
         private void LateUpdate()
         {
             if (!_panel) return;
+            if (_settings && _settings.gameObject.activeSelf)
+            {
+                if (_settings.IsOpen) return;
+                _settings.gameObject.SetActive(false);
+                SetLabVisible(true);
+            }
             if (_measurementBusy != _recorder.Busy)
             {
                 _measurementBusy = _recorder.Busy;
                 _panel.TargetAt(9).enabled = !_measurementBusy;
+                _panel.Calibration.enabled = !_measurementBusy;
                 if (_lab) _lab.SetRecenterAvailable(!_measurementBusy);
             }
             _panel.SetRotationMode(_router.ActiveProfile.rotationMode == RotationMode.Smooth);

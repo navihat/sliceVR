@@ -14,6 +14,12 @@ APK cục bộ ngày 18/12 nằm tại `Builds/Android/SliceVR-Duy-Gaze.apk`, d�
 6. **Về 2D** luôn nằm phía dưới bên phải. Nhìn giữ nút đó hoặc chạm màn hình điện thoại một lần, kể cả khi không có cảm biến. Từ giao diện cảm ứng, bấm **MỞ HIỆU CHỈNH VR** ở góc trên phải để quay lại. Trong Editor có thể nhấn **F2** để chuyển qua lại. Các thay đổi đang chỉnh được giữ trong cả hai giao diện.
 7. Chọn **LƯU & VÀO VR** trong một trong hai giao diện để lưu cấu hình và mở **Duy**. Khi chỉ muốn đổi cách hiển thị, dùng nút chuyển VR/2D. **Đóng (Không lưu)** ở 2D bỏ các thay đổi chưa lưu.
 
+## Mở lại bảng hiệu chỉnh từ Duy
+
+1. Nhìn giữ **Hiệu chỉnh** 1,5 giây ở bên phải **Căn hướng** trên bảng của Duy. Khi có bảng Hùng, nhìn xuống dưới thanh điều khiển. Khi chỉ có công cụ Duy, nhìn lên trên đồ thị. Trong lúc đếm ngược, ghi hoặc lưu CSV, nút này tạm khóa.
+2. Nhìn thẳng về phía trước. Bảng **Gán nút** hiện trên cùng Rig. Nhìn giữ **Tab** hoặc **Chọn**, thả rồi bấm nút muốn gán. Có thể đổi sang **Xoay**, **Đo cần** hoặc **Về 2D** như ở màn hiệu chỉnh ban đầu.
+3. Nhìn giữ **LƯU & VÀO VR** để áp dụng cấu hình ngay. Duy giữ nguyên hàm, lát cắt và tư thế hộp. Ở 2D, chọn **LƯU CÀI ĐẶT** hoặc **Đóng (Không lưu)** để quay lại. Mở lại **Hiệu chỉnh** để kiểm tra nút đã lưu.
+
 ## 1. Thử nhanh trên máy tính
 
 1. Mở dự án bằng Unity **6000.6.4f1**. Nếu Unity đang mở, dùng **Assets → Refresh**, đợi biên dịch xong và kiểm tra Console. Unity tự sinh file .meta cho các script mới.
@@ -34,7 +40,7 @@ APK cục bộ ngày 18/12 nằm tại `Builds/Android/SliceVR-Duy-Gaze.apk`, d�
 | **Stereo bật** | Hình tối khoảng 0,3 giây. Hai khung hình vẫn còn, khoảng cách hai camera về 0. Nhìn ra ngoài rồi chọn lại để khôi phục. |
 | **Lọc tắt** | Bật lọc One Euro cho hướng con trỏ. Camera vẫn dùng hướng đầu gốc. |
 
-Thứ tự Tab đi qua **Trái → Lên → Gốc → Xuống → Phải → Bài đo → Ghi CSV → Stereo → Lọc → Căn hướng → Thu nhỏ → Phóng to** rồi đến các nút đang bật của bảng Hùng nếu có. Khi nhấn nhanh liên tiếp, đợi khoảng 0,35 giây giữa hai lần để bộ lọc xung Y1 phân biệt hai lần bấm.
+Thứ tự Tab đi qua **Trái → Lên → Gốc → Xuống → Phải → Bài đo → Ghi CSV → Stereo → Lọc → Căn hướng → Thu nhỏ → Phóng to → Hiệu chỉnh** rồi đến các nút đang bật của bảng Hùng nếu có. Khi nhấn nhanh liên tiếp, đợi khoảng 0,35 giây giữa hai lần để bộ lọc xung Y1 phân biệt hai lần bấm.
 
 ## 2. Build và thử trên Android
 

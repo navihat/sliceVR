@@ -12,9 +12,11 @@ namespace SliceVR.Sandbox
         private static readonly Color Highlight = new Color32(12, 102, 145, 255);
         private static readonly Color Active = new Color32(0, 126, 98, 255);
         private static readonly Color Selected = new Color32(148, 79, 8, 255);
-        private readonly Image[] _buttons = new Image[12];
-        private readonly GazeTarget[] _targets = new GazeTarget[12];
-        private readonly Text[] _tools = new Text[5];
+        private const int CalibrationIndex = 12;
+        private readonly Image[] _buttons = new Image[CalibrationIndex + 1];
+        private readonly GazeTarget[] _targets = new GazeTarget[CalibrationIndex + 1];
+        private readonly Text[] _tools = new Text[6];
+        public GazeTarget Calibration => _targets[CalibrationIndex];
         private Text _status;
         private Image _tabMarker;
 
@@ -80,13 +82,14 @@ namespace SliceVR.Sandbox
                     }
                 }
             }
-            string[] names = { "Trial", "Record", "Stereo", "Filter", "Recenter" };
+            string[] names = { "Trial", "Record", "Stereo", "Filter", "Recenter", "Calibration" };
             for (int i = 0; i < names.Length; i++)
             {
                 var button = Add<Image>(names[i], root, new Vector2(276, 132));
-                button.rectTransform.anchoredPosition = new Vector2((i - 2) * 296, 165);
+                button.rectTransform.anchoredPosition = new Vector2((i - 2.5f) * 296, 165);
                 button.color = Normal;
-                _buttons[5 + i] = button;
+                // Giữ nguyên thứ tự Tab của hai nút thu phóng (10 và 11).
+                _buttons[i == 5 ? CalibrationIndex : 5 + i] = button;
                 var label = Add<Text>("Label", button.rectTransform, button.rectTransform.sizeDelta);
                 label.font = hint.font;
                 label.fontSize = 43;
@@ -95,6 +98,7 @@ namespace SliceVR.Sandbox
                 _tools[i] = label;
             }
             _tools[4].text = "Căn hướng";
+            _tools[5].text = "Hiệu chỉnh";
             for (int i = 0; i < 2; i++)
             {
                 var button = Add<Image>(i == 0 ? "Zoom out" : "Zoom in", root, new Vector2(176, 156));
@@ -151,7 +155,9 @@ namespace SliceVR.Sandbox
             {
                 var button = _buttons[i];
                 IGazeTarget target = _targets[i];
-                if (pointer.TabTarget == target)
+                if (!target.IsAvailable)
+                    button.color = new Color32(45, 50, 62, 255);
+                else if (pointer.TabTarget == target)
                 {
                     var rect = button.rectTransform;
                     tabVisible = true;

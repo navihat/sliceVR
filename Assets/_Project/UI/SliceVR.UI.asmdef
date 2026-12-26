@@ -1,0 +1,5 @@
+{
+    "name": "SliceVR.UI",
+    "rootNamespace": "SliceVR.UI",
+    "references": ["VRControls.Runtime", "UnityEngine.UI", "SliceVR.XR.Draft"]
+}

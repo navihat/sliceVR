@@ -1,5 +1,20 @@
 {
     "name": "SliceVR.UI",
     "rootNamespace": "SliceVR.UI",
-    "references": ["VRControls.Runtime", "UnityEngine.UI", "SliceVR.XR.Draft"]
+    "references": [
+        "Unity.TextMeshPro",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "SliceVR.XR.Draft",
+        "VRControls.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
 }

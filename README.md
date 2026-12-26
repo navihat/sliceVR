@@ -2,7 +2,7 @@
 
 Ứng dụng VR trên Android, dùng với kính VR Shinecon (kính đặt điện thoại). Người dùng xem mặt cong **z = f(x, y)** đặt trên hệ trục Oxyz, rồi cắt mặt bằng các mặt phẳng **x = c, y = c, z = c** để thấy **đường thiết diện** và **đường đồng mức**. Mọi thao tác chỉ cần quay đầu và nhìn giữ.
 
-Môn Thực tại ảo (AC4010) – 20261 · hạn nộp hết ngày 28/12/2026.
+Môn Thực tại ảo (AC4010) – 20261 · hạn nộp hết ngày 30/12/2026.
 
 Tên đề tài đã đăng ký: *"Mô phỏng thiết diện hình học 3D"*. Phụ đề đề xuất (chờ giảng viên đồng ý): *"Khảo sát mặt cong z = f(x, y) bằng lát cắt trong thực tại ảo"*.
 

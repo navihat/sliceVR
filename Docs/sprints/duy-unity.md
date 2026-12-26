@@ -2,9 +2,9 @@
 
 Xem [ba chế độ điều khiển, ẩn bảng và bản thử ARCore riêng](duy-gallery.md).
 
-Bản thử cục bộ trên `feat/xr-vr-controls`. Xem [kế hoạch Sprint 02 của Duy](sprint-02-duy.md) và [phiếu đo](../planning/research-notes.md). Các thành phần thử tự gắn lúc Play trong màn hiệu chỉnh và Sandbox Duy. Main chưa nối với các bản thử. Xem [kế hoạch và cách bật bảng Hùng trên Android](duy-graphbox.md).
+Trên nhánh `feat/xr-vr-controls`, mở `Assets/Scenes/Sandbox/Duy.unity` rồi bấm **Play** để thử bảng Hùng, đồ thị và hiệu chỉnh. Các thành phần thử tự gắn khi chạy. Main chưa nối với các bản thử. Xem [kế hoạch Sprint 02 của Duy](sprint-02-duy.md), [phiếu đo](../planning/research-notes.md) và [phạm vi tích hợp đồ thị](duy-graphbox.md).
 
-APK cục bộ ngày 18/12 nằm tại `Builds/Android/SliceVR-Duy-Gaze.apk`, dành cho Android ARM64 từ API 26. Gói dùng mã ứng dụng sẵn có `com.UnityTechnologies.com.unity.template.urpblank`. Bản thử đã qua 223 kiểm thử EditMode và ba lượt chạy kiểm tra trong bản sao Unity với đầu vào mô phỏng. Chưa đo trên điện thoại, tay cầm Y1 hoặc kính Shinecon thật.
+Để thử trên Android, dùng [script build Duy](duy-gallery.md#build-riêng-trên-máy-windows). Gallery và Room có mã gói riêng. APK cũ ngày 18/12 dùng mã gói Unity mẫu có thể trùng ứng dụng khác. Không dùng bản đó để cài đè.
 
 ## Bắt đầu từ màn hiệu chỉnh VR
 
@@ -53,6 +53,10 @@ Khi nhìn về đồ thị, Tab đi qua **Trái → Lên → Gốc → Xuống �
 
 ## 2. Build và thử trên Android
 
+**Bản một scene dùng để review.** Từ thư mục gốc chạy `./Tools/DuyAndroid/Build-Duy.ps1` cho Gallery hoặc thêm `-Room` để thử ARCore. Script gắn bảng Hùng vào bản sao trong bộ nhớ. Vào **Hiệu chỉnh** ngay trong Duy để thử các bước 4–8 bên dưới.
+
+**Bản hai scene tùy chọn.** Chỉ dùng quy trình thủ công sau nếu cần thử chuyển từ màn hiệu chỉnh riêng vào Duy.
+
 1. Mở **File → Build Profiles**. Chọn hồ sơ Android, nhấn **Switch Profile** nếu chưa kích hoạt. Kiểm tra **Scene List** của hồ sơ đang dùng, kể cả khi có **Override Global Scene List**.
 2. Xác nhận chỉ hai cảnh được bật theo thứ tự dưới đây. Kiểm tra lại ở mỗi máy vì cấu hình thử này chưa được commit. Để có bảng Hùng trên APK, gắn DuySandbox lên Rig trong scene Duy rồi kéo prefab LabControlRig vào Lab Prefab trước khi build. Trong Inspector của **VR Controls Settings UI** ở màn hiệu chỉnh, **Next Scene Name** là `Duy`.
    - **0** — `Assets/_Project/VRControls/Scenes/VR_ControlsSettingsTest.unity`
@@ -64,7 +68,7 @@ Khi nhìn về đồ thị, Tab đi qua **Trái → Lên → Gốc → Xuống �
 7. Nếu chỉ thấy tâm và biên dù đẩy chậm, đường tín hiệu đang thử chỉ cho biết hướng. Smooth có thể làm tốc độ tăng dần theo thời gian. Nó không khôi phục được độ nghiêng trung gian mà thiết bị chưa gửi. Nếu có mức giữa, thử so tốc độ khi giữ nửa cần và hết cần.
 8. Bấm **Về kiểm tra nút**, chọn **Xoay mượt (Smooth)** và **LƯU & VÀO VR**. Giữ điện thoại ngang, mặt hướng thẳng lúc vào cảnh để căn hướng. Lắp vào kính, nhìn lên bảng, lặp lại mục 1 bằng đầu, joystick và hai nút đã gán. Ngắt tay cầm và thử lại nhìn giữ.
 
-Unity cảnh báo **Active Input Handling** đang để **Both** khi build Android. Bản thử giữ cấu hình sẵn có. Kiểm tra trực tiếp cảm ứng, theo vết đầu và tay cầm trên máy đích trước khi dùng cho buổi demo.
+Cấu hình trong Git dùng **Input System Package (New)**. Chế độ **Both** trên máy thử của Duy phục vụ đối chiếu với đầu vào cũ của Input Probe. Người review không cần đổi Project Settings để thử điều khiển bằng ánh nhìn và tay cầm qua Input System.
 
 ## 3. Đo và lấy dữ liệu
 

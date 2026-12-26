@@ -1,8 +1,9 @@
-using SliceVR.XR.Draft;
+using SliceVR.Core;
+using SliceVR.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace SliceVR.UI
+namespace SliceVR.Sandbox
 {
     /// <summary>Bảng cố định trong không gian. Tia nhìn đi từ tâm Rig, không lệch theo mắt trái.</summary>
     public sealed class GraphGazePanel : MonoBehaviour
@@ -11,9 +12,9 @@ namespace SliceVR.UI
         private static readonly Color Highlight = new Color32(12, 102, 145, 255);
         private static readonly Color Active = new Color32(0, 126, 98, 255);
         private static readonly Color Selected = new Color32(148, 79, 8, 255);
-        private readonly Image[] _buttons = new Image[9];
-        private readonly GazeTarget[] _targets = new GazeTarget[9];
-        private readonly Text[] _tools = new Text[4];
+        private readonly Image[] _buttons = new Image[10];
+        private readonly GazeTarget[] _targets = new GazeTarget[10];
+        private readonly Text[] _tools = new Text[5];
         private Text _status;
         private Image _tabMarker;
 
@@ -74,11 +75,11 @@ namespace SliceVR.UI
                     }
                 }
             }
-            string[] names = { "Trial", "Record", "Stereo", "Filter" };
+            string[] names = { "Trial", "Record", "Stereo", "Filter", "Recenter" };
             for (int i = 0; i < names.Length; i++)
             {
                 var button = Add<Image>(names[i], root, new Vector2(276, 132));
-                button.rectTransform.anchoredPosition = new Vector2((i - 1.5f) * 296, 165);
+                button.rectTransform.anchoredPosition = new Vector2((i - 2) * 296, 165);
                 button.color = Normal;
                 _buttons[5 + i] = button;
                 var label = Add<Text>("Label", button.rectTransform, button.rectTransform.sizeDelta);
@@ -88,6 +89,7 @@ namespace SliceVR.UI
                 label.alignment = TextAnchor.MiddleCenter;
                 _tools[i] = label;
             }
+            _tools[4].text = "Căn hướng";
             for (int i = 0; i < _buttons.Length; i++)
             {
                 _targets[i] = _buttons[i].gameObject.AddComponent<GazeTarget>();

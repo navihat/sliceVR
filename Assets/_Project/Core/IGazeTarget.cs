@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace SliceVR.XR.Draft
+namespace SliceVR.Core
 {
     public enum GazeMode { Select, Run }
 

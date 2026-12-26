@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace SliceVR.XR.Draft
+namespace SliceVR.Core
 {
     public interface IGazePointer
     {

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using SliceVR.UI;
 using SliceVR.XR;
-using SliceVR.XR.Draft;
+using SliceVR.Core;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;

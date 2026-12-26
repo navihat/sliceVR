@@ -1,5 +1,5 @@
 using System;
-using SliceVR.XR.Draft;
+using SliceVR.Core;
 using UnityEngine;
 using VRControls;
 
@@ -20,6 +20,8 @@ namespace SliceVR.XR
         private readonly DirectionFilter _filter = new DirectionFilter();
         private GazeSession _session;
         private IStereoControl _stereo;
+        private IViewRecenter _view;
+        private IVRControlsSource _input;
         private GazeSession Session => _session ??= new GazeSession(_dwellSeconds);
 
         public Ray CurrentRay { get; private set; }
@@ -41,7 +43,14 @@ namespace SliceVR.XR
         public void Register(IGazeTarget target) => Session.Register(target);
         public void Unregister(IGazeTarget target) => Session.Unregister(target);
 
-        private void Start() => _stereo = GetComponent<IStereoControl>();
+        // Có thể dùng nguồn nhập riêng. Khi không có router, nhìn giữ vẫn hoạt động.
+        public void BindInput(IVRControlsSource input) => _input = input;
+
+        private void Start()
+        {
+            _stereo = GetComponent<IStereoControl>();
+            _view = GetComponent<IViewRecenter>();
+        }
 
         private void OnDisable()
         {
@@ -57,14 +66,22 @@ namespace SliceVR.XR
 
         private void LateUpdate()
         {
-            var router = VRControlsRouter.Instance;
-            if (Time.timeScale == 0f || (router && router.SettingsModalOpen && CalibrationInput == null))
+            var router = _input ?? VRControlsRouter.Instance;
+            if (Time.timeScale == 0f || (router?.SettingsModalOpen == true && CalibrationInput == null))
             {
                 Session.Clear();
                 HitDistance = 0;
                 return;
             }
 
+            if (_view?.IsRecentering == true)
+            {
+                // Giữ chốt một lần cho nút vừa chọn, ngừng đếm và bỏ hướng lọc cũ.
+                _filter.Reset();
+                CurrentRay = default;
+                HitDistance = 0;
+                return;
+            }
             float dt = Time.unscaledDeltaTime;
             var raw = transform.forward;
             FilteredDirection = _filter.Sample(raw, dt, _minCutoff, _beta);
@@ -74,7 +91,7 @@ namespace SliceVR.XR
             Session.ToleranceDegrees = _toleranceDegrees;
             var hit = Session.HitTest(CurrentRay, _maxDistance, out float distance);
             HitDistance = distance;
-            var input = CalibrationInput != null ? CalibrationInput() : router ? router.Current : default;
+            var input = CalibrationInput != null ? CalibrationInput() : router?.Current ?? default;
             bool rotating = CalibrationInput == null && (input.RotateRaw != Vector2.zero ||
                 input.SnapTurnDeltaDegrees != 0f || (input.RotateSmooth != Vector2.zero && TabTarget == null));
             Session.Step(hit, Time.deltaTime, input.TabDown, input.SelectDown, rotating);

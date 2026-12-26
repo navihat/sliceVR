@@ -1,4 +1,4 @@
-namespace SliceVR.XR.Draft
+namespace SliceVR.Core
 {
     public interface IStereoControl
     {

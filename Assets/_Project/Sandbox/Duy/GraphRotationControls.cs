@@ -1,8 +1,8 @@
-using SliceVR.XR.Draft;
+using SliceVR.Core;
 using UnityEngine;
 using VRControls;
 
-namespace SliceVR.UI
+namespace SliceVR.Sandbox
 {
     [DefaultExecutionOrder(220)]
     [DisallowMultipleComponent]
@@ -11,10 +11,10 @@ namespace SliceVR.UI
         private readonly GraphRotation _rotation = new GraphRotation();
         private Quaternion _initial;
         private GraphGazePanel _panel;
-        private VRControlsRouter _router;
+        private IVRControlsSource _router;
         private IGazePointer _pointer;
 
-        public void Bind(GraphGazePanel panel, IGazePointer pointer, VRControlsRouter router)
+        public void Bind(GraphGazePanel panel, IGazePointer pointer, IVRControlsSource router)
         {
             _initial = transform.localRotation;
             _panel = panel;
@@ -32,12 +32,12 @@ namespace SliceVR.UI
 
         private void Update()
         {
-            if (_panel && _router) _panel.SetRotationMode(_router.ActiveProfile.rotationMode == RotationMode.Smooth);
+            if (_panel && _router != null) _panel.SetRotationMode(_router.ActiveProfile.rotationMode == RotationMode.Smooth);
         }
 
         private void LateUpdate()
         {
-            if (!_router || !_panel) return;
+            if (_router == null || !_panel) return;
             var input = _router.Current;
             _panel.ShowFocus(_pointer, input.SelectHeld);
             if (_router.SettingsModalOpen || Time.timeScale == 0) return;

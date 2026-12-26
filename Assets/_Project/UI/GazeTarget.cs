@@ -1,4 +1,4 @@
-using SliceVR.XR.Draft;
+using SliceVR.Core;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;

@@ -1,3 +1,4 @@
+using SliceVR.Core;
 using SliceVR.UI;
 using SliceVR.XR;
 using UnityEngine;
@@ -70,6 +71,7 @@ namespace SliceVR.Sandbox
             _stereo = Ensure<StereoControl>(gameObject);
             _stereo.Bind(l, r);
             _pointer = Ensure<GazePointer>(gameObject);
+            _pointer.BindInput(router);
             Ensure<GazeCursor>(gameObject);
             _recorder = Ensure<TrackingRecorder>(gameObject);
 
@@ -82,6 +84,12 @@ namespace SliceVR.Sandbox
             _panel.TargetAt(6).Select.AddListener(_recorder.Toggle);
             _panel.TargetAt(7).Select.AddListener(() => _stereo.SetStereo(!_stereo.StereoEnabled));
             _panel.TargetAt(8).Select.AddListener(() => _pointer.SmoothingEnabled = !_pointer.SmoothingEnabled);
+            var view = GetComponent<IViewRecenter>();
+            _panel.TargetAt(9).Select.AddListener(() =>
+            {
+                // Đổi mốc yaw giữa lượt đo sẽ làm sai số liệu trôi.
+                if (!_recorder.Busy) view?.TryRecenter();
+            });
         }
 
         private void LateUpdate()

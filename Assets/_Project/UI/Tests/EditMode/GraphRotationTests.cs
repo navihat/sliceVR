@@ -1,9 +1,10 @@
 using NUnit.Framework;
 using UnityEngine;
 using SliceVR.XR;
-using SliceVR.XR.Draft;
+using SliceVR.Core;
 using VRControls;
-using Target = SliceVR.UI.GraphRotation.Target;
+using SliceVR.Sandbox;
+using Target = SliceVR.Sandbox.GraphRotation.Target;
 
 namespace SliceVR.UI.Tests
 {

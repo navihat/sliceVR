@@ -1,5 +1,5 @@
 using NUnit.Framework;
-using SliceVR.XR.Draft;
+using SliceVR.Core;
 using UnityEngine;
 
 namespace SliceVR.XR.Tests

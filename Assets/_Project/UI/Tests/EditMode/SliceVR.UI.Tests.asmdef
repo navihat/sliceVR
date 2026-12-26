@@ -3,8 +3,9 @@
     "rootNamespace": "SliceVR.UI.Tests",
     "references": [
         "SliceVR.UI",
+        "SliceVR.Sandbox.Duy",
         "SliceVR.XR.Duy",
-        "SliceVR.XR.Draft",
+        "SliceVR.Core",
         "VRControls.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

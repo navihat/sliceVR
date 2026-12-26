@@ -1,7 +1,7 @@
 using UnityEngine;
 using VRControls;
 
-namespace SliceVR.UI
+namespace SliceVR.Sandbox
 {
     /// <summary>Chỉ xoay mô hình. Bộ đếm và điều hướng nút thuộc con trỏ dùng chung.</summary>
     public sealed class GraphRotation

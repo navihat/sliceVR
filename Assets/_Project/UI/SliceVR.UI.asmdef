@@ -5,8 +5,7 @@
         "Unity.TextMeshPro",
         "Unity.InputSystem",
         "UnityEngine.UI",
-        "SliceVR.XR.Draft",
-        "VRControls.Runtime"
+        "SliceVR.Core"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

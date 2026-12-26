@@ -29,6 +29,45 @@ namespace SliceVR.XR.Tests
         }
 
         [Test]
+        public void ControllerOnlyIgnoresGazeAndKeepsTabWhenLookingAround()
+        {
+            var session = new GazeSession();
+            var first = new Target();
+            var second = new Target { TabOrder = 1 };
+            session.Register(first);
+            session.Register(second);
+            session.SetMode(InteractionMode.ControllerOnly);
+            session.Step(first, 3);
+            session.Step(first, 0, selectDown: true);
+            Assert.IsNull(session.Focus);
+            Assert.AreEqual(0, first.Clicks);
+            session.Step(null, 0, tabDown: true);
+            session.Step(second, 3);
+            session.Step(second, 0, selectDown: true);
+            Assert.AreEqual(1, first.Clicks);
+            Assert.AreEqual(0, second.Clicks);
+        }
+
+        [Test]
+        public void GazeOnlyIgnoresShortcutAndStickAndSwitchClearsOldProgress()
+        {
+            var session = new GazeSession();
+            var target = new Target();
+            session.Register(target);
+            session.Step(target, 1);
+            session.SetMode(InteractionMode.GazeOnly);
+            session.Step(target, 1, tabDown: true, selectDown: true, rotating: true);
+            Assert.AreEqual(0, target.Clicks);
+            Assert.IsNull(session.TabTarget);
+            session.Step(target, .5f, rotating: true);
+            Assert.AreEqual(1, target.Clicks);
+            session.SetMode(InteractionMode.Combined);
+            Assert.IsNull(session.Focus);
+            session.Step(null, 0, tabDown: true);
+            Assert.AreSame(target, session.TabTarget);
+        }
+
+        [Test]
         public void SelectOnceUntilExitAndResetProgress()
         {
             var s = new GazeSession();

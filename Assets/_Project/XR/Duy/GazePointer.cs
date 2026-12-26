@@ -31,6 +31,11 @@ namespace SliceVR.XR
         public float Progress => Session.Progress;
         public IGazeTarget Focus => Session.Focus;
         public IGazeTarget TabTarget => Session.TabTarget;
+        public InteractionMode Mode
+        {
+            get => Session.Mode;
+            set => Session.SetMode(value);
+        }
         public bool SmoothingEnabled { get => _smoothingEnabled; set => _smoothingEnabled = value; }
         // The calibration screen owns a preview of the unsaved bindings while gameplay is locked.
         public Func<VRControlFrame> CalibrationInput { private get; set; }
@@ -86,9 +91,11 @@ namespace SliceVR.XR
             float dt = Time.unscaledDeltaTime;
             var raw = transform.forward;
             FilteredDirection = _filter.Sample(raw, dt, _minCutoff, _beta);
-            CurrentRay = new Ray(transform.position, _smoothingEnabled ? FilteredDirection : raw);
+            CurrentRay = Mode == InteractionMode.ControllerOnly ? default :
+                new Ray(transform.position, _smoothingEnabled ? FilteredDirection : raw);
             Session.ToleranceDegrees = _toleranceDegrees;
-            var hit = Session.HitTest(CurrentRay, _maxDistance, out float distance);
+            float distance = 0;
+            var hit = Mode == InteractionMode.ControllerOnly ? null : Session.HitTest(CurrentRay, _maxDistance, out distance);
             HitDistance = distance;
             var input = CalibrationInput != null ? CalibrationInput() : router?.Current ?? default;
             bool rotating = CalibrationInput == null && (input.RotateRaw != Vector2.zero ||

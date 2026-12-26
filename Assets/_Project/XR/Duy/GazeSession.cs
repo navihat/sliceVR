@@ -5,6 +5,8 @@ using UnityEngine;
 
 namespace SliceVR.XR
 {
+    public enum InteractionMode { Combined, ControllerOnly, GazeOnly }
+
     /// <summary>Quản lý một lượt nhìn, bao gồm chuyển quyền giữa ánh nhìn và tay cầm.</summary>
     public sealed class GazeSession
     {
@@ -22,7 +24,15 @@ namespace SliceVR.XR
         public float Progress => Mathf.Clamp01(_held / DwellSeconds);
         public IGazeTarget Focus { get; private set; }
         public IGazeTarget TabTarget { get; private set; }
+        public InteractionMode Mode { get; private set; }
         public event Action<IGazeTarget> Selected;
+
+        public void SetMode(InteractionMode mode)
+        {
+            if (Mode == mode) return;
+            Clear();
+            Mode = mode;
+        }
 
         public GazeSession(float dwellSeconds = DefaultDwellSeconds)
         {
@@ -91,6 +101,8 @@ namespace SliceVR.XR
         public void Step(IGazeTarget hit, float seconds, bool tabDown = false, bool selectDown = false,
             bool rotating = false)
         {
+            if (Mode == InteractionMode.GazeOnly) tabDown = selectDown = rotating = false;
+            if (Mode == InteractionMode.ControllerOnly) hit = null;
             if (rotating && !tabDown && !selectDown)
             {
                 Clear();

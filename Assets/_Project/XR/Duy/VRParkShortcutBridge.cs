@@ -23,6 +23,7 @@ namespace SliceVR.XR
         private readonly ButtonPulseFilter _c = new ButtonPulseFilter();
         private IViewRecenter _view;
         private IStereoControl _stereo;
+        private GazePointer _pointer;
         private float _nextStep;
         private Vector2Int _previous;
 
@@ -36,6 +37,7 @@ namespace SliceVR.XR
         {
             _view = GetComponent<IViewRecenter>();
             _stereo = GetComponent<IStereoControl>();
+            _pointer = GetComponent<GazePointer>();
         }
 
         public void Bind(GraphBoxManipulator box) => _box = box;
@@ -43,7 +45,8 @@ namespace SliceVR.XR
         private void Update()
         {
             var router = VRControlsRouter.Instance;
-            if (!router || !router.isActiveAndEnabled || router.InputLocked || Time.timeScale == 0f)
+            if (!router || !router.isActiveAndEnabled || router.InputLocked || Time.timeScale == 0f ||
+                (_pointer && _pointer.Mode == InteractionMode.GazeOnly))
             {
                 _previous = default;
                 return;

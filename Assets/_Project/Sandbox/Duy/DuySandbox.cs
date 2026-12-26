@@ -21,6 +21,7 @@ namespace SliceVR.Sandbox
         private StereoControl _stereo;
         private GazePointer _pointer;
         private GraphGazePanel _panel;
+        private ExhibitControls _exhibit;
         private VRControlsRouter _router;
         private ControlPanelController _lab;
         private VRControlsSettingsUI _settings;
@@ -110,6 +111,10 @@ namespace SliceVR.Sandbox
             SceneManager.MoveGameObjectToScene(panel, gameObject.scene);
             _panel = panel.AddComponent<GraphGazePanel>();
             _panel.Build(transform.position, _pointer, _lab != null);
+            var menu = new GameObject("Exhibit Controls", typeof(RectTransform));
+            SceneManager.MoveGameObjectToScene(menu, gameObject.scene);
+            _exhibit = menu.AddComponent<ExhibitControls>();
+            _exhibit.Build(_pointer, _router, _panel, _lab);
             _panel.Calibration.Select.AddListener(OpenCalibration);
             _panel.TargetAt(0).Select.AddListener(() => box.StepYaw(-1));
             _panel.TargetAt(1).Select.AddListener(() => box.StepPitch(-1));
@@ -220,7 +225,8 @@ namespace SliceVR.Sandbox
                     CenterNow();
                 }
             }
-            else ReadDoubleTap(now);
+            else if (_pointer.Mode == InteractionMode.Combined) ReadDoubleTap(now);
+            else ResetTouches();
             string message = _centerAt > now ? (_centerAt - now > 1f ? "Nhìn thẳng · 2" : "Giữ yên · 1")
                 : _centerErrorUntil > now ? "Dựng máy và thử lại"
                 : _tracker.WaitingForNeutral ? "Giữ máy ngang, nhìn thẳng"
@@ -247,6 +253,7 @@ namespace SliceVR.Sandbox
 
         private void SetLabVisible(bool visible)
         {
+            _exhibit.gameObject.SetActive(visible);
             _panel.gameObject.SetActive(visible);
             _graphContainer.SetActive(visible);
             if (_lab) _lab.gameObject.SetActive(visible);
@@ -275,6 +282,8 @@ namespace SliceVR.Sandbox
         private void LateUpdate()
         {
             if (!_panel) return;
+            if (_pointer.Mode == InteractionMode.ControllerOnly && !_exhibit.HasController)
+                _exhibit.SelectMode(InteractionMode.Combined);
             if (_settings && _settings.gameObject.activeSelf)
             {
                 if (_settings.IsOpen) return;
@@ -290,7 +299,7 @@ namespace SliceVR.Sandbox
                 if (_lab) _lab.SetRecenterAvailable(!_measurementBusy);
             }
             _panel.SetRotationMode(_router.ActiveProfile.rotationMode == RotationMode.Smooth);
-            _panel.ShowFocus(_pointer, _router.Current.SelectHeld);
+            _panel.ShowFocus(_pointer, _pointer.Mode != InteractionMode.GazeOnly && _router.Current.SelectHeld);
             _panel.ShowTools(_recorder.Mode == TrackingRecorder.Trial.Drift ? "Trôi 120 s" : "Rung 30 s",
                 _recorder.Recording ? "Dừng" : "Ghi CSV", _stereo.StereoEnabled ? "Stereo bật" : "Stereo tắt",
                 _pointer.SmoothingEnabled ? "Lọc bật" : "Lọc tắt", _recorder.Status);

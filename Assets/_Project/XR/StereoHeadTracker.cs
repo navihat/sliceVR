@@ -1,3 +1,5 @@
+using System;
+using SliceVR.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -9,7 +11,7 @@ namespace SliceVR.XR
     /// Chưa chỉnh méo thấu kính. Màn hình phải đặt Landscape Left.
     /// Trong Editor (không có cảm biến): giữ chuột phải và kéo để nhìn quanh.
     /// </summary>
-    public class StereoHeadTracker : MonoBehaviour
+    public class StereoHeadTracker : MonoBehaviour, IViewRecenter
     {
         [SerializeField] private Camera _leftEye;
         [SerializeField] private Camera _rightEye;
@@ -27,9 +29,13 @@ namespace SliceVR.XR
         private bool _recentered;
         private float _enabledTime;
         private Vector2 _mouseAngles;
+        private ViewFade _fade;
+
+        public bool IsRecentering => _fade && _fade.IsActiveFor(this);
 
         private void Awake()
         {
+            _fade = ViewFade.ForRig(gameObject);
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Application.targetFrameRate = 60;
             SetupEye(_leftEye, new Rect(0f, 0f, 0.5f, 1f), -_ipd / 2f);
@@ -51,6 +57,7 @@ namespace SliceVR.XR
 
         private void OnDisable()
         {
+            if (_fade) _fade.Cancel(this);
             var sensor = AttitudeSensor.current;
             if (sensor != null)
             {
@@ -89,21 +96,42 @@ namespace SliceVR.XR
             var head = SensorToUnity * new Quaternion(q.x, q.y, -q.z, -q.w);
             if (!_recentered && Time.time - _enabledTime >= _recenterDelay)
             {
-                Recenter(head);
+                _recentered = TryGetYawCorrection(head, out _recenter);
             }
             transform.localRotation = _recenter * head;
         }
 
-        /// <summary>Xoay quanh trục đứng để hướng nhìn hiện tại thành hướng +Z. Gọi một lần lúc bắt đầu.</summary>
-        private void Recenter(Quaternion head)
+        /// <summary>Hướng thẳng đứng không xác định được yaw. Chờ mẫu hợp lệ tiếp theo.</summary>
+        public static bool TryGetYawCorrection(Quaternion head, out Quaternion correction)
         {
             var forward = head * Vector3.forward;
             forward.y = 0f;
-            if (forward.sqrMagnitude > 1e-4f)
+            correction = Quaternion.identity;
+            if (forward.sqrMagnitude <= 1e-4f) return false;
+            correction = Quaternion.Inverse(Quaternion.LookRotation(forward, Vector3.up));
+            return true;
+        }
+
+        // Điểm gọi từ UnityEvent nếu không dùng ControlPanelController.
+        public void Recenter() => TryRecenter();
+
+        public bool TryRecenter(Action onCentered = null)
+        {
+            var sensor = AttitudeSensor.current;
+            if (!_fade || !isActiveAndEnabled || IsRecentering ||
+                (sensor != null && sensor.enabled && !_recentered) ||
+                !TryGetYawCorrection(transform.localRotation, out var initialCorrection)) return false;
+
+            return _fade.TryBegin(this, () =>
             {
-                _recenter = Quaternion.Inverse(Quaternion.LookRotation(forward, Vector3.up));
-            }
-            _recentered = true;
+                // Lấy hướng mới nhất khi màn hình tối. Giữ mốc lúc chọn nếu vừa nhìn thẳng đứng.
+                var current = transform.localRotation;
+                if (!TryGetYawCorrection(current, out var correction)) correction = initialCorrection;
+                _recenter = correction * _recenter;
+                transform.localRotation = correction * current;
+                _mouseAngles.y = 0f;
+                onCentered?.Invoke();
+            });
         }
 
         private void UpdateFromMouse()

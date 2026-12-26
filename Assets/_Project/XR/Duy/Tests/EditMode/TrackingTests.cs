@@ -8,6 +8,37 @@ namespace SliceVR.XR.Tests
 {
     public sealed class TrackingTests
     {
+        [TestCase(71f, 18f, -20f)]
+        [TestCase(-179.9f, -40f, 15f)]
+        [TestCase(180f, 0f, 0f)]
+        public void RecenterOnlyRemovesYaw(float yaw, float pitch, float roll)
+        {
+            var pose = Quaternion.Euler(pitch, yaw, roll);
+            Assert.IsTrue(StereoHeadTracker.TryGetYawCorrection(pose, out var correction));
+            var centered = correction * pose;
+            Assert.Less(Quaternion.Angle(Quaternion.Euler(pitch, 0, roll), centered), 0.05f);
+            Assert.IsTrue(StereoHeadTracker.TryGetYawCorrection(centered, out var again));
+            Assert.Less(Quaternion.Angle(Quaternion.identity, again), 0.05f);
+        }
+
+        [TestCase(90f)]
+        [TestCase(-90f)]
+        public void VerticalGazeHasNoHeading(float pitch)
+        {
+            Assert.IsFalse(StereoHeadTracker.TryGetYawCorrection(Quaternion.Euler(pitch, 70, 0), out var correction));
+            Assert.AreEqual(Quaternion.identity, correction);
+        }
+
+        [Test]
+        public void RecenterPreservesSubsequentHeadMotionAcrossYawWrap()
+        {
+            var previousOffset = Quaternion.Euler(0, -45, 0);
+            var raw = Quaternion.Euler(0, 179, 0);
+            Assert.IsTrue(StereoHeadTracker.TryGetYawCorrection(previousOffset * raw, out var correction));
+            var next = correction * previousOffset * Quaternion.Euler(0, -176, 0);
+            Assert.Less(Quaternion.Angle(Quaternion.Euler(0, 5, 0), next), 0.05f);
+        }
+
         private static void Add(TrackingSeries data, double time, float degrees)
         {
             data.Add(time, Quaternion.Euler(0, degrees, 0), Vector3.forward, true, false, true);

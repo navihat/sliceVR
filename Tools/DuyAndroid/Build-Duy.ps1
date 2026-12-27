@@ -22,7 +22,7 @@ if (!$Staging) {
         !(Test-Path -LiteralPath "$Staging/Assets/Scenes/Sandbox/Duy.unity")) {
         throw 'Chỉ dùng bản sao SliceVR trong thư mục tạm.'
     }
-    Copy-Item -LiteralPath "$source/Assets/_Project" -Destination "$Staging/Assets" -Recurse -Force
+    Copy-Item -LiteralPath "$source/Assets/_Project","$source/Assets/Scenes" -Destination "$Staging/Assets" -Recurse -Force
 }
 Write-Output "Staging $Staging"
 $plugins = "$Staging/Assets/Plugins/Android"

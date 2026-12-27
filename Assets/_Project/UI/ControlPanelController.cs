@@ -18,7 +18,7 @@ namespace SliceVR.UI
         [SerializeField] private SlicePlot2DPanel _slicePlotPanel;
         [SerializeField] private UIViewFollower _viewFollower;
         [SerializeField] private TooltipBoxController _tooltipBox;
-        [Tooltip("Component cài ILabBackend. Nếu để trống và tắt dữ liệu mẫu, chỉ các nút XR hoạt động.")]
+        [Tooltip("Ưu tiên ILabBackend gán sẵn. Main có thể lấy IGraphSection từ mô hình.")]
         [SerializeField] private MonoBehaviour _backendBehaviour;
         [Tooltip("Dùng dữ liệu mẫu khi thử riêng UI. Tắt trên Main.")]
         [SerializeField] private bool _allowMockBackend = true;
@@ -60,6 +60,8 @@ namespace SliceVR.UI
         private IGazePointer _pointer;
         private IViewRecenter _view;
         private IStereoControl _stereo;
+        private IInputModes _modes;
+        private GazeButton _combined, _controller, _gaze, _layout;
         private int _nextTabOrder;
         private GazeButton _hoveredButton;
         private bool _started;
@@ -105,12 +107,18 @@ namespace SliceVR.UI
             {
                 _backend = new MockLabBackend();
             }
+            else if (_previewModel is IModelYaw model &&
+                     _previewModel.GetComponentInChildren<IGraphSection>() is IGraphSection graph)
+            {
+                _backend = new MainLabBackend(graph, model, _stereo, _view);
+            }
 
             WireButtons();
         }
 
         private void OnEnable()
         {
+            if (_modes != null) _modes.SourcesChanged += RefreshModes;
             if (_backend != null)
             {
                 _backend.SlicePlotUpdated += HandleSlicePlotUpdated;
@@ -120,6 +128,11 @@ namespace SliceVR.UI
         private void Start()
         {
             _started = true;
+            if (_backend is MainLabBackend)
+            {
+                SetGraphControls(true);
+                SetupMainControls();
+            }
             if (_backend == null)
             {
                 SetGraphControls(false);
@@ -163,10 +176,88 @@ namespace SliceVR.UI
 
         private void OnDisable()
         {
+            if (_modes != null) _modes.SourcesChanged -= RefreshModes;
             if (_backend != null)
             {
                 _backend.SlicePlotUpdated -= HandleSlicePlotUpdated;
             }
+        }
+
+        private void SetupMainControls()
+        {
+            // Dùng hàng nút vật liệu đang chờ Graphing cho ba chế độ nhập.
+            _hideHalfButton.gameObject.SetActive(false);
+            _heightColorButton.gameObject.SetActive(false);
+            _modes = _pointer as IInputModes;
+            if (_modes != null)
+            {
+                _combined = AddButton("Kết hợp", -29, -56, 154, () => ChangeMode(true, true),
+                    "Nhìn giữ hoặc dùng tay cầm để chọn.");
+                _gaze = AddButton("Nhìn giữ", 138, -56, 157, () => ChangeMode(true, false),
+                    "Nhìn giữ 1,5 giây để chọn. Tay cầm tạm ngừng điều khiển.");
+                _controller = AddButton("Tay cầm", 305, -56, 157, () => ChangeMode(false, true),
+                    "Tab để chọn nút, gạt cần để di chuyển, bấm Chọn để xác nhận.");
+                _modes.SourcesChanged += RefreshModes;
+                RefreshModes();
+            }
+            if (_stereo is IDisplayLayout)
+            {
+                Place(_recenterButton, -292, -124, 181);
+                _recenterButton.SetLabel("Căn hướng");
+                Place(_stereoToggleButton, -90, -124, 200);
+                _layout = AddButton("1 màn hình", 102, -124, 164, ToggleLayout,
+                    "Xem toàn màn hình khi cầm điện thoại. Chọn Hai mắt để dùng kính.");
+                _statusMessageText.rectTransform.anchoredPosition = new Vector2(289, -124);
+                _statusMessageText.rectTransform.sizeDelta = new Vector2(186, 52);
+            }
+        }
+
+        private GazeButton AddButton(string label, float x, float y, float width, System.Action click, string hint)
+        {
+            var button = Instantiate(_rotateLeftButton, _rotateLeftButton.transform.parent);
+            button.name = label;
+            button.SetLabel(label);
+            Place(button, x, y, width);
+            BindButton(button, click, hint);
+            return button;
+        }
+
+        private static void Place(GazeButton button, float x, float y, float width)
+        {
+            var rect = (RectTransform)button.transform;
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(width, 54);
+            button.GetComponent<BoxCollider>().size = new Vector3(width, 54, 4);
+        }
+
+        private void ChangeMode(bool gaze, bool controller)
+        {
+            if (!_modes.TrySetSources(gaze, controller))
+            {
+                ShowStatus("Chưa có tay cầm");
+                return;
+            }
+            RefreshModes();
+        }
+
+        private void RefreshModes()
+        {
+            _combined.SetActiveHighlight(_modes.GazeEnabled && _modes.ControllerEnabled);
+            _gaze.SetActiveHighlight(!_modes.ControllerEnabled);
+            _controller.SetActiveHighlight(!_modes.GazeEnabled);
+            ShowStatus(!_modes.GazeEnabled ? "Chỉ tay cầm" : !_modes.ControllerEnabled ? "Chỉ nhìn giữ" : "Kết hợp");
+        }
+
+        private void ToggleLayout()
+        {
+            var display = (IDisplayLayout)_stereo;
+            bool single = !display.SingleScreen;
+            if (!display.TrySetSingleScreen(single)) return;
+            _layout.SetLabel(single ? "Hai mắt" : "1 màn hình");
+            _layout.SetActiveHighlight(single);
+            _stereoToggleButton.SetInteractable(!single);
+            ShowStatus(single ? "Xem điện thoại" : "Xem bằng kính");
+            RefreshView();
         }
 
         /// <summary>
@@ -425,7 +516,8 @@ namespace SliceVR.UI
 
         public void OnStereoToggled()
         {
-            if (_backend == null && (_stereo == null || _stereo.IsSwitching || _view?.IsRecentering == true))
+            if ((_backend == null && _stereo == null) || _stereo?.IsSwitching == true ||
+                _view?.IsRecentering == true || _stereo is IDisplayLayout { SingleScreen: true })
                 return;
             var enabled = _state.ToggleStereo();
             if (_backend != null) _backend.SetStereoEnabled(enabled);
@@ -455,8 +547,12 @@ namespace SliceVR.UI
             if (_rotationText) _rotationText.SetText("Góc xoay: {0}°", _state.ModelYawDegrees);
             if (_stereoToggleButton != null)
             {
-                _stereoToggleButton.SetActiveHighlight(_state.StereoEnabled);
-                _stereoToggleButton.SetLabel(_state.StereoEnabled ? "Stereo: BẬT" : "Stereo: TẮT");
+                bool single = _layout && _layout.IsActiveHighlight;
+                _stereoToggleButton.SetActiveHighlight(!single && _state.StereoEnabled);
+                _stereoToggleButton.SetLabel(single ? "Một mắt" :
+                    _layout && _stereo is IDisplayLayout display
+                        ? (_state.StereoEnabled ? $"Stereo {display.SpacingMm:0} mm" : "Stereo 0 mm")
+                        : _state.StereoEnabled ? "Stereo: BẬT" : "Stereo: TẮT");
             }
             if (_backend == null) return;
             var preset = _state.CurrentPreset;

@@ -1,3 +1,5 @@
+using System;
+using System.Globalization;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -23,5 +25,63 @@ namespace SliceVR.UI
         /// Danh sách các đường gấp khúc 2D (mỗi phần tử là một đoạn liên tục).
         /// </summary>
         public List<Vector2[]> Segments { get; } = new List<Vector2[]>();
+
+        public static string BuildFormulaText(FunctionPreset preset, SliceAxisType axis, float c, float p)
+        {
+            var cStr = c.ToString("0.00", CultureInfo.InvariantCulture);
+            var expr = preset != null ? preset.Expression : "x^2 - y^2";
+
+            if (axis == SliceAxisType.Z)
+            {
+                var rhs = preset != null ? preset.DisplayFormula.Replace("z = ", string.Empty) : expr;
+                if (preset != null && preset.HasParameterP)
+                {
+                    rhs = rhs.Replace("p", p.ToString("0.##", CultureInfo.InvariantCulture));
+                }
+
+                return "z = " + cStr + "  →  " + rhs + " = " + cStr;
+            }
+
+            var fixedAxis = axis == SliceAxisType.X ? "x" : "y";
+            var cSqStr = (c * c).ToString("0.00", CultureInfo.InvariantCulture);
+
+            if (string.Equals(expr, "x^2 - y^2", StringComparison.OrdinalIgnoreCase))
+            {
+                return axis == SliceAxisType.X
+                    ? "x = " + cStr + "  →  z = " + cSqStr + " − y²"
+                    : "y = " + cStr + "  →  z = x² − " + cSqStr;
+            }
+
+            if (string.Equals(expr, "x^2 + y^2", StringComparison.OrdinalIgnoreCase))
+            {
+                return axis == SliceAxisType.X
+                    ? "x = " + cStr + "  →  z = " + cSqStr + " + y²"
+                    : "y = " + cStr + "  →  z = x² + " + cSqStr;
+            }
+
+            if (string.Equals(expr, "sin(x)*cos(y)", StringComparison.OrdinalIgnoreCase))
+            {
+                return axis == SliceAxisType.X
+                    ? "x = " + cStr + "  →  z = sin(" + cStr + ")·cos(y)"
+                    : "y = " + cStr + "  →  z = sin(x)·cos(" + cStr + ")";
+            }
+
+            if (string.Equals(expr, "sqrt(x^2 + y^2)", StringComparison.OrdinalIgnoreCase))
+            {
+                return axis == SliceAxisType.X
+                    ? "x = " + cStr + "  →  z = √(" + cSqStr + " + y²)"
+                    : "y = " + cStr + "  →  z = √(x² + " + cSqStr + ")";
+            }
+
+            if (string.Equals(expr, "x^2 + p*y^2", StringComparison.OrdinalIgnoreCase))
+            {
+                var pStr = p.ToString("0.##", CultureInfo.InvariantCulture);
+                return axis == SliceAxisType.X
+                    ? "x = " + cStr + "  →  z = " + cSqStr + " + (" + pStr + ")·y²"
+                    : "y = " + cStr + "  →  z = x² + (" + pStr + ")·" + cSqStr;
+            }
+
+            return fixedAxis + " = " + cStr + "  →  " + (preset != null ? preset.DisplayFormula : expr);
+        }
     }
 }

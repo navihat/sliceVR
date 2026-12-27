@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.Serialization;
+using UnityEngine.Scripting.APIUpdating;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
@@ -6,15 +8,20 @@ using static SliceVR.XR.VRControlsGui;
 
 namespace SliceVR.XR
 {
+    [MovedFrom(true, "VRControls", "VRControls.Runtime", "VRControlsSettingsUI")]
     public sealed class VRControlsSettingsUI : MonoBehaviour
     {
         public const string DefaultHint = "Chọn một dòng để gán nút. Thử tay cầm ở bảng bên phải trước khi lưu.";
-        [SerializeField] private bool openOnStart = true;
+        [FormerlySerializedAs("openOnStart")]
+        [SerializeField] private bool _openOnStart = true;
 #if UNITY_EDITOR && ENABLE_LEGACY_INPUT_MANAGER
-        [SerializeField] private KeyCode editorToggleKey = KeyCode.F8;
+        [FormerlySerializedAs("editorToggleKey")]
+        [SerializeField] private KeyCode _editorToggleKey = KeyCode.F8;
 #endif
-        [SerializeField] private string nextSceneName = "";
-        [SerializeField] private VRControlsRouter targetRouter;
+        [FormerlySerializedAs("nextSceneName")]
+        [SerializeField] private string _nextSceneName = "";
+        [FormerlySerializedAs("targetRouter")]
+        [SerializeField] private VRControlsRouter _targetRouter;
 
         public bool IsOpen { get; private set; }
         // Both views edit one draft. Only Save writes it to PlayerPrefs.
@@ -47,21 +54,21 @@ namespace SliceVR.XR
 
         private void Start()
         {
-            if (openOnStart) Open();
+            if (_openOnStart) Open();
         }
 
         public void Open()
         {
             if (IsOpen) return;
-            if (!targetRouter || !targetRouter.isActiveAndEnabled) targetRouter = VRControlsRouter.Instance;
-            if (!targetRouter)
+            if (!_targetRouter || !_targetRouter.isActiveAndEnabled) _targetRouter = VRControlsRouter.Instance;
+            if (!_targetRouter)
             {
                 Debug.LogError("Cần thêm VRControlsRouter để mở cài đặt điều khiển.");
                 return;
             }
 
-            targetRouter.SetSettingsModalOpen(true);
-            _draftProfile = targetRouter.ActiveProfile.Copy();
+            _targetRouter.SetSettingsModalOpen(true);
+            _draftProfile = _targetRouter.ActiveProfile.Copy();
             IsOpen = true;
             _restoreDefaults = false;
             _lastButton = "";
@@ -87,7 +94,7 @@ namespace SliceVR.XR
             InputState.onChange -= RecordControllerEvent;
             IsOpen = false;
             _draftProfile = null;
-            if (targetRouter) targetRouter.SetSettingsModalOpen(false);
+            if (_targetRouter) _targetRouter.SetSettingsModalOpen(false);
         }
 
         private void OnDisable() => Close();
@@ -102,8 +109,8 @@ namespace SliceVR.XR
 
         public void Save()
         {
-            bool enterVR = !string.IsNullOrWhiteSpace(nextSceneName);
-            if (enterVR && !Application.CanStreamedLevelBeLoaded(nextSceneName))
+            bool enterVR = !string.IsNullOrWhiteSpace(_nextSceneName);
+            if (enterVR && !Application.CanStreamedLevelBeLoaded(_nextSceneName))
             {
                 _setup.Cancel("Chưa tìm thấy scene VR trong danh sách scene của bản build.");
                 return;
@@ -116,9 +123,9 @@ namespace SliceVR.XR
                     JsonUtility.ToJson(VRControlsProfile.CreatePlatformDefault()))
                 {
                     VRControlsPersistence.Clear();
-                    targetRouter.ReloadSavedProfile();
+                    _targetRouter.ReloadSavedProfile();
                 }
-                else targetRouter.ApplyProfile(_draftProfile, true);
+                else _targetRouter.ApplyProfile(_draftProfile, true);
             }
             catch (PlayerPrefsException)
             {
@@ -127,7 +134,7 @@ namespace SliceVR.XR
             }
 
             Close();
-            if (enterVR) SceneManager.LoadScene(nextSceneName);
+            if (enterVR) SceneManager.LoadScene(_nextSceneName);
         }
 
         private void Update()
@@ -138,22 +145,22 @@ namespace SliceVR.XR
                 _phoneFrame = Time.frameCount;
             }
 #if UNITY_EDITOR && ENABLE_LEGACY_INPUT_MANAGER
-            if (Input.GetKeyDown(editorToggleKey))
+            if (Input.GetKeyDown(_editorToggleKey))
             {
                 if (IsOpen) Close();
                 else Open();
             }
 #endif
-            if (!IsOpen || !targetRouter) return;
-            var adapter = targetRouter.Adapter;
+            if (!IsOpen || !_targetRouter) return;
+            var adapter = _targetRouter.Adapter;
             SampleTravel();
             if (adapter.TryCapturePressedButton(out string pressed, out _)) _lastButton = pressed;
             adapter.ReadButtonState(_lastButton, out _, out _lastHeld);
             float now = Time.unscaledTime;
-            if (_setup.Update(_draftProfile, now, adapter.AreAllControllerButtonsReleased(), pressed, targetRouter.RawAxis))
+            if (_setup.Update(_draftProfile, now, adapter.AreAllControllerButtonsReleased(), pressed, _targetRouter.RawAxis))
                 ResetPreview();
 
-            _frame = _preview.Sample(adapter, _draftProfile, targetRouter.RawAxis, now, Time.unscaledDeltaTime, false);
+            _frame = _preview.Sample(adapter, _draftProfile, _targetRouter.RawAxis, now, Time.unscaledDeltaTime, false);
             if (_frame.TabDown) _tabTaps++;
             if (_frame.SelectDown) _selectTaps++;
             if (_frame.RecenterDown) RecenterTaps++;
@@ -167,11 +174,11 @@ namespace SliceVR.XR
             Matrix4x4 previous = GUI.matrix;
             try
             {
-                if (IsOpen && targetRouter) Box(new Rect(0, 0, Screen.width, Screen.height), Background, 0);
+                if (IsOpen && _targetRouter) Box(new Rect(0, 0, Screen.width, Screen.height), Background, 0);
                 GUI.matrix = _gui.Matrix;
-                if (!IsOpen || !targetRouter)
+                if (!IsOpen || !_targetRouter)
                 {
-                    if (openOnStart &&
+                    if (_openOnStart &&
                         _gui.Button(new Rect(480, 330, 320, 60), "MỞ CÀI ĐẶT ĐIỀU KHIỂN", Accent, Background))
                         Open();
                     return;
@@ -189,13 +196,13 @@ namespace SliceVR.XR
         private void DrawHeader()
         {
             _gui.Label(new Rect(26, 11, 750, 48), "CÀI ĐẶT ĐIỀU KHIỂN — VR PARK Y1 (@ + C)", 28, Ink, true);
-            var adapter = targetRouter.Adapter;
+            var adapter = _targetRouter.Adapter;
             Dot(new Vector2(805, 35), 6, adapter.IsControllerConnected ? Green : Subtle);
             _gui.Label(new Rect(822, 13, 292, 44), adapter.GetActiveDeviceSummary(), 18, Ink);
-            _gui.Label(new Rect(1115, 13, 139, 44), targetRouter.IsCalibrated ? "Đã lưu" : "Mặc định",
+            _gui.Label(new Rect(1115, 13, 139, 44), _targetRouter.IsCalibrated ? "Đã lưu" : "Mặc định",
                 18, Subtle, false, TextAnchor.MiddleRight);
 
-            bool warning = targetRouter.ModeGuard.IsWrongModeSuspected;
+            bool warning = _targetRouter.ModeGuard.IsWrongModeSuspected;
             Box(new Rect(24, 68, 1232, 48), warning ? Warning : Panel);
             _gui.Label(new Rect(42, 68, 975, 48), warning ? WrongModeGuard.Warning :
                 "Chế độ chuẩn · Gạt công tắc sang Android và nhấn giữ @ + C",
@@ -298,7 +305,7 @@ namespace SliceVR.XR
             }
             _gui.Label(new Rect(746, 139, 275, 34), "KIỂM TRA TRỰC TIẾP", 19, Accent, true);
             _gui.Label(new Rect(746, 176, 240, 30), "Trục đang dùng", 18, Subtle);
-            _gui.Label(new Rect(984, 176, 248, 30), targetRouter.RawAxis.ToString("F2"), 19, Ink, true, TextAnchor.MiddleRight);
+            _gui.Label(new Rect(984, 176, 248, 30), _targetRouter.RawAxis.ToString("F2"), 19, Ink, true, TextAnchor.MiddleRight);
             _gui.Label(new Rect(746, 208, 163, 30), "Nút gần nhất", 18, Subtle);
             string last = _lastButton.Length == 0 ? "—" : _lastButton + (_lastHeld ? "  ·  Đang giữ" : "  ·  Nhả");
             _gui.Label(new Rect(906, 208, 326, 30), last, 18, Ink, true, TextAnchor.MiddleRight);
@@ -311,13 +318,13 @@ namespace SliceVR.XR
         // Several reports can arrive between two rendered frames, including push and release.
         private void RecordControllerEvent(InputDevice device, InputEventPtr eventPtr)
         {
-            if (targetRouter && targetRouter.isActiveAndEnabled && VRParkDeviceAdapter.IsController(device))
+            if (_targetRouter && _targetRouter.isActiveAndEnabled && VRParkDeviceAdapter.IsController(device))
                 SampleTravel();
         }
 
         private void SampleTravel()
         {
-            targetRouter.Adapter.ReadTravel(out var pad, out var stick);
+            _targetRouter.Adapter.ReadTravel(out var pad, out var stick);
             _padTravel.Record(pad);
             _stickTravel.Record(stick);
         }
@@ -332,7 +339,7 @@ namespace SliceVR.XR
         {
             _gui.Label(new Rect(746, 139, 275, 34), "TÍN HIỆU GỐC", 19, Accent, true);
             _gui.Label(new Rect(746, 185, 488, 32), "Đẩy chậm theo một trục, giữ nửa cần rồi thả.", 18, Ink);
-            var adapter = targetRouter.Adapter;
+            var adapter = _targetRouter.Adapter;
             DrawSamples(746, "D-pad / Hat", _padTravel, adapter.HasDpad);
             DrawSamples(1000, "Stick", _stickTravel, adapter.HasStick);
             _gui.Label(new Rect(746, 542, 355, 28), "Chấm trắng là vị trí hiện tại.", 17, Ink);
@@ -403,7 +410,7 @@ namespace SliceVR.XR
         {
             _gui.Label(new Rect(28, 618, 1224, 38), _setup.Message, 19,
                 _setup.Step == VRControlsCalibration.Stage.Idle ? Subtle : Accent);
-            string title = string.IsNullOrWhiteSpace(nextSceneName) ? "LƯU CÀI ĐẶT" : "LƯU & VÀO VR";
+            string title = string.IsNullOrWhiteSpace(_nextSceneName) ? "LƯU CÀI ĐẶT" : "LƯU & VÀO VR";
             if (_gui.Button(new Rect(24, 659, 488, 50), title, Green, Background, 20)) Save();
             if (_gui.Button(new Rect(524, 659, 354, 50), "Mặc định (@+C)", Surface, Ink, 20)) RestoreDefaults();
             if (_gui.Button(new Rect(890, 659, 366, 50), "Đóng (Không lưu)", Surface, Ink, 20)) Close();

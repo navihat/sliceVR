@@ -18,8 +18,12 @@ namespace SliceVR.UI
         [SerializeField] private SlicePlot2DPanel _slicePlotPanel;
         [SerializeField] private UIViewFollower _viewFollower;
         [SerializeField] private TooltipBoxController _tooltipBox;
-        [Tooltip("Component cài ILabBackend (để trống khi thử độc lập với MockLabBackend)")]
+        [Tooltip("Component cài ILabBackend. Nếu để trống và tắt dữ liệu mẫu, chỉ các nút XR hoạt động.")]
         [SerializeField] private MonoBehaviour _backendBehaviour;
+        [Tooltip("Dùng dữ liệu mẫu khi thử riêng UI. Tắt trên Main.")]
+        [SerializeField] private bool _allowMockBackend = true;
+        [Tooltip("Component IModelYaw để thử xoay khi chưa nối dữ liệu thiết diện.")]
+        [SerializeField] private MonoBehaviour _previewModel;
 
         [Header("Nút chọn hàm (4–5 hàm mẫu)")]
         [SerializeField] private GazeButton[] _functionButtons;
@@ -55,6 +59,7 @@ namespace SliceVR.UI
         private SandboxGazeTester _sandboxGazeTester;
         private IGazePointer _pointer;
         private IViewRecenter _view;
+        private IStereoControl _stereo;
         private int _nextTabOrder;
         private GazeButton _hoveredButton;
         private bool _started;
@@ -86,6 +91,7 @@ namespace SliceVR.UI
                 // MainCamera là mắt trái. Luôn lấy tia và mốc hướng từ Rig ở giữa hai mắt.
                 _pointer = mainCam.GetComponentInParent<IGazePointer>();
                 _view = mainCam.GetComponentInParent<IViewRecenter>();
+                _stereo = mainCam.GetComponentInParent<IStereoControl>();
                 mainCam.TryGetComponent(out _sandboxGazeTester);
                 if (_pointer != null && _sandboxGazeTester)
                     _sandboxGazeTester.enabled = false;
@@ -95,7 +101,7 @@ namespace SliceVR.UI
             {
                 _backend = assignedBackend;
             }
-            else
+            else if (_allowMockBackend)
             {
                 _backend = new MockLabBackend();
             }
@@ -114,8 +120,45 @@ namespace SliceVR.UI
         private void Start()
         {
             _started = true;
+            if (_backend == null)
+            {
+                SetGraphControls(false);
+                Debug.LogWarning("Đang thử XR. Cần nối ILabBackend trước khi nghiệm thu.", this);
+            }
             SyncAllToBackend();
             RefreshView();
+        }
+
+        private void SetGraphControls(bool available)
+        {
+            if (_functionButtons != null)
+            {
+                for (int i = 0; i < _functionButtons.Length; i++)
+                {
+                    if (_functionButtons[i]) _functionButtons[i].SetInteractable(available && i < _state.Presets.Count);
+                }
+            }
+            if (_axisXButton) _axisXButton.SetInteractable(available);
+            if (_axisYButton) _axisYButton.SetInteractable(available);
+            if (_axisZButton) _axisZButton.SetInteractable(available);
+            if (_sliceDecreaseButton) _sliceDecreaseButton.SetInteractable(available);
+            if (_sliceIncreaseButton) _sliceIncreaseButton.SetInteractable(available);
+            SetSurfaceOptionsAvailable(available);
+            if (_slicePlotPanel) _slicePlotPanel.gameObject.SetActive(available);
+            bool canRotate = available || _previewModel is IModelYaw;
+            if (_rotateLeftButton) _rotateLeftButton.SetInteractable(canRotate);
+            if (_rotateRightButton) _rotateRightButton.SetInteractable(canRotate);
+            if (_stereoToggleButton) _stereoToggleButton.SetInteractable(available || _stereo != null);
+            if (!available)
+            {
+                if (_paramPDecreaseButton) _paramPDecreaseButton.SetInteractable(false);
+                if (_paramPIncreaseButton) _paramPIncreaseButton.SetInteractable(false);
+                if (_hideHalfButton) _hideHalfButton.SetLabel("Ẩn nửa mặt");
+                if (_heightColorButton) _heightColorButton.SetLabel("Tô màu cao độ");
+                if (_functionTitleText) _functionTitleText.text = "Thử XR · Chưa kết nối dữ liệu thiết diện";
+                if (_sliceValueText) _sliceValueText.text = string.Empty;
+                if (_parameterPText) _parameterPText.text = string.Empty;
+            }
         }
 
         private void OnDisable()
@@ -141,14 +184,15 @@ namespace SliceVR.UI
                 _backend.SlicePlotUpdated -= HandleSlicePlotUpdated;
             }
 
+            if (_started && _backend == null) SetGraphControls(true);
             _backend = backend;
             if (isActiveAndEnabled)
             {
                 _backend.SlicePlotUpdated += HandleSlicePlotUpdated;
-                if (!_started) return;
-                SyncAllToBackend();
-                RefreshView();
             }
+            if (!_started) return;
+            SyncAllToBackend();
+            RefreshView();
         }
 
         private void WireButtons()
@@ -294,6 +338,7 @@ namespace SliceVR.UI
 
         private void OnAxisSelected(SliceAxisType axis)
         {
+            if (_backend == null) return;
             _state.SelectAxis(axis);
             _backend?.SetSliceAxis(axis);
             _backend?.SetSliceValue(_state.SliceValue);
@@ -302,6 +347,7 @@ namespace SliceVR.UI
 
         public void OnSliceStepped(int direction)
         {
+            if (_backend == null) return;
             var step = _config != null ? _config.SliceStep : 0.25f;
             var newValue = _state.StepSliceValue(direction, step);
             _backend?.SetSliceValue(newValue);
@@ -310,9 +356,12 @@ namespace SliceVR.UI
 
         public void OnRotateStepped(int direction)
         {
+            var preview = _previewModel as IModelYaw;
+            if (_backend == null && preview == null) return;
             var stepDegrees = _config != null ? _config.RotationStepDegrees : 45f;
             var yaw = _state.RotateModel(direction, stepDegrees);
-            _backend?.SetModelRotationYaw(yaw);
+            if (_backend != null) _backend.SetModelRotationYaw(yaw);
+            else preview.SetModelRotationYaw(yaw);
             RefreshView();
         }
 
@@ -376,8 +425,11 @@ namespace SliceVR.UI
 
         public void OnStereoToggled()
         {
+            if (_backend == null && (_stereo == null || _stereo.IsSwitching || _view?.IsRecentering == true))
+                return;
             var enabled = _state.ToggleStereo();
-            _backend?.SetStereoEnabled(enabled);
+            if (_backend != null) _backend.SetStereoEnabled(enabled);
+            else _stereo.SetStereo(enabled);
             ShowStatus(enabled ? "Chế độ Stereo: BẬT" : "Chế độ Stereo: TẮT (IPD = 0)");
             RefreshView();
         }
@@ -400,6 +452,13 @@ namespace SliceVR.UI
 
         private void RefreshView()
         {
+            if (_rotationText) _rotationText.SetText("Góc xoay: {0}°", _state.ModelYawDegrees);
+            if (_stereoToggleButton != null)
+            {
+                _stereoToggleButton.SetActiveHighlight(_state.StereoEnabled);
+                _stereoToggleButton.SetLabel(_state.StereoEnabled ? "Stereo: BẬT" : "Stereo: TẮT");
+            }
+            if (_backend == null) return;
             var preset = _state.CurrentPreset;
 
             if (_functionButtons != null)
@@ -429,12 +488,6 @@ namespace SliceVR.UI
                 _heightColorButton.SetLabel(_state.HeightColoringEnabled ? "Tô màu cao độ: BẬT" : "Tô màu cao độ: TẮT");
             }
 
-            if (_stereoToggleButton != null)
-            {
-                _stereoToggleButton.SetActiveHighlight(_state.StereoEnabled);
-                _stereoToggleButton.SetLabel(_state.StereoEnabled ? "Stereo: BẬT" : "Stereo: TẮT");
-            }
-
             var hasP = preset != null && preset.HasParameterP;
             if (_paramPDecreaseButton != null) _paramPDecreaseButton.SetInteractable(hasP);
             if (_paramPIncreaseButton != null) _paramPIncreaseButton.SetInteractable(hasP);
@@ -449,11 +502,6 @@ namespace SliceVR.UI
                 var axisName = _state.SliceAxis == SliceAxisType.X ? "x"
                     : _state.SliceAxis == SliceAxisType.Y ? "y" : "z";
                 _sliceValueText.text = axisName + " = " + _state.SliceValue.ToString("0.00", CultureInfo.InvariantCulture);
-            }
-
-            if (_rotationText != null)
-            {
-                _rotationText.text = "Góc xoay: " + _state.ModelYawDegrees.ToString("0", CultureInfo.InvariantCulture) + "°";
             }
 
             if (_parameterPText != null)

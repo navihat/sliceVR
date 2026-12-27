@@ -44,13 +44,14 @@ namespace SliceVR.XR
         public void EnableNeutralPose()
         {
             _useNeutralPose = true;
-#if UNITY_ANDROID && !UNITY_EDITOR
-            Screen.orientation = ScreenOrientation.LandscapeLeft;
-#endif
         }
 
         private void Awake()
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // Cả Main và sandbox dùng cùng phép đổi trục SensorToUnity.
+            Screen.orientation = ScreenOrientation.LandscapeLeft;
+#endif
             _fade = ViewFade.ForRig(gameObject);
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Application.targetFrameRate = 60;

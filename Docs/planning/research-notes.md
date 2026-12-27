@@ -1,6 +1,6 @@
 # Nhật ký đo thử XR của Duy · Sprint 02
 
-**Chưa có số đo từ điện thoại hoặc kính thật.** Các ô trống chờ đo trên thiết bị. Không dùng dữ liệu giả lập từ Unity để điền. Xem [hướng dẫn chạy và lấy CSV](../sprints/duy-unity.md).
+**Chưa có số đo từ điện thoại hoặc kính thật.** Các ô trống chờ đo trên thiết bị. Không dùng dữ liệu giả lập từ Unity để điền. CSV lưu ở `Builds/DuyTracking` (Editor) hoặc `Application.persistentDataPath/DuyTracking` (Android).
 
 ## Điều kiện thử
 

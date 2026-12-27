@@ -6,6 +6,8 @@
 
 **Hiện trạng `main` ngày 25/12:** đã có mặt cong, hệ trục, lát x/y tự chạy (chạm để đổi trục), stereo tự dựng và theo vết đầu. Chưa có `Core/`, `UI/`, nhìn giữ, lát z = c, bảng 2D. Ai còn code trên máy thì push ngay trong ngày 25/12.
 
+**Hiện trạng ngày 27/12:** bảng điều khiển, bảng 2D và phòng lab (Hùng), nhìn giữ, đặt lại hướng nhìn, tay cầm, bật/tắt stereo và công cụ đo (Duy) đã có code, mới chạy trong scene sandbox. Chưa ghép vào `Main.unity`, chưa xác nhận trên kính. Lát cắt trong sandbox còn dùng dữ liệu giả (`MockLabBackend`), chờ S3-07 và S3-08.
+
 ## Gate
 
 | Gate | Hạn | Điều kiện | Nếu trượt |
@@ -24,17 +26,17 @@
 
 | # | Việc | Xong khi | Công | Hạn | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
-| S3-01 ★ | `GazePointer`: tia nhìn theo head tracker, chấm con trỏ, vòng đếm 1,5 giây | Nhìn đủ thì kích hoạt đúng một lần, rời giữa chừng thì đặt lại; có test bộ đếm | 1 | T7 26/12 trưa | ⬜ |
-| S3-02 ★ | Hàm đặt lại hướng nhìn, gọi được từ nút trên bảng | Sau khi bấm, bảng và mô hình nằm trước mặt; tối màn hình ngắn khi chuyển | 0,25 | T7 26/12 | ⬜ |
+| S3-01 ★ | `GazePointer`: tia nhìn theo head tracker, chấm con trỏ, vòng đếm 1,5 giây | Nhìn đủ thì kích hoạt đúng một lần, rời giữa chừng thì đặt lại; có test bộ đếm | 1 | T7 26/12 trưa | 🔄 |
+| S3-02 ★ | Hàm đặt lại hướng nhìn, gọi được từ nút trên bảng | Sau khi bấm, bảng và mô hình nằm trước mặt; tối màn hình ngắn khi chuyển | 0,25 | T7 26/12 | 🔄 |
 | S3-03 ★ | Tích hợp prefab vào `Main.unity`, build và thử trên kính **mỗi tối** | Có APK tối 26/12 và tối 27/12 | 0,75 | CN 27/12 | ⬜ |
-| S3-04 | Tay cầm Bluetooth VR Park (điều kiện ở mục "Tay cầm") | Nút A chọn mục đang nhìn, cần gạt trượt c; tắt tay cầm thì app vẫn dùng được | 0,5 | CN 27/12 trưa | ⬜ |
-| S3-05 ◇ | Bật/tắt stereo (IPD = 0) | Chuyển qua tối màn hình ngắn, không giật hình | 0,25 | CN 27/12 | ⬜ |
+| S3-04 | Tay cầm Bluetooth VR Park (điều kiện ở mục "Tay cầm") | Nút A chọn mục đang nhìn, cần gạt trượt c; tắt tay cầm thì app vẫn dùng được | 0,5 | CN 27/12 trưa | 🔄 |
+| S3-05 ◇ | Bật/tắt stereo (IPD = 0) | Chuyển qua tối màn hình ngắn, không giật hình | 0,25 | CN 27/12 | 🔄 |
 
 ### Thái — Mặt cong và thiết diện
 
 | # | Việc | Xong khi | Công | Hạn | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
-| S3-06 ★ | Asmdef `Core` và interface dùng chung; API đổi hàm, trục, c, xoay mô hình từng nấc 45°; tắt lát cắt tự chạy | Hùng và Duy gọi được từ script; compile không lỗi | 0,75 | T6 25/12 tối | ⬜ |
+| S3-06 ★ | Asmdef `Core` và interface dùng chung; API đổi hàm, trục, c, xoay mô hình từng nấc 45°; tắt lát cắt tự chạy | Hùng và Duy gọi được từ script; compile không lỗi | 0,75 | T6 25/12 tối | 🔄 |
 | S3-07 ★ | Lát z = c (đường đồng mức, marching squares) | Test: z = x² + y², c = 1 ra đường tròn bán kính 1, sai số < 0,05 | 1 | T7 26/12 | ⬜ |
 | S3-08 ★ | Dữ liệu bảng 2D: danh sách điểm và chuỗi công thức (ví dụ x = 1 → z = 1 − y²) | Test công thức cho các hàm mẫu × 3 trục | 0,25 | T7 26/12 | ⬜ |
 | S3-09 ★ | Tô màu theo độ cao, bảng màu an toàn cho người mù màu | Trên kính vẫn thấy rõ đường thiết diện | 0,5 | CN 27/12 trưa | ⬜ |
@@ -45,9 +47,9 @@
 
 | # | Việc | Xong khi | Công | Hạn | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
-| S3-12 ★ | Asmdef `UI`; bảng điều khiển: 4–5 hàm mẫu, trục x/y/z, ◀ ▶ đổi c, xoay mô hình, đặt lại hướng nhìn, ẩn nửa mặt | Mọi nút dùng được chỉ bằng nhìn giữ; chữ đọc được qua kính | 1 | T7 26/12 | ⬜ |
-| S3-13 ★ | Bảng 2D thiết diện: trục, đường vẽ, công thức | Đổi c hoặc trục thì đường và công thức đổi theo | 0,75 | CN 27/12 trưa | ⬜ |
-| S3-14 ★ | Phòng lab tự dựng (prefab): sàn, tường, bệ đặt mô hình, ánh sáng, vật liệu | Đặt vào `Main.unity` không làm giật hình trên kính; ghi lại phần nào tự làm | 0,75 | CN 27/12 | ⬜ |
+| S3-12 ★ | Asmdef `UI`; bảng điều khiển: 4–5 hàm mẫu, trục x/y/z, ◀ ▶ đổi c, xoay mô hình, đặt lại hướng nhìn, ẩn nửa mặt | Mọi nút dùng được chỉ bằng nhìn giữ; chữ đọc được qua kính | 1 | T7 26/12 | 🔄 |
+| S3-13 ★ | Bảng 2D thiết diện: trục, đường vẽ, công thức | Đổi c hoặc trục thì đường và công thức đổi theo | 0,75 | CN 27/12 trưa | 🔄 |
+| S3-14 ★ | Phòng lab tự dựng (prefab): sàn, tường, bệ đặt mô hình, ánh sáng, vật liệu | Đặt vào `Main.unity` không làm giật hình trên kính; ghi lại phần nào tự làm | 0,75 | CN 27/12 | 🔄 |
 | S3-15 ★ | Kịch bản thử `Docs/planning/danh-gia.md`: 3–4 nhiệm vụ, câu hỏi trước/sau, SUS, SSQ | Cả nhóm chạy thử một lượt dưới 15 phút | 0,5 | CN 27/12 | ⬜ |
 | S3-16 ◇ | Bàn tay ảo cầm tay cầm, đặt cố định | Chỉ làm nếu S3-04 đã chạy | 0,5 | CN 27/12 | ⬜ |
 
@@ -77,18 +79,30 @@
 | **T3 29/12** | S3-22, viết phần XR | S3-23 | S3-24, viết phần UI và đánh giá | **Gate 4** lúc 12h; xong báo cáo, slide, video |
 | **T4 30/12** | S3-25 | S3-25, S3-26 | S3-25 | Nộp trước 18h; phần còn lại là dự phòng |
 
+## Ghép vào `Main.unity` (S3-03)
+
+1. **Rig:** giữ `StereoHeadTracker`; thêm `GazePointer`, `GazeCursor`, `StereoControl` và gán hai camera. `LeftEye` giữ tag MainCamera.
+2. **Cảnh:** đặt `LabRoom`, đưa `Graph` về `SurfaceMountPoint`; bỏ đèn Directional cũ vì phòng lab đã có đèn.
+3. **Bảng:** đặt `LabControlRig` cùng vị trí Rig nhưng không làm con của Rig; tắt Follow Enabled.
+4. **Dữ liệu:** gọi `ControlPanelController.BindBackend(...)` với backend thật. Không gọi thì bảng chạy bằng dữ liệu giả mà không báo lỗi.
+5. **Thử trên kính, tắt tay cầm:** chọn hàm, đổi trục, đổi c, đặt lại hướng nhìn; mỗi lần nhìn chỉ kích hoạt một lần.
+
+Thử nhanh trong Editor: mở `Sandbox/Duy.unity`, bấm Play, giữ chuột phải để nhìn quanh. Build APK sandbox (Windows): `./Tools/DuyAndroid/Build-Duy.ps1`.
+
 ## Tay cầm VR Park
 
 Tay cầm là **đường tắt**, không thay nhìn giữ: đầu để chỉ, tay để bấm. Theo hiểu biết hiện tại, loại này chỉ gửi nút và cần gạt, không cho biết vị trí tay; cần xác nhận khi thử.
 
 **Điều kiện làm:** có tay cầm trong tay chậm nhất tối 26/12 và Gate 2 đã đạt. Thử 30 phút bằng Input Debugger trên đúng điện thoại demo; quá nửa ngày chưa ổn thì bỏ.
 
-| Điều khiển | Chức năng (chỉnh lại sau khi thử) |
+Phím theo code hiện tại, gán lại được trong màn **Hiệu chỉnh** (trừ phím đổi trục):
+
+| Điều khiển | Chức năng |
 | --- | --- |
-| A | Chọn mục đang nhìn |
-| B | Đổi trục x → y → z |
-| C | Ẩn/hiện nửa mặt cong |
-| D | Đặt lại hướng nhìn |
+| Chọn (`buttonSouth`) | Chọn mục đang nhìn |
+| Tab (`buttonNorth`) | Chuyển sang mục kế tiếp |
+| C (`buttonWest`) | Đổi trục x → y → z |
+| D (`buttonEast`) | Đặt lại hướng nhìn |
 | Cần gạt trái/phải | Giảm/tăng c |
 | Cần gạt lên/xuống | Xoay mô hình từng nấc 45° |
 

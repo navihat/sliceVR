@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using System.IO;
 using UnityEditor;
@@ -45,8 +44,7 @@ public sealed class DuyDeviceBuild : IProcessSceneWithReport
     {
         if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android) throw new BuildFailedException("Cần Android.");
         EditorUserBuildSettings.buildAppBundle = false;
-        bool room = File.Exists("Assets/Plugins/Android/DuyRoom.aar");
-        string path = Path.GetFullPath(room ? "DeviceBuild/SliceVR-Room.apk" : "DeviceBuild/SliceVR-Duy-Gallery.apk");
+        string path = Path.GetFullPath("DeviceBuild/SliceVR-Duy-Gallery.apk");
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         _building = true;
         _wired = false;
@@ -55,7 +53,6 @@ public sealed class DuyDeviceBuild : IProcessSceneWithReport
             report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
                 scenes = new [] {ScenePath},
                 target = BuildTarget.Android,
-                extraScriptingDefines = room ? new[] { "SLICEVR_ROOM" } : Array.Empty<string>(),
                 locationPathName = path,
                 options = BuildOptions.DetailedBuildReport
             });

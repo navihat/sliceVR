@@ -1,0 +1,6 @@
+{
+    "name": "SliceVR.XR.Editor",
+    "rootNamespace": "SliceVR.XR.Editor",
+    "references": ["SliceVR.XR"],
+    "includePlatforms": ["Editor"]
+}

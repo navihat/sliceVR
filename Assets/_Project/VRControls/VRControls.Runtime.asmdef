@@ -1,6 +1,0 @@
-{
-    "name": "VRControls.Runtime",
-    "rootNamespace": "VRControls",
-    "references": ["Unity.InputSystem"],
-    "autoReferenced": true
-}

@@ -17,7 +17,7 @@ App VR trên Android chạy với kính VR Shinecon (kính đặt điện thoạ
 ```
 Assets/_Project/   code và asset của nhóm, chia theo module (xem bảng dưới)
 Assets/Plugins/    thư viện ngoài (NCalc.dll)
-Assets/Scenes/     Main.unity (build APK) và Sandbox/<Tên>.unity
+Assets/Scenes/     Main.unity (build APK) và Sandbox/<Tên>.unity; script chỉ dùng cho sandbox để ở Sandbox/<Tên>/
 Docs/team/         quy ước nhóm — đọc trước khi làm việc
 Docs/decisions/    quyết định đã thống nhất với nhóm/giảng viên — DECISIONS.md là bản tóm tắt
 Docs/planning/     đề cương, ý tưởng, phạm vi
@@ -27,7 +27,7 @@ Docs/sprints/      lộ trình và kế hoạch từng tuần
 | Module (`Assets/_Project/`) | Phụ trách | Nội dung |
 | --- | --- | --- |
 | `Core/` | cả nhóm | interface chung giữa các module |
-| `XR/` | Duy | Cardboard, stereo, hồ sơ kính, theo vết đầu, con trỏ nhìn giữ, đo độ trôi và độ rung |
+| `XR/` | Duy | Cardboard, stereo, hồ sơ kính, theo vết đầu, con trỏ nhìn giữ, đo độ trôi và độ rung; tay cầm Bluetooth (`XR/Controller/`) |
 | `Graphing/` | Thái | parser, lưới mặt z = f(x, y), mặt phẳng cắt, đường thiết diện, đường đồng mức |
 | `UI/` | Hùng | bảng world-space, chọn hàm, thanh trượt c và tham số, bảng 2D thiết diện |
 

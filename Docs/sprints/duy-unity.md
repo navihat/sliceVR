@@ -1,14 +1,14 @@
 # Duy · Chạy thử GazePointer và VRControls trong Unity
 
-Xem [ba chế độ điều khiển, ẩn bảng và bản thử ARCore riêng](duy-gallery.md).
+Xem [ba chế độ điều khiển, và ẩn bảng](duy-gallery.md).
 
 Trên nhánh `feat/xr-vr-controls`, mở `Assets/Scenes/Sandbox/Duy.unity` rồi bấm **Play** để thử bảng Hùng, đồ thị và hiệu chỉnh. Các thành phần thử tự gắn khi chạy. Main chưa nối với các bản thử. Xem [kế hoạch Sprint 02 của Duy](sprint-02-duy.md), [phiếu đo](../planning/research-notes.md) và [phạm vi tích hợp đồ thị](duy-graphbox.md).
 
-Để thử trên Android, dùng [script build Duy](duy-gallery.md#build-riêng-trên-máy-windows). Gallery và Room có mã gói riêng. APK cũ ngày 18/12 dùng mã gói Unity mẫu có thể trùng ứng dụng khác. Không dùng bản đó để cài đè.
+Để thử trên Android, dùng [script build Duy](duy-gallery.md#build-riêng-trên-máy-windows). APK cũ ngày 18/12 dùng mã gói Unity mẫu có thể trùng ứng dụng khác. Không dùng bản đó để cài đè.
 
 ## Bắt đầu từ màn hiệu chỉnh VR
 
-1. Mở `Assets/_Project/VRControls/Scenes/VR_ControlsSettingsTest.unity` bằng Unity 6000.6.4f1. Đợi biên dịch xong rồi bấm **Play**. Trên điện thoại, giữ máy nằm ngang theo hướng nhìn thẳng khi mở ứng dụng.
+1. Mở `Assets/Scenes/Sandbox/VR_ControlsSettingsTest.unity` bằng Unity 6000.6.4f1. Đợi biên dịch xong rồi bấm **Play**. Trên điện thoại, giữ máy nằm ngang theo hướng nhìn thẳng khi mở ứng dụng.
 2. Màn hình chia đôi cho hai mắt. Dùng đầu để di chuyển tâm ngắm. Trong Game View, giữ chuột phải và kéo thay cho quay đầu. Nhìn giữ 1,5 giây để chọn hoặc dùng Tab và Chọn. Trong Editor, hai phím tương ứng là Tab và Space.
 3. Ở **Gán nút**, nhìn giữ **Tab**, thả tay rồi bấm nút muốn gán trong 5 giây. Làm tương tự với **Chọn**. Chọn **Dò hướng lên và phải**, gạt lên, thả về giữa, gạt phải. Trong lúc gán, ứng dụng tạm ngưng phím tắt để tránh kích hoạt nhầm.
 4. Ở **Xoay**, thử **Xoay mượt** hoặc **Theo nấc**. Nút xanh là tùy chọn đang bật. Nhìn giữ dấu trừ hoặc cộng để chỉnh tốc độ, thời gian tăng tốc hoặc góc nấc, và vùng chết. Rời nút để dừng. Bấm Chọn chỉ tăng hoặc giảm một bước.
@@ -35,7 +35,7 @@ Trên nhánh `feat/xr-vr-controls`, mở `Assets/Scenes/Sandbox/Duy.unity` rồi
 2. Chọn **Tools → VR Controls → Open Sandbox Duy**. Trong Hierarchy cần có `Rig` chứa `LeftEye`, `RightEye` và `Graph` riêng ở cấp gốc.
 3. Bấm **Play**, nhấp vào Game để nhận phím. Sau khi Play, chọn Rig để xem **Gaze Pointer**, **Gaze Cursor**, **Stereo Control**, **Tracking Recorder**. Khi có bảng Hùng, **Graph Gaze Panel** nằm dưới thanh điều khiển. Trong chế độ Tools Only, bảng nằm phía trên đồ thị. Không cần tự tạo lại bảng, EventSystem hoặc gắn con trỏ lên từng mắt.
 4. Giữ chuột phải, kéo để nhìn tới bảng rồi thả chuột. Chấm giữa hai mắt là tâm nhìn. Trỏ vào nút để thấy vòng chạy dần trong 1,5 giây.
-5. Thử các thao tác dưới đây. Để thử từ màn hiệu chỉnh, dừng Play rồi mở `Assets/_Project/VRControls/Scenes/VR_ControlsSettingsTest.unity` và bấm Play. Chọn **Xoay mượt (Smooth)** và **LƯU & VÀO VR**.
+5. Thử các thao tác dưới đây. Để thử từ màn hiệu chỉnh, dừng Play rồi mở `Assets/Scenes/Sandbox/VR_ControlsSettingsTest.unity` và bấm Play. Chọn **Xoay mượt (Smooth)** và **LƯU & VÀO VR**.
 
 | Thử | Kết quả cần thấy |
 | --- | --- |
@@ -53,13 +53,13 @@ Khi nhìn về đồ thị, Tab đi qua **Trái → Lên → Gốc → Xuống �
 
 ## 2. Build và thử trên Android
 
-**Bản một scene dùng để review.** Từ thư mục gốc chạy `./Tools/DuyAndroid/Build-Duy.ps1` cho Gallery hoặc thêm `-Room` để thử ARCore. Script gắn bảng Hùng vào bản sao trong bộ nhớ. Vào **Hiệu chỉnh** ngay trong Duy để thử các bước 4–8 bên dưới.
+**Bản một scene dùng để review.** Từ thư mục gốc chạy `./Tools/DuyAndroid/Build-Duy.ps1`. Script gắn bảng Hùng vào bản sao trong bộ nhớ. Vào **Hiệu chỉnh** ngay trong Duy để thử các bước 4–8 bên dưới.
 
 **Bản hai scene tùy chọn.** Chỉ dùng quy trình thủ công sau nếu cần thử chuyển từ màn hiệu chỉnh riêng vào Duy.
 
 1. Mở **File → Build Profiles**. Chọn hồ sơ Android, nhấn **Switch Profile** nếu chưa kích hoạt. Kiểm tra **Scene List** của hồ sơ đang dùng, kể cả khi có **Override Global Scene List**.
 2. Xác nhận chỉ hai cảnh được bật theo thứ tự dưới đây. Kiểm tra lại ở mỗi máy vì cấu hình thử này chưa được commit. Để có bảng Hùng trên APK, gắn DuySandbox lên Rig trong scene Duy rồi kéo prefab LabControlRig vào Lab Prefab trước khi build. Trong Inspector của **VR Controls Settings UI** ở màn hiệu chỉnh, **Next Scene Name** là `Duy`.
-   - **0** — `Assets/_Project/VRControls/Scenes/VR_ControlsSettingsTest.unity`
+   - **0** — `Assets/Scenes/Sandbox/VR_ControlsSettingsTest.unity`
    - **1** — `Assets/Scenes/Sandbox/Duy.unity`
 3. Tắt **Build App Bundle**, chọn **Build** để tạo APK trong `Builds/Android` hoặc **Build And Run** khi điện thoại đã kết nối USB và cho phép gỡ lỗi. Kiểm tra ứng dụng cũ trùng mã gói trước khi cài đè. Sao lưu dữ liệu cần giữ trước khi thay bản cũ.
 4. Trên VR PARK Y1, gạt sang Android, giữ **@ + C**, ghép Bluetooth. Mở ứng dụng theo chiều ngang. Có thể chỉnh ngay trong kính như phần đầu. Để thử bản cảm ứng theo các bước tiếp theo, chọn **Về 2D**. Nếu chỉ thử ánh nhìn, có thể bỏ qua ghép tay cầm và dùng **LƯU & VÀO VR**.
@@ -68,7 +68,7 @@ Khi nhìn về đồ thị, Tab đi qua **Trái → Lên → Gốc → Xuống �
 7. Nếu chỉ thấy tâm và biên dù đẩy chậm, đường tín hiệu đang thử chỉ cho biết hướng. Smooth có thể làm tốc độ tăng dần theo thời gian. Nó không khôi phục được độ nghiêng trung gian mà thiết bị chưa gửi. Nếu có mức giữa, thử so tốc độ khi giữ nửa cần và hết cần.
 8. Bấm **Về kiểm tra nút**, chọn **Xoay mượt (Smooth)** và **LƯU & VÀO VR**. Giữ điện thoại ngang, mặt hướng thẳng lúc vào cảnh để căn hướng. Lắp vào kính, nhìn lên bảng, lặp lại mục 1 bằng đầu, joystick và hai nút đã gán. Ngắt tay cầm và thử lại nhìn giữ.
 
-Cấu hình trong Git dùng **Input System Package (New)**. Chế độ **Both** trên máy thử của Duy phục vụ đối chiếu với đầu vào cũ của Input Probe. Người review không cần đổi Project Settings để thử điều khiển bằng ánh nhìn và tay cầm qua Input System.
+Cấu hình trong Git dùng **Input System Package (New)**. Chế độ **Both** trên máy thử của Duy phục vụ đối chiếu với đầu vào cũ. Người review không cần đổi Project Settings để thử điều khiển bằng ánh nhìn và tay cầm qua Input System.
 
 ## 3. Đo và lấy dữ liệu
 
@@ -118,6 +118,6 @@ APK 18/12 chưa có nút **Căn hướng**. Dùng Play hoặc build lại để 
 | `SliceVR.Core.IGazeTarget` | GazeButton và GazeTarget dùng chung GazeSession. Select kích hoạt một lần. Run trả số giây sau khi đủ ngưỡng và dừng khi rời. |
 | `SliceVR.Core.IViewRecenter` | StereoHeadTracker nhận `TryRecenter(onCentered)`. Callback chạy lúc hình tối để UI ResetToInitialPose. Lệnh trả false khi chưa sẵn sàng. Đường XR không gọi thêm RecenterView của backend. |
 | `SliceVR.Core.IStereoControl` | StereoControl đổi IPD. Dùng chung ViewFade với Recenter để tránh hai chuyển đổi chồng nhau. |
-| `VRControls.IVRControlsSource` | GazePointer.BindInput nhận nguồn input tùy chọn. Mặc định dùng router đang có. Khi không có router, vẫn nhìn giữ được. |
+| `SliceVR.XR.IVRControlsSource` | GazePointer.BindInput nhận nguồn input tùy chọn. Mặc định dùng router đang có. Khi không có router, vẫn nhìn giữ được. |
 
 Khi ghép với S3-06 của Thái, giữ một assembly Core chung. MockLabBackend có thể hiển thị dữ liệu mẫu. Chọn hàm, đổi c, xoay mô hình và stereo trên bảng chung còn cần backend thật. Chỉ chốt Gate 2 sau khi thử với đồ thị thật trên kính.

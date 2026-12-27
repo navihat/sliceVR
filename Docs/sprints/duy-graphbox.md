@@ -30,7 +30,7 @@ Phím C đổi trục chỉ khi chưa được gán cho Tab, Chọn hoặc Căn 
 ## Từ thử nghiệm tới bản nộp
 
 1. **Thử Duy trên máy.** Dùng chuột phải nhìn giữ Paraboloid → Z → c + bốn lần. Kiểm tra đường tròn bán kính 1, quay, thu phóng, Gốc, Căn hướng, Stereo. Đẩy cần khi gần đầy vòng để thử hủy thao tác. Tab chuyển hết 13 nút Duy trước khi tới bảng Hùng.
-2. **APK thử Duy.** Dùng [script build Gallery hoặc Room](duy-gallery.md#build-riêng-trên-máy-windows). Khi đóng gói, script gắn DuySandbox vào Rig, gán LabControlRig và tắt Tools Only trong bộ nhớ. Không cần sửa scene hay prefab. Xem [quy trình hai scene](duy-unity.md#2-build-và-thử-trên-android) nếu muốn thử riêng màn hiệu chỉnh trước khi vào Duy.
+2. **APK thử Duy.** Dùng [script build Gallery](duy-gallery.md#build-riêng-trên-máy-windows). Khi đóng gói, script gắn DuySandbox vào Rig, gán LabControlRig và tắt Tools Only trong bộ nhớ. Không cần sửa scene hay prefab. Xem [quy trình hai scene](duy-unity.md#2-build-và-thử-trên-android) nếu muốn thử riêng màn hiệu chỉnh trước khi vào Duy.
 3. **Main trong Unity Editor.** Tạo GraphBoxContainer ở vị trí trên, đưa Graph thành con, localPosition bằng 0 và đặt tỉ lệ đồng đều. Gắn GraphBoxWireframe và GraphBoxManipulator lên container. Gán Target Root là container, Eye và Other Eye là hai camera. Có thể dùng Line.mat cho viền. Không gắn thêm GraphRotationControls đồng thời.
 4. **Rig trong Main.** Giữ StereoHeadTracker, thêm GazePointer, GazeCursor và StereoControl. Gán LeftEye và RightEye. ViewFade được tạo tự động. LeftEye giữ tag MainCamera. Bỏ SandboxGazeTester khỏi camera thật.
 5. **UI trong Main.** Đặt LabControlRig tại gốc Rig nhưng độc lập với Rig. Giữ các BoxCollider trên GazeButton. Nối backend chính thức của nhóm qua BindBackend và đưa góc yaw từ SetModelRotationYaw sang hộp đúng một lần. Đồng bộ góc về SyncModelYaw. Không để cả backend và một UnityEvent cùng xoay một lần bấm. DuyLabBackend chỉ dùng thử trong Duy.
@@ -57,10 +57,10 @@ Tính từ `Assets/_Project/`, trừ hai tài liệu ở `Docs/sprints/`. File m
 | Vị trí | Tệp và thay đổi |
 | --- | --- |
 | XR | GraphBoxManipulator.cs, GraphBoxManipulatorMath.cs, GraphBoxWireframe.cs — thao tác, giới hạn, khung |
-| XR/Duy | VRParkShortcutBridge.cs, GazePointer.cs, GazeSession.cs — phím tắt và hủy tiến độ khi chuyển tối |
-| XR/Duy/Tests/EditMode | GraphBoxManipulatorMathTests.cs, GazeSessionTests.cs — góc, cự ly, cooldown, chốt chọn |
-| VRControls/Hardware | VRControlsRouter.cs — dùng chung trạng thái khóa đầu vào |
-| Sandbox/Duy | DuySandbox.cs, DuyLabBackend.cs, GraphGazePanel.cs, SliceVR.Sandbox.Duy.asmdef — ghép scene lúc chạy, thêm zoom |
+| XR | VRParkShortcutBridge.cs, GazePointer.cs, GazeSession.cs — phím tắt và hủy tiến độ khi chuyển tối |
+| XR/Tests/EditMode | GraphBoxManipulatorMathTests.cs, GazeSessionTests.cs — góc, cự ly, cooldown, chốt chọn |
+| XR/Controller | VRControlsRouter.cs — dùng chung trạng thái khóa đầu vào |
+| `Assets/Scenes/Sandbox/Duy/` | DuySandbox.cs, DuyLabBackend.cs, GraphGazePanel.cs, SliceVR.Sandbox.Duy.asmdef — ghép scene lúc chạy, thêm zoom |
 | Graphing | SurfaceRenderer.cs — overload Draw nhận miền và giới hạn độ cao |
 | UI | ControlPanelController.cs, ControlPanelState.cs, SlicePlot2DPanel.cs — đồng bộ góc và phím tắt, thay ký tự thiếu trong font |
 | Docs/sprints | duy-graphbox.md, duy-unity.md — kế hoạch và cách chạy |

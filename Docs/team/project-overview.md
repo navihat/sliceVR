@@ -51,4 +51,4 @@ Mô hình là con của SurfaceRoot (`World → SurfaceRoot → Surface, SlicePl
 ## Scene
 
 - `Scenes/Main.unity` — scene build APK, chỉ Duy sửa (xem `gitflow.md`).
-- `Scenes/Sandbox/<Tên>.unity` — mỗi người một scene thử nghiệm riêng.
+- `Scenes/Sandbox/<Tên>.unity` — mỗi người một scene thử nghiệm riêng. Script chỉ phục vụ sandbox để ở `Scenes/Sandbox/<Tên>/`, module trong `_Project/` không được tham chiếu tới.

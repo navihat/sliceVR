@@ -121,9 +121,6 @@ namespace SliceVR.Sandbox
             menu.transform.SetParent(_uiOrigin, false);
             _exhibit = menu.AddComponent<ExhibitControls>();
             _exhibit.Build(_pointer, _router, _panel, _lab);
-#if SLICEVR_ROOM || UNITY_EDITOR
-            _exhibit.ShowBoxDistance(container.transform);
-#endif
             _panel.Calibration.Select.AddListener(OpenCalibration);
             _panel.TargetAt(0).Select.AddListener(() => box.StepYaw(-1));
             _panel.TargetAt(1).Select.AddListener(() => box.StepPitch(-1));
@@ -191,7 +188,7 @@ namespace SliceVR.Sandbox
             _lastRelease = float.NegativeInfinity;
         }
 
-        private bool CanCenter => !_recorder.Busy && !_router.SettingsModalOpen && !_tracker.RoomBlocked &&
+        private bool CanCenter => !_recorder.Busy && !_router.SettingsModalOpen &&
             !_tracker.IsRecentering && !_stereo.IsSwitching && Time.timeScale > 0f;
 
         private void RequestCenter()

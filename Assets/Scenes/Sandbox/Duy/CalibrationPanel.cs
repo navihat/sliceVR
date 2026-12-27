@@ -82,7 +82,7 @@ namespace SliceVR.Sandbox
             Button(root, "Mặc định", -412, -360, 330, 103, _ui.RestoreDefaults);
             Button(root, "LƯU & VÀO VR", 0, -360, 450, 103, _ui.Save, new Color32(7, 117, 92, 255));
             Button(root, "Về 2D", 412, -360, 330, 103, () => _ui.ShowVr(false), Chosen);
-            Label(root, $"Nhìn giữ {_pointer.DwellSeconds:0.##} s để chọn    ·    Chạm màn hình để về 2D",
+            Label(root, $"Nhìn giữ {_pointer.DwellSeconds:0.##} s hoặc gạt cần rồi bấm Chọn    ·    Chạm để về 2D",
                 0, -458, 1150, 66, 31, Muted);
             ShowBindings();
         }

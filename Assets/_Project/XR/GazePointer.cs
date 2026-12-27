@@ -21,6 +21,7 @@ namespace SliceVR.XR
         private IStereoControl _stereo;
         private IViewRecenter _view;
         private IVRControlsSource _input;
+        private bool _controllerConnected;
         private GazeSession Session => _session ??= new GazeSession(_dwellSeconds);
 
         public Ray CurrentRay { get; private set; }
@@ -30,6 +31,7 @@ namespace SliceVR.XR
         public float Progress => Session.Progress;
         public IGazeTarget Focus => Session.Focus;
         public IGazeTarget TabTarget => Session.TabTarget;
+        public bool StickReservedForUi { get; private set; }
         public InteractionMode Mode
         {
             get => Session.Mode;
@@ -70,6 +72,7 @@ namespace SliceVR.XR
 
         private void LateUpdate()
         {
+            StickReservedForUi = true;
             var router = _input ?? VRControlsRouter.Instance;
             if (Time.timeScale == 0f ||
                 (router?.SettingsModalOpen == true && CalibrationInput == null))
@@ -99,9 +102,9 @@ namespace SliceVR.XR
             var hit = Mode == InteractionMode.ControllerOnly ? null : Session.HitTest(CurrentRay, _maxDistance, out distance);
             HitDistance = distance;
             var input = CalibrationInput != null ? CalibrationInput() : router?.Current ?? default;
-            bool rotating = CalibrationInput == null && (input.RotateRaw != Vector2.zero ||
-                input.SnapTurnDeltaDegrees != 0f || (input.RotateSmooth != Vector2.zero && TabTarget == null));
-            Session.Step(hit, Time.deltaTime, input.TabDown, input.SelectDown, rotating);
+            if (_controllerConnected && !input.IsControllerConnected) Session.Clear();
+            _controllerConnected = input.IsControllerConnected;
+            StickReservedForUi = Session.StepInput(hit, Time.deltaTime, input, CalibrationInput != null);
         }
     }
 }

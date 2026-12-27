@@ -5,6 +5,7 @@ using UnityEngine.Events;
 namespace SliceVR.XR
 {
     /// <summary>Tab và Select vẫn do GazePointer nhận. Không phát lại hai phím ở đây.</summary>
+    [DefaultExecutionOrder(150)] // Sau GazePointer (100), khi đã biết cần đang điều khiển bảng hay đồ thị.
     public sealed class VRParkShortcutBridge : MonoBehaviour
     {
         [SerializeField] private GraphBoxManipulator _box;
@@ -41,7 +42,7 @@ namespace SliceVR.XR
 
         public void Bind(GraphBoxManipulator box) => _box = box;
 
-        private void Update()
+        private void LateUpdate()
         {
             var router = VRControlsRouter.Instance;
             if (!router || !router.isActiveAndEnabled || router.InputLocked || Time.timeScale == 0f ||
@@ -58,6 +59,11 @@ namespace SliceVR.XR
             // Giữ đầu nối UnityEvent OnD cũ, nguồn nút lấy từ hồ sơ đã hiệu chỉnh.
             if (frame.RecenterDown) { _onD.Invoke(); return; }
             if (c) { _onC.Invoke(); return; }
+            if (_pointer && _pointer.StickReservedForUi)
+            {
+                _previous = default;
+                return;
+            }
             var axis = frame.RotateRaw;
             var profile = router.ActiveProfile;
             if (_boxMode && _box && profile.rotationMode == RotationMode.Smooth)

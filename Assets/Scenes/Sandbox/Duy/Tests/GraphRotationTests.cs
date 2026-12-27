@@ -51,9 +51,8 @@ namespace SliceVR.Sandbox.Tests
 
         private void Step(VRControlFrame input, VRControlsProfile profile, Target target, float dt)
         {
-            _session.Step(_buttons[(int)target], dt, input.TabDown, input.SelectDown,
-                input.RotateSmooth != Vector2.zero || input.RotateRaw != Vector2.zero);
-            if (_session.TabTarget == null) _rotation.Stick(input, profile, dt);
+            bool onPanel = _session.StepInput(_buttons[(int)target], dt, input);
+            if (!onPanel && _session.TabTarget == null) _rotation.Stick(input, profile, dt);
         }
 
         private void Look(Target target, float dt) => Step(default, _profile, target, dt);
@@ -127,13 +126,18 @@ namespace SliceVR.Sandbox.Tests
         }
 
         [Test]
-        public void StickRestoresDirectRotationAfterTab()
+        public void TabReservesStickUntilConfirmationAndRelease()
         {
             Tab();
             Step(new VRControlFrame { RotateRaw = Vector2.right, RotateSmooth = Vector2.right },
                 _profile, Target.None, 0.1f);
-            Assert.AreEqual(Target.None, ((_session.TabTarget as Button)?.Direction ?? Target.None));
-            ExpectOffset(0, 9);
+            Assert.AreEqual(Target.Left, (_session.TabTarget as Button)?.Direction);
+            ExpectOffset(0, 0);
+            Select();
+            Step(new VRControlFrame { RotateRaw = Vector2.right, RotateSmooth = Vector2.right },
+                _profile, Target.None, 0.1f);
+            Assert.IsNull(_session.TabTarget);
+            ExpectOffset(0, -6);
         }
 
         [Test]
@@ -141,7 +145,7 @@ namespace SliceVR.Sandbox.Tests
         {
             Look(Target.Left, 1.4f);
             var input = new VRControlFrame { RotateRaw = Vector2.right, RotateSmooth = Vector2.right * 0.25f };
-            Step(input, _profile, Target.Left, 0.2f);
+            Step(input, _profile, Target.None, 0.2f);
             ExpectOffset(0, 4.5f);
             Assert.AreEqual(0, _session.Progress);
             Look(Target.Left, 0.5f);

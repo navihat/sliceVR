@@ -27,6 +27,7 @@ namespace SliceVR.UI
         [SerializeField] private UnityEvent _onClicked;
 
         private bool _isHovered;
+        private bool _hasControllerFocus;
         private bool _isActiveHighlight;
         private Collider _hitArea;
         private IGazePointer _pointer;
@@ -62,6 +63,7 @@ namespace SliceVR.UI
 
         public void OnTabFocus(bool focused)
         {
+            _hasControllerFocus = focused;
             if (focused) OnGazeEnter();
             else OnGazeExit();
         }
@@ -218,6 +220,12 @@ namespace SliceVR.UI
             if (!_interactable)
             {
                 _background.color = _config != null ? _config.DisabledColor : DefaultDisabled;
+                return;
+            }
+
+            if (_hasControllerFocus)
+            {
+                _background.color = new Color32(150, 78, 8, 255);
                 return;
             }
 

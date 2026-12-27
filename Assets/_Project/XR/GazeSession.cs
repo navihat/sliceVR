@@ -18,6 +18,11 @@ namespace SliceVR.XR
         private float _lastDistance;
         private GazeMode _mode;
         private float _held;
+        private enum StickOwner { None, Panel, Graph, WaitForRelease }
+        private StickOwner _stickOwner;
+        private bool _choosing;
+        private Vector2Int _direction;
+        private float _repeatIn;
 
         public float DwellSeconds { get; }
         public float ToleranceDegrees { get; set; }
@@ -92,10 +97,108 @@ namespace SliceVR.XR
 
         public void Clear()
         {
+            _stickOwner = StickOwner.None;
+            _direction = default;
+            _choosing = false;
             _lastExactHit = null;
             _previousHit = null;
             EndDwell();
             SetTab(null);
+        }
+
+        // Giữ cùng nơi nhận từ khi bắt đầu gạt đến khi nhả. Trả true nếu bảng đã nhận cần.
+        public bool StepInput(IGazeTarget hit, float seconds, VRControlFrame input, bool panelOnly = false)
+        {
+            if (Mode == InteractionMode.GazeOnly)
+            {
+                Step(hit, seconds);
+                return true;
+            }
+            if (Mode == InteractionMode.ControllerOnly || hit?.IsAvailable != true) hit = null;
+            var axis = input.RotateRaw;
+            if (axis == Vector2.zero)
+            {
+                _stickOwner = StickOwner.None;
+                _direction = default;
+            }
+            else if (input.TabDown || input.SelectDown)
+                _stickOwner = StickOwner.WaitForRelease;
+            else if (_stickOwner == StickOwner.WaitForRelease)
+                return true;
+            else if (panelOnly)
+                _stickOwner = StickOwner.Panel;
+            else if (_stickOwner == StickOwner.None)
+                _stickOwner = _choosing || hit != null ? StickOwner.Panel : StickOwner.Graph;
+
+            if (_stickOwner == StickOwner.Graph)
+            {
+                EndDwell();
+                SetTab(null);
+                _previousHit = null;
+                return false;
+            }
+
+            if (_stickOwner == StickOwner.Panel)
+            {
+                _previousHit = hit;
+                EndDwell();
+                if (TabTarget != null && !TabTarget.IsAvailable) SetTab(null);
+                var direction = ReadDirection(axis, seconds);
+                if (direction != Vector2Int.zero)
+                {
+                    var start = TabTarget ?? hit;
+                    SetTab(start == null ? NextTab() : Neighbour(start, direction));
+                }
+                return true;
+            }
+
+            Step(hit, seconds, input.TabDown, input.SelectDown);
+            return panelOnly || input.TabDown || input.SelectDown;
+        }
+
+        private Vector2Int ReadDirection(Vector2 axis, float seconds)
+        {
+            float x = Mathf.Abs(axis.x), y = Mathf.Abs(axis.y);
+            if (Mathf.Max(x, y) < .5f) return default;
+            // Cần chéo dao động nhẹ không được đổi trục liên tục.
+            if (_direction != Vector2Int.zero && Mathf.Abs(x - y) < .12f &&
+                Vector2.Dot(axis, _direction) > 0f) return default;
+            var step = x >= y ? new Vector2Int((int)Mathf.Sign(axis.x), 0) :
+                new Vector2Int(0, (int)Mathf.Sign(axis.y));
+            if (step != _direction)
+            {
+                _direction = step;
+                _repeatIn = .45f;
+                return step;
+            }
+            _repeatIn -= seconds;
+            if (_repeatIn > 0) return default;
+            _repeatIn = .22f;
+            return step;
+        }
+
+        // Dùng trục của nút gốc để các hàng trên bảng nghiêng vẫn thẳng hàng.
+        private IGazeTarget Neighbour(IGazeTarget start, Vector2Int step)
+        {
+            if (start is not Component source) return start;
+            var basis = source.transform;
+            var best = start;
+            float bestScore = float.PositiveInfinity;
+            for (int i = 0; i < _targets.Count; i++)
+            {
+                var target = _targets[i];
+                if (target == start || !target.IsAvailable || target is not Component candidate) continue;
+                var delta = basis.InverseTransformDirection(candidate.transform.position - basis.position);
+                float forward = delta.x * step.x + delta.y * step.y;
+                if (forward < .001f) continue;
+                float side = Mathf.Abs(delta.y * step.x - delta.x * step.y);
+                if (side > 3f * forward) continue;
+                float score = forward + 2f * side + side * side / forward;
+                if (score >= bestScore) continue;
+                bestScore = score;
+                best = target;
+            }
+            return best;
         }
 
         public void Step(IGazeTarget hit, float seconds, bool tabDown = false, bool selectDown = false,
@@ -111,7 +214,8 @@ namespace SliceVR.XR
 
             if (hit != null && !hit.IsAvailable) hit = null;
             // A fresh gaze can take over. A stationary head must not steal a Tab selection.
-            if (TabTarget != null && (!TabTarget.IsAvailable || (hit != null && hit != _previousHit)))
+            if (TabTarget != null && (!TabTarget.IsAvailable ||
+                (hit != null && hit != _previousHit && (!_choosing || hit != TabTarget))))
                 SetTab(null);
             _previousHit = hit;
             if (tabDown || selectDown)
@@ -176,6 +280,7 @@ namespace SliceVR.XR
 
         private void SetTab(IGazeTarget target)
         {
+            _choosing = target != null;
             if (TabTarget == target) return;
             var old = TabTarget;
             TabTarget = target;
@@ -185,6 +290,7 @@ namespace SliceVR.XR
 
         private void Select(IGazeTarget target)
         {
+            _choosing = false;
             target.OnGazeSelect();
             Selected?.Invoke(target);
         }

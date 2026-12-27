@@ -3,7 +3,9 @@
     "rootNamespace": "SliceVR.UI",
     "references": [
         "Unity.TextMeshPro",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "SliceVR.Core"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -2,6 +2,8 @@
     "name": "SliceVR.XR",
     "rootNamespace": "SliceVR.XR",
     "references": [
+        "SliceVR.Core",
+        "UnityEngine.UI",
         "Unity.InputSystem"
     ],
     "includePlatforms": [],

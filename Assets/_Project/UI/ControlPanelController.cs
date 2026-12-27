@@ -1,4 +1,5 @@
 using System.Globalization;
+using SliceVR.Core;
 using TMPro;
 using UnityEngine;
 
@@ -52,9 +53,25 @@ namespace SliceVR.UI
         private ControlPanelState _state;
         private ILabBackend _backend;
         private SandboxGazeTester _sandboxGazeTester;
+        private IGazePointer _pointer;
+        private IViewRecenter _view;
+        private int _nextTabOrder;
         private GazeButton _hoveredButton;
+        private bool _started;
 
         public ControlPanelState State => _state;
+        public System.Action RecenterRequest { private get; set; }
+
+        public void SetRecenterAvailable(bool available)
+        {
+            if (_recenterButton) _recenterButton.SetInteractable(available);
+        }
+
+        public void SetSurfaceOptionsAvailable(bool available)
+        {
+            if (_hideHalfButton) _hideHalfButton.SetInteractable(available);
+            if (_heightColorButton) _heightColorButton.SetInteractable(available);
+        }
 
         private void Awake()
         {
@@ -66,7 +83,12 @@ namespace SliceVR.UI
             var mainCam = Camera.main;
             if (mainCam != null)
             {
+                // MainCamera là mắt trái. Luôn lấy tia và mốc hướng từ Rig ở giữa hai mắt.
+                _pointer = mainCam.GetComponentInParent<IGazePointer>();
+                _view = mainCam.GetComponentInParent<IViewRecenter>();
                 mainCam.TryGetComponent(out _sandboxGazeTester);
+                if (_pointer != null && _sandboxGazeTester)
+                    _sandboxGazeTester.enabled = false;
             }
 
             if (_backendBehaviour is ILabBackend assignedBackend)
@@ -91,6 +113,7 @@ namespace SliceVR.UI
 
         private void Start()
         {
+            _started = true;
             SyncAllToBackend();
             RefreshView();
         }
@@ -122,6 +145,7 @@ namespace SliceVR.UI
             if (isActiveAndEnabled)
             {
                 _backend.SlicePlotUpdated += HandleSlicePlotUpdated;
+                if (!_started) return;
                 SyncAllToBackend();
                 RefreshView();
             }
@@ -129,6 +153,13 @@ namespace SliceVR.UI
 
         private void WireButtons()
         {
+            // Font TMP đi kèm chưa có bộ ký tự mũi tên của prefab.
+            if (_rotateLeftButton) _rotateLeftButton.SetLabel("Trái 45°");
+            if (_rotateRightButton) _rotateRightButton.SetLabel("Phải 45°");
+            if (_paramPDecreaseButton) _paramPDecreaseButton.SetLabel("Giảm p");
+            if (_paramPIncreaseButton) _paramPIncreaseButton.SetLabel("Tăng p");
+            if (_sliceDecreaseButton) _sliceDecreaseButton.SetLabel("c −");
+            if (_sliceIncreaseButton) _sliceIncreaseButton.SetLabel("c +");
             if (_functionButtons != null)
             {
                 for (var i = 0; i < _functionButtons.Length; i++)
@@ -205,6 +236,7 @@ namespace SliceVR.UI
 
             button.HoverEntered += HandleButtonHoverEntered;
             button.HoverExited += HandleButtonHoverExited;
+            if (_pointer != null) button.BindGaze(_pointer, _nextTabOrder++);
         }
 
         private void HandleButtonHoverEntered(GazeButton button)
@@ -268,7 +300,7 @@ namespace SliceVR.UI
             RefreshView();
         }
 
-        private void OnSliceStepped(int direction)
+        public void OnSliceStepped(int direction)
         {
             var step = _config != null ? _config.SliceStep : 0.25f;
             var newValue = _state.StepSliceValue(direction, step);
@@ -276,7 +308,7 @@ namespace SliceVR.UI
             RefreshView();
         }
 
-        private void OnRotateStepped(int direction)
+        public void OnRotateStepped(int direction)
         {
             var stepDegrees = _config != null ? _config.RotationStepDegrees : 45f;
             var yaw = _state.RotateModel(direction, stepDegrees);
@@ -284,11 +316,38 @@ namespace SliceVR.UI
             RefreshView();
         }
 
-        private void OnRecenterClicked()
+        public void SyncModelYaw(float degrees)
         {
+            _state.SyncModelYaw(degrees);
+            if (_rotationText) _rotationText.SetText("Góc xoay: {0}°", degrees);
+        }
+
+        public void CycleAxis() => OnAxisSelected((SliceAxisType)(((int)_state.SliceAxis + 1) % 3));
+
+        public void OnRecenterClicked()
+        {
+            if (RecenterRequest != null)
+            {
+                RecenterRequest();
+                return;
+            }
+            if (_view != null)
+            {
+                if (!_view.TryRecenter(OnViewCentered))
+                    ShowStatus("Chưa thể đặt lại hướng. Hãy nhìn ngang và thử lại.");
+                return;
+            }
+
+            // HungTest không có cảm biến và vẫn dùng camera giả lập.
             _sandboxGazeTester?.ResetViewToInitial();
-            _viewFollower?.ResetToInitialPose();
             _backend?.RecenterView();
+            OnViewCentered();
+        }
+
+        private void OnViewCentered()
+        {
+            if (!this) return;
+            if (_viewFollower) _viewFollower.ResetToInitialPose();
             ShowStatus("Đã đặt lại góc nhìn và bảng về vị trí ban đầu.");
         }
 
@@ -315,7 +374,7 @@ namespace SliceVR.UI
             RefreshView();
         }
 
-        private void OnStereoToggled()
+        public void OnStereoToggled()
         {
             var enabled = _state.ToggleStereo();
             _backend?.SetStereoEnabled(enabled);

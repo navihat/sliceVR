@@ -1,0 +1,6 @@
+{
+    "name": "VRInputProbe.Editor",
+    "rootNamespace": "SliceVR.VRInputProbe.Editor",
+    "references": ["VRInputProbe.Runtime"],
+    "includePlatforms": ["Editor"]
+}

@@ -1,0 +1,10 @@
+{
+    "name": "SliceVR.XR.Duy.Tests",
+    "rootNamespace": "SliceVR.XR.Tests",
+    "references": ["SliceVR.XR.Duy", "SliceVR.XR", "SliceVR.Core", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

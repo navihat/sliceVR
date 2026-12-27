@@ -1,0 +1,108 @@
+using System;
+using SliceVR.Core;
+using UnityEngine;
+using VRControls;
+
+namespace SliceVR.XR
+{
+    [DefaultExecutionOrder(100)]
+    [DisallowMultipleComponent]
+    public sealed class GazePointer : MonoBehaviour, IGazePointer
+    {
+        [SerializeField, Min(0.05f)] private float _dwellSeconds = GazeSession.DefaultDwellSeconds;
+        [SerializeField, Min(0.1f)] private float _maxDistance = 4f;
+        [Tooltip("Dung sai khi tia vừa ra ngoài nút. Giữ 0 đến khi đã đo độ rung trên kính.")]
+        [SerializeField, Range(0, 5)] private float _toleranceDegrees;
+        [SerializeField] private bool _smoothingEnabled;
+        [SerializeField, Min(0.01f)] private float _minCutoff = 1.5f;
+        [SerializeField, Min(0f)] private float _beta = 4f;
+
+        private readonly DirectionFilter _filter = new DirectionFilter();
+        private GazeSession _session;
+        private IStereoControl _stereo;
+        private IViewRecenter _view;
+        private IVRControlsSource _input;
+        private GazeSession Session => _session ??= new GazeSession(_dwellSeconds);
+
+        public Ray CurrentRay { get; private set; }
+        public float HitDistance { get; private set; }
+        public Vector3 FilteredDirection { get; private set; }
+        public float DwellSeconds => Session.DwellSeconds;
+        public float Progress => Session.Progress;
+        public IGazeTarget Focus => Session.Focus;
+        public IGazeTarget TabTarget => Session.TabTarget;
+        public InteractionMode Mode
+        {
+            get => Session.Mode;
+            set => Session.SetMode(value);
+        }
+        public bool SmoothingEnabled { get => _smoothingEnabled; set => _smoothingEnabled = value; }
+        // The calibration screen owns a preview of the unsaved bindings while gameplay is locked.
+        public Func<VRControlFrame> CalibrationInput { private get; set; }
+        public event Action<IGazeTarget> Selected
+        {
+            add => Session.Selected += value;
+            remove => Session.Selected -= value;
+        }
+
+        public void Register(IGazeTarget target) => Session.Register(target);
+        public void Unregister(IGazeTarget target) => Session.Unregister(target);
+
+        // Có thể dùng nguồn nhập riêng. Khi không có router, nhìn giữ vẫn hoạt động.
+        public void BindInput(IVRControlsSource input) => _input = input;
+
+        private void Start()
+        {
+            _stereo = GetComponent<IStereoControl>();
+            _view = GetComponent<IViewRecenter>();
+        }
+
+        private void OnDisable()
+        {
+            _session?.Clear();
+            HitDistance = 0;
+            _filter.Reset();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) OnDisable();
+        }
+
+        private void LateUpdate()
+        {
+            var router = _input ?? VRControlsRouter.Instance;
+            if (Time.timeScale == 0f || _view is StereoHeadTracker { RoomBlocked: true } ||
+                (router?.SettingsModalOpen == true && CalibrationInput == null))
+            {
+                Session.Clear();
+                CurrentRay = default;
+                HitDistance = 0;
+                return;
+            }
+
+            if (_view?.IsRecentering == true || _stereo?.IsSwitching == true)
+            {
+                // Giữ chốt một lần cho nút vừa chọn, ngừng đếm và bỏ hướng lọc cũ.
+                _session?.CancelDwell();
+                _filter.Reset();
+                CurrentRay = default;
+                HitDistance = 0;
+                return;
+            }
+            float dt = Time.unscaledDeltaTime;
+            var raw = transform.forward;
+            FilteredDirection = _filter.Sample(raw, dt, _minCutoff, _beta);
+            CurrentRay = Mode == InteractionMode.ControllerOnly ? default :
+                new Ray(transform.position, _smoothingEnabled ? FilteredDirection : raw);
+            Session.ToleranceDegrees = _toleranceDegrees;
+            float distance = 0;
+            var hit = Mode == InteractionMode.ControllerOnly ? null : Session.HitTest(CurrentRay, _maxDistance, out distance);
+            HitDistance = distance;
+            var input = CalibrationInput != null ? CalibrationInput() : router?.Current ?? default;
+            bool rotating = CalibrationInput == null && (input.RotateRaw != Vector2.zero ||
+                input.SnapTurnDeltaDegrees != 0f || (input.RotateSmooth != Vector2.zero && TabTarget == null));
+            Session.Step(hit, Time.deltaTime, input.TabDown, input.SelectDown, rotating);
+        }
+    }
+}

@@ -1,0 +1,6 @@
+{
+    "name": "VRControls.Editor",
+    "rootNamespace": "VRControls.Editor",
+    "references": ["VRControls.Runtime"],
+    "includePlatforms": ["Editor"]
+}

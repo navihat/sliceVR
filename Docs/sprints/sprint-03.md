@@ -86,11 +86,12 @@ Việc ★ chưa xong khi nghiệm thu ngày 27/12 thì chuyển hạn sang T2 2
 
 ## Ghép vào `Main.unity` (S3-03)
 
-1. **Rig:** giữ `StereoHeadTracker`; thêm `GazePointer`, `GazeCursor`, `StereoControl` và gán hai camera. `LeftEye` giữ tag MainCamera.
-2. **Cảnh:** đặt `LabRoom`, đưa `Graph` về `SurfaceMountPoint`; bỏ đèn Directional cũ vì phòng lab đã có đèn.
-3. **Bảng:** đặt `LabControlRig` cùng vị trí Rig nhưng không làm con của Rig; tắt Follow Enabled.
-4. **Dữ liệu:** gọi `ControlPanelController.BindBackend(...)` với backend thật. Không gọi thì bảng chạy bằng dữ liệu giả mà không báo lỗi.
-5. **Thử trên kính, tắt tay cầm:** chọn hàm, đổi trục, đổi c, đặt lại hướng nhìn; mỗi lần nhìn chỉ kích hoạt một lần.
+1. Duy dừng Play, thoát Prefab Mode và chỉ mở `Assets/Scenes/Main.unity`. Chờ Unity biên dịch xong, chọn **Tools → SliceVR → Main → Ghép phòng lab và XR** một lần trên Main gốc. Lệnh chỉ ghép trong Editor, không tự lưu. Khi cảnh đã có thành phần tích hợp, lệnh dừng để tránh gắn trùng.
+2. Kiểm tra `Rig` có `StereoHeadTracker`, `GazePointer`, `GazeCursor`, `StereoControl` và `VRParkShortcutBridge`. Tracker và Stereo Control cùng trỏ tới LeftEye, RightEye. Chỉ LeftEye có tag MainCamera. Router tay cầm nằm riêng ở gốc.
+3. Kiểm tra `LabRoom/SurfaceMountPoint/GraphBoxContainer/Graph`. Đèn Directional cũ và Animate của SliceRenderer đã tắt. `LabControlRig` ngang cấp Rig, tắt Follow Enabled, Follow Position và Allow Mock Backend. Chỉ giữ các thay đổi trên instance trong Main, không Apply về prefab.
+4. Bấm **Play**, giữ chuột phải và kéo để nhìn xuống bảng. Khi chưa có backend, bảng báo thử XR, ẩn đồ thị 2D và khóa nút dữ liệu. Thử nhìn giữ 1,5 giây vào Trái, Phải, Stereo và Đặt lại hướng nhìn. Mỗi lượt chỉ chọn một lần. Căn hướng và đổi stereo phải chuyển tối, giữ góc mô hình. Dừng Play. Dùng **Ctrl+Z** nếu muốn hoàn tác bước ghép, hoặc **Ctrl+S** để lưu khi đã kiểm tra.
+5. Khi có dữ liệu thật, kéo component cài `ILabBackend` vào **Backend Behaviour** trên Control Panel Controller hoặc gọi `BindBackend(...)` lúc chạy. Backend tiếp quản xoay và stereo, đồng bộ trạng thái bảng. Không gắn `DuyLabBackend` từ sandbox. Kiểm tra x/y/z, c, đường 3D và bảng 2D khớp nhau bằng gaze khi tắt tay cầm.
+6. Trong **File → Build Profiles → Android → Scene List**, kiểm tra Main là cảnh đầu tiên được bật. Thử trên kính và ghi lỗi trước khi nghiệm thu. Script Build-Duy bên dưới chỉ build sandbox.
 
 Thử nhanh trong Editor: mở `Sandbox/Duy.unity`, bấm Play, giữ chuột phải để nhìn quanh. Build APK sandbox (Windows): `./Tools/DuyAndroid/Build-Duy.ps1`.
 
@@ -107,11 +108,16 @@ Phím theo code hiện tại, gán lại được trong màn **Hiệu chỉnh** 
 | Điều khiển | Chức năng |
 | --- | --- |
 | Chọn (`buttonSouth`) | Chọn mục đang nhìn |
-| Tab (`buttonNorth`) | Chuyển sang mục kế tiếp |
+| Tab (`buttonNorth`) | Đang nhìn đồ thị vẫn chuyển được sang nút khả dụng kế tiếp |
 | C (`buttonWest`) | Đổi trục x → y → z |
 | D (`buttonEast`) | Đặt lại hướng nhìn |
-| Cần gạt trái/phải | Giảm/tăng c |
-| Cần gạt lên/xuống | Xoay mô hình từng nấc 45° |
+| Cần gạt trên bảng | Di chuyển tiêu điểm theo bốn hướng, bỏ qua nút khóa. Chọn để xác nhận |
+| Cần gạt trái/phải khi xem đồ thị | Giảm/tăng c khi đã có backend |
+| Cần gạt lên/xuống khi xem đồ thị | Xoay mô hình từng nấc 45° |
+
+Trong chế độ kết hợp, nhìn vào nút rồi gạt cần hoặc bấm Tab để bắt đầu chọn. Trong bảng hiệu chỉnh VR có thể gạt ngay. Giữ cần 0,45 giây để bắt đầu lặp, sau đó mỗi 0,22 giây đi một nút. Gạt đến mép thì dừng. Bấm Chọn, nhả cần về giữa rồi nhìn về đồ thị để dùng lại phím tắt. Chế độ Ánh nhìn bỏ qua cần. Tab giữ 1 giây để ẩn/hiện chỉ có ở Duy.
+
+Thử trong Editor bằng **Tab**, **W/A/S/D** và **Space**. Trong Main chưa nối backend, nhìn thẳng vào đồ thị, bấm Tab → D → Space. Nút Phải được tô cam trước khi xác nhận, hộp xoay đúng 45° sau khi xác nhận. Nhả phím, bấm S để xoay ngược lại. Thử lại không dùng bàn phím bằng cách nhìn giữ.
 
 ## Dàn ý báo cáo
 

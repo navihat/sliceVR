@@ -89,6 +89,8 @@
 
 Thử nhanh trong Editor: mở `Sandbox/Duy.unity`, bấm Play, giữ chuột phải để nhìn quanh. Build APK sandbox (Windows): `./Tools/DuyAndroid/Build-Duy.ps1`.
 
+Sau khi kéo phần XR mới, kiểm tra **File → Build Profiles → Scene List** nếu build thủ công. Để thử luồng hiệu chỉnh riêng, đặt `Assets/Scenes/Sandbox/VR_ControlsSettingsTest.unity` trước `Assets/Scenes/Sandbox/Duy.unity`. Khi build bản nộp, kiểm tra cảnh khởi động là `Assets/Scenes/Main.unity`. Script build sandbox ở trên tự chọn Duy và gắn bảng điều khiển trong bộ nhớ.
+
 ## Tay cầm VR Park
 
 Tay cầm là **đường tắt**, không thay nhìn giữ: đầu để chỉ, tay để bấm. Theo hiểu biết hiện tại, loại này chỉ gửi nút và cần gạt, không cho biết vị trí tay; cần xác nhận khi thử.

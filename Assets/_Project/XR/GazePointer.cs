@@ -6,7 +6,7 @@ namespace SliceVR.XR
 {
     [DefaultExecutionOrder(100)]
     [DisallowMultipleComponent]
-    public sealed class GazePointer : MonoBehaviour, IGazePointer
+    public sealed class GazePointer : MonoBehaviour, IGazePointer, IInputModes
     {
         [SerializeField, Min(0.05f)] private float _dwellSeconds = GazeSession.DefaultDwellSeconds;
         [SerializeField, Min(0.1f)] private float _maxDistance = 4f;
@@ -32,10 +32,27 @@ namespace SliceVR.XR
         public IGazeTarget Focus => Session.Focus;
         public IGazeTarget TabTarget => Session.TabTarget;
         public bool StickReservedForUi { get; private set; }
+        internal bool MeasuringJitter { get; set; }
         public InteractionMode Mode
         {
             get => Session.Mode;
-            set => Session.SetMode(value);
+            set
+            {
+                if (value == Session.Mode) return;
+                Session.SetMode(value);
+                SourcesChanged?.Invoke();
+            }
+        }
+        public bool GazeEnabled => Mode != InteractionMode.ControllerOnly;
+        public bool ControllerEnabled => Mode != InteractionMode.GazeOnly;
+        public event Action SourcesChanged;
+
+        public bool TrySetSources(bool gaze, bool controller)
+        {
+            if (!gaze && (!controller || !_controllerConnected)) return false;
+            Mode = !gaze ? InteractionMode.ControllerOnly :
+                controller ? InteractionMode.Combined : InteractionMode.GazeOnly;
+            return true;
         }
         public bool SmoothingEnabled { get => _smoothingEnabled; set => _smoothingEnabled = value; }
         // The calibration screen owns a preview of the unsaved bindings while gameplay is locked.
@@ -95,6 +112,14 @@ namespace SliceVR.XR
             float dt = Time.unscaledDeltaTime;
             var raw = transform.forward;
             FilteredDirection = _filter.Sample(raw, dt, _minCutoff, _beta);
+            if (MeasuringJitter)
+            {
+                // Vẫn lấy hướng đã lọc nhưng không cho các nút hay con trỏ che mốc đo.
+                Session.Clear();
+                CurrentRay = default;
+                HitDistance = 0;
+                return;
+            }
             CurrentRay = Mode == InteractionMode.ControllerOnly ? default :
                 new Ray(transform.position, _smoothingEnabled ? FilteredDirection : raw);
             Session.ToleranceDegrees = _toleranceDegrees;
@@ -104,6 +129,8 @@ namespace SliceVR.XR
             var input = CalibrationInput != null ? CalibrationInput() : router?.Current ?? default;
             if (_controllerConnected && !input.IsControllerConnected) Session.Clear();
             _controllerConnected = input.IsControllerConnected;
+            if (!_controllerConnected && Mode == InteractionMode.ControllerOnly)
+                Mode = InteractionMode.Combined;
             StickReservedForUi = Session.StepInput(hit, Time.deltaTime, input, CalibrationInput != null);
         }
     }

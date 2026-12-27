@@ -7,6 +7,40 @@ namespace SliceVR.XR.Tests
 {
     public class VRControlsHardwareTests : InputTestFixture
     {
+        [TestCase(.15, .08, 0f, true)]
+        [TestCase(.5, .08, 0f, false)]
+        [TestCase(.15, .35, 0f, false)]
+        [TestCase(.15, .08, 300f, false)]
+        public void DoubleTapRequiresTwoShortTaps(double gap, double hold, float drag, bool expected)
+        {
+            InputSystem.AddDevice<Touchscreen>();
+            var root = new GameObject("Recenter");
+            try
+            {
+                var bridge = root.AddComponent<VRParkShortcutBridge>();
+                var point = new Vector2(100, 100);
+                currentTime = 1;
+                BeginTouch(1, point);
+                Assert.IsFalse(bridge.ReadDoubleTap());
+                currentTime = 1.08;
+                EndTouch(1, point);
+                Assert.IsFalse(bridge.ReadDoubleTap());
+                currentTime = 1.08 + gap;
+                BeginTouch(2, point);
+                Assert.IsFalse(bridge.ReadDoubleTap());
+                currentTime = 1.08 + gap + hold;
+                EndTouch(2, point + Vector2.right * drag);
+                Assert.AreEqual(expected, bridge.ReadDoubleTap());
+                if (!expected) return;
+                currentTime += .1;
+                BeginTouch(3, point);
+                currentTime += .05;
+                EndTouch(3, point);
+                Assert.IsFalse(bridge.ReadDoubleTap(), "Không căn hai lần khi chạm ba lần.");
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
         [Test]
         public void ExcludesNonControllersAndFindsButtonsAfterReconnect()
         {

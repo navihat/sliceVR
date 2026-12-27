@@ -3,9 +3,10 @@ using UnityEngine;
 
 namespace SliceVR.XR
 {
-    /// <summary>Giữ nguyên hai viewport. Chỉ đổi khoảng cách mắt giữa lúc màn hình tối.</summary>
+    /// <summary>Stereo thay đổi IPD. Chế độ xem điện thoại dùng một camera ở giữa.</summary>
     [DisallowMultipleComponent]
-    public sealed class StereoControl : MonoBehaviour, IStereoControl
+    [DefaultExecutionOrder(-10)]
+    public sealed class StereoControl : MonoBehaviour, IStereoControl, IDisplayLayout
     {
         [SerializeField] private Camera _leftEye;
         [SerializeField] private Camera _rightEye;
@@ -21,6 +22,7 @@ namespace SliceVR.XR
         private bool _ready;
 
         public bool StereoEnabled { get; private set; } = true;
+        public bool SingleScreen { get; private set; }
         public bool IsSwitching => _fade && _fade.IsActiveFor(this);
         public float SpacingMm { get; private set; }
         public float VerticalFov => _leftEye ? _leftEye.fieldOfView : 0f;
@@ -64,10 +66,23 @@ namespace SliceVR.XR
 
         private void Apply(bool stereo)
         {
-            float dx = EyeOffset(SpacingMm, stereo);
+            float dx = EyeOffset(SpacingMm, stereo && !SingleScreen);
             _leftEye.transform.localPosition = new Vector3(-dx, _leftStart.y, _leftStart.z);
             _rightEye.transform.localPosition = new Vector3(dx, _rightStart.y, _rightStart.z);
             StereoEnabled = stereo;
+            Debug.Log($"[Display] eyes={(SingleScreen ? 1 : 2)} IPD={dx * 2000f:F1} mm", this);
+        }
+
+        public bool TrySetSingleScreen(bool single)
+        {
+            if (!_ready || !isActiveAndEnabled || SingleScreen == single) return false;
+            return _fade.TryBegin(this, () =>
+            {
+                SingleScreen = single;
+                _leftEye.rect = new Rect(0, 0, single ? 1f : .5f, 1);
+                _rightEye.enabled = !single;
+                Apply(StereoEnabled);
+            });
         }
 
         public void SetStereo(bool stereo)
@@ -80,6 +95,9 @@ namespace SliceVR.XR
         {
             if (_fade) _fade.Cancel(this);
             if (!_ready || !_leftEye || !_rightEye) return;
+            SingleScreen = false;
+            _leftEye.rect = new Rect(0, 0, .5f, 1);
+            _rightEye.enabled = true;
             _leftEye.transform.localPosition = _leftStart;
             _rightEye.transform.localPosition = _rightStart;
             _leftEye.fieldOfView = _leftFov;

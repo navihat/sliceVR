@@ -70,5 +70,6 @@ Chạy test EditMode không cần mở Editor (đóng Unity Editor trước):
 - `Docs/team/unity-workflow.md` — cách làm việc với Unity (GUID, scene, prefab)
 - `Docs/team/team-contract.md` — cam kết nhóm
 - `Docs/planning/de-cuong-AC4010.md` — yêu cầu môn học, ánh xạ CLO và chương sang tính năng
+- `Docs/planning/tieu-chi-cham-diem.md` — bảng tiêu chí chấm điểm project
 - `Docs/planning/y-tuong-du-an.md` — tính năng theo 3 tầng, phạm vi, phần dùng lại từ 3d_grapher
 - `Docs/decisions/DECISIONS.md` — quyết định đã chốt; ưu tiên hơn tài liệu planning khi mâu thuẫn

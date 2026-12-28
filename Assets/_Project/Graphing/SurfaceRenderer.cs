@@ -1,4 +1,8 @@
+using System.Diagnostics;
+using System.Globalization;
+using SliceVR.Core;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 
 namespace SliceVR.Graphing
 {
@@ -40,6 +44,9 @@ namespace SliceVR.Graphing
         public float Range => _range;
         public float ZLimit => _zLimit;
         public bool HasFunction => _function != null;
+
+        /// <summary>Thời gian của lần vẽ thành công gần nhất.</summary>
+        public DrawTiming LastDraw { get; private set; }
 
         /// <summary>Mặt vừa được vẽ lại; Range và ZLimit có thể đã đổi.</summary>
         internal event System.Action Redrawn;
@@ -106,16 +113,23 @@ namespace SliceVR.Graphing
         public string Draw(string expression, float range, float zLimit)
         {
             if (!(range > 0 && zLimit > 0)) return "Miền vẽ và giới hạn độ cao phải dương.";
+            var clock = Stopwatch.StartNew();
             if (!CompiledFunction.TryCompile(expression, out var function, out var error, SecondVariable))
             {
                 return error;
             }
 
+            var compileMs = clock.Elapsed.TotalMilliseconds;
+
+            var old = (_range, _zLimit, _function);
+            (_range, _zLimit, _function) = (range, zLimit, function);
+            if (!Rebuild(compileMs))
+            {
+                (_range, _zLimit, _function) = old;
+                return "Hàm số không có phần nào nằm trong miền vẽ: x, y từ " + Format(-range) + " đến " +
+                       Format(range) + ", z từ " + Format(-zLimit) + " đến " + Format(zLimit) + ".";
+            }
             _expression = expression;
-            _range = range;
-            _zLimit = zLimit;
-            _function = function;
-            Rebuild();
             Redrawn?.Invoke();
             return null;
         }
@@ -130,8 +144,12 @@ namespace SliceVR.Graphing
             return float.IsNaN(z) || float.IsInfinity(z) || Mathf.Abs(z) > _zLimit ? float.NaN : z;
         }
 
-        private void Rebuild()
+        private static string Format(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+        // Trả về false và giữ nguyên mesh cũ nếu không có tam giác nào trong miền vẽ.
+        private bool Rebuild(double compileMs)
         {
+            var clock = Stopwatch.StartNew();
             var n = _resolution;
             var side = n + 1;
             var vertices = new Vector3[side * side];
@@ -153,6 +171,8 @@ namespace SliceVR.Graphing
                 }
             }
 
+            var evaluateMs = clock.Elapsed.TotalMilliseconds;
+
             // Mỗi ô hai tam giác; bỏ tam giác có đỉnh ngoài tập xác định.
             var triangles = new System.Collections.Generic.List<int>(n * n * 6);
             for (var j = 0; j < n; j++)
@@ -168,12 +188,17 @@ namespace SliceVR.Graphing
                 }
             }
 
+            if (triangles.Count == 0) return false;
+
             _mesh.Clear();
             _mesh.vertices = vertices;
             _mesh.uv = uv;
             _mesh.SetTriangles(triangles, 0);
             _mesh.RecalculateNormals();
             _mesh.RecalculateBounds();
+            LastDraw = new DrawTiming(vertices.Length, compileMs, evaluateMs,
+                clock.Elapsed.TotalMilliseconds - evaluateMs);
+            return true;
         }
 
         private static void AddTriangle(System.Collections.Generic.List<int> triangles, bool[] valid,

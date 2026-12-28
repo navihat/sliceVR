@@ -47,7 +47,7 @@ namespace SliceVR.Graphing
         private Mesh _halfSurface;
         private int _surfaceVertexCount;
         private HiddenHalf _hiddenHalf;
-        private SectionAxis _cutAxis;
+        private Vector3 _cutNormal;
         private float _cutValue;
         private readonly List<Vector3> _ribbon = new List<Vector3>();
         private readonly List<int> _indices = new List<int>();
@@ -105,16 +105,25 @@ namespace SliceVR.Graphing
             return null;
         }
 
-        public void Cut(SectionAxis axis, float value, List<Vector2[]> segments)
+        public DrawTiming LastDraw => _surface.LastDraw;
+
+        public string ParsePlane(string equation, out Vector3 normal, out float value) =>
+            PlaneEquation.Parse(equation, out normal, out value);
+
+        public void Cut(SectionAxis axis, float value, List<Vector2[]> segments) =>
+            Cut(SectionFrame.AxisNormal(axis), value, segments);
+
+        public void Cut(Vector3 planeNormal, float value, List<Vector2[]> segments)
         {
-            // Tọa độ toán (x,y,z) tương ứng Unity (x,z,y).
-            bool x = axis == SectionAxis.X, z = axis == SectionAxis.Z;
-            int component = x ? 0 : z ? 1 : 2;
-            Vector3 normal = x ? Vector3.right : z ? Vector3.up : Vector3.forward;
+            // Đổi sang pháp tuyến đơn vị; value thành khoảng cách có dấu tới gốc O.
+            value /= planeNormal.magnitude;
+            var frame = new SectionFrame(planeNormal);
+            Vector3 normal = ToLocal(frame.Normal), u = ToLocal(frame.U), v = ToLocal(frame.V);
             _plane.localPosition = normal * value;
-            _plane.localRotation = z ? Quaternion.Euler(90, 0, 0) :
-                x ? Quaternion.Euler(0, 90, 0) : Quaternion.identity;
-            _plane.localScale = new Vector3(2 * _surface.Range, 2 * (z ? _surface.Range : _surface.ZLimit), 1);
+            _plane.localRotation = Quaternion.LookRotation(normal, v);
+            _plane.localScale = new Vector3(
+                2 * SectionFrame.Extent(frame.U, _surface.Range, _surface.ZLimit),
+                2 * SectionFrame.Extent(frame.V, _surface.Range, _surface.ZLimit), 1);
             segments.Clear();
             _ribbon.Clear();
             _indices.Clear();
@@ -122,7 +131,7 @@ namespace SliceVR.Graphing
             for (int i = 0; i < _triangles.Count; i += 3)
             {
                 if (!SectionGeometry.Intersect(_vertices[_triangles[i]], _vertices[_triangles[i + 1]],
-                    _vertices[_triangles[i + 2]], component, value, out var a, out var b)) continue;
+                    _vertices[_triangles[i + 2]], normal, value, out var a, out var b)) continue;
                 segments.Add(new[] { Project(a), Project(b) });
                 // Ống tiết diện hình thoi: luôn nổi khỏi mặt cong, không bị mặt che khi nhìn thẳng.
                 Vector3 side = normal * SectionRadius;
@@ -136,12 +145,15 @@ namespace SliceVR.Graphing
             _section.SetVertices(_ribbon);
             _section.SetColors(_colors);
             _section.SetTriangles(_indices, 0);
-            _cutAxis = axis;
+            _cutNormal = normal;
             _cutValue = value;
             UpdateHalfSurface();
 
-            Vector2 Project(Vector3 point) => new Vector2(x ? point.z : point.x, z ? point.z : point.y);
+            Vector2 Project(Vector3 point) => new Vector2(Vector3.Dot(u, point), Vector3.Dot(v, point));
         }
+
+        // Tọa độ toán (x, y, z) tương ứng Unity (x, z, y).
+        private static Vector3 ToLocal(Vector3 math) => new Vector3(math.x, math.z, math.y);
 
         public void SetHeightColoring(bool enabled) => _surface.SetHeightColoring(enabled);
 
@@ -173,8 +185,7 @@ namespace SliceVR.Graphing
             _normals.RemoveRange(_surfaceVertexCount, added);
             _uv.RemoveRange(_surfaceVertexCount, added);
 
-            int component = _cutAxis == SectionAxis.X ? 0 : _cutAxis == SectionAxis.Z ? 1 : 2;
-            SectionGeometry.Clip(_triangles, _vertices, _normals, _uv, component, _cutValue,
+            SectionGeometry.Clip(_triangles, _vertices, _normals, _uv, _cutNormal, _cutValue,
                 _hiddenHalf == HiddenHalf.Above, _keptTriangles);
             _halfSurface.Clear();
             _halfSurface.SetVertices(_vertices);

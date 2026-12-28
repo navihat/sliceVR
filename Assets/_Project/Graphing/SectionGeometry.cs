@@ -3,14 +3,15 @@ using UnityEngine;
 
 namespace SliceVR.Graphing
 {
-    /// <summary>Giao tuyến trên chính lưới tam giác đã cắt theo miền xác định của mặt.</summary>
+    /// <summary>Giao của lưới tam giác (đã cắt theo miền xác định) với mặt phẳng normal · p = value.</summary>
     public static class SectionGeometry
     {
-        public static bool Intersect(Vector3 a, Vector3 b, Vector3 c, int component, float value,
+        public static bool Intersect(Vector3 a, Vector3 b, Vector3 c, Vector3 normal, float value,
             out Vector3 start, out Vector3 end)
         {
             start = end = default;
-            float da = a[component] - value, db = b[component] - value, dc = c[component] - value;
+            float da = Vector3.Dot(normal, a) - value, db = Vector3.Dot(normal, b) - value,
+                dc = Vector3.Dot(normal, c) - value;
             if ((da > 0 && db > 0 && dc > 0) || (da < 0 && db < 0 && dc < 0) ||
                 (da == 0 && db == 0 && dc == 0)) return false;
             // Xếp đỉnh theo khoảng cách có dấu. Đỉnh giữa quyết định cạnh thứ hai.
@@ -24,11 +25,11 @@ namespace SliceVR.Graphing
         }
 
         /// <summary>
-        /// Ghi vào result phần lưới ở một phía mặt phẳng: tọa độ ≤ value nếu keepBelow, ngược lại ≥ value.
+        /// Ghi vào result phần lưới ở một phía mặt phẳng: normal · p ≤ value nếu keepBelow, ngược lại ≥ value.
         /// Tam giác bị cắt được chia lại; đỉnh mới thêm vào cuối vertices, normals, uv.
         /// </summary>
         public static void Clip(List<int> triangles, List<Vector3> vertices, List<Vector3> normals, List<Vector2> uv,
-            int component, float value, bool keepBelow, List<int> result)
+            Vector3 normal, float value, bool keepBelow, List<int> result)
         {
             result.Clear();
             for (int i = 0; i < triangles.Count; i += 3)
@@ -38,7 +39,7 @@ namespace SliceVR.Graphing
                 for (int k = 0; k < 3; k++)
                 {
                     int a = triangles[i + k], b = triangles[i + (k + 1) % 3];
-                    float da = vertices[a][component] - value, db = vertices[b][component] - value;
+                    float da = Vector3.Dot(normal, vertices[a]) - value, db = Vector3.Dot(normal, vertices[b]) - value;
                     if (keepBelow ? da <= 0 : da >= 0) Add(a);
                     if ((da < 0 && db > 0) || (da > 0 && db < 0))
                     {

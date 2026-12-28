@@ -50,14 +50,28 @@ def analyze(rows, axis=None, marks=None):
     if any(float(b["time"])-float(a["time"]) > .3 for a, b in zip(live, live[1:])):
         report["invalid_geometry"] = "Đứt mẫu quá 300 ms."
         return report
+    last_camera_update = float(live[0]["time"])
+    for i, row in enumerate(live):
+        now = float(row["time"])
+        if (i and frames[i] - frames[i-1] > 300000000) or now - last_camera_update > .30001:
+            report["invalid_geometry"] = "Camera thiếu khung mới quá 300 ms."
+            return report
+        if i and frames[i] != frames[i-1]:
+            last_camera_update = now
+        q = point(row, "q") + (float(row["qw"]),)
+        if not (.95 <= math.hypot(*q)**2 <= 1.05 and .99 <= math.hypot(*point(row, "f")) <= 1.01):
+            raise ValueError("Hướng camera hoặc trục nhìn không hợp lệ.")
     for prefix in ("raw_", ""):
         positions = [point(r, prefix) for r in live]
         if not all(math.isfinite(v) for p in positions for v in p):
             raise ValueError("Tọa độ không hữu hạn.")
         report[prefix + "fde_cm"] = 100*math.dist(positions[0], positions[-1])
         report[prefix + "max_excursion_cm"] = 100*max(math.dist(positions[0], p) for p in positions)
+        report[prefix + "span_cm"] = {name: 100*(max(values)-min(values))
+                                      for name, values in zip("xyz", zip(*positions))}
         if axis:
-            if not marks or len(marks) != 5 or any(b <= a for a, b in zip(marks, marks[1:])):
+            if (not marks or len(marks) != 5 or not all(math.isfinite(t) for t in marks)
+                    or any(b <= a for a, b in zip(marks, marks[1:]))):
                 raise ValueError("R2 cần 5 mốc thời gian tăng dần.")
             indices = [min(range(len(live)), key=lambda i: abs(float(live[i]["time"])-t)) for t in marks]
             if len(set(indices)) < 5 or any(abs(float(live[i]["time"])-t) > .1 for i, t in zip(indices, marks)):
@@ -72,12 +86,19 @@ def analyze(rows, axis=None, marks=None):
     bearings = []
     min_radius = math.inf
     rear = False
+    facing = 0
+    sides = set()
     for row, (x, y, z) in zip(live, positions):
         # Hộp ở (0, .08, 1.90) trong hệ của Rig ngay sau khi căn.
         radius = math.hypot(x, z-1.9)
         min_radius = min(min_radius, radius)
         bearings.append(math.atan2(x, 1.9-z))
         fx, fy, fz = point(row, "f")
+        distance = math.hypot(radius, .08-y)
+        if (-x*fx+(.08-y)*fy+(1.9-z)*fz) > .8*distance:
+            facing += 1
+            if radius >= .5:
+                sides.add(("front", "right", "back", "left")[round(bearings[-1]/(math.pi/2)) % 4])
         if z > 1.9 and abs(x) < .5*radius and (-x*fx+(1.9-z)*fz) > .8*radius:
             rear = True
     steps = [math.remainder(b-a, math.tau) for a, b in zip(bearings, bearings[1:])]
@@ -85,9 +106,10 @@ def analyze(rows, axis=None, marks=None):
     first, last = (point(r, "q") + (float(r["qw"]),) for r in (live[0], live[-1]))
     dot = sum(a*b for a, b in zip(first, last))/(math.hypot(*first)*math.hypot(*last))
     report.update(return_angle_deg=math.degrees(2*math.acos(min(1., abs(dot)))),
+                  facing_box_percent=100*facing/len(live), viewed_sides=sorted(sides),
                   winding_deg=degrees, min_radius_m=min_radius, viewed_rear=rear,
                   orbit=abs(degrees) >= 350 and rear and min_radius >= .5
-                  and max(map(abs, steps)) < math.pi/4)
+                  and len(sides) == 4 and max(map(abs, steps)) < math.pi/4)
     return report
 
 

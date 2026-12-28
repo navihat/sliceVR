@@ -22,10 +22,39 @@ class RoomTests(unittest.TestCase):
             self.assertAlmostEqual(result["winding_deg"], turn*360)
             self.assertAlmostEqual(result["fde_cm"], 0)
             self.assertAlmostEqual(result["return_angle_deg"], 0)
+            self.assertAlmostEqual(result["span_cm"]["x"], 380.)
+            self.assertAlmostEqual(result["span_cm"]["z"], 380.)
+            self.assertEqual(result["facing_box_percent"], 100.)
+            self.assertEqual(set(result["viewed_sides"]), {"front", "right", "back", "left"})
 
     def test_spin_and_half_circle_do_not_count(self):
         self.assertFalse(analyze(list(trajectory(spin=True)))["orbit"])
         self.assertFalse(analyze(list(trajectory(.5)))["orbit"])
+
+    def test_passing_rear_while_looking_away_does_not_prove_four_views(self):
+        rows = list(trajectory())
+        for row in rows:
+            row.update(fx=0, fz=-1)
+        result = analyze(rows)
+        self.assertTrue(result["viewed_rear"])
+        self.assertFalse(result["orbit"])
+
+    def test_repeated_frame_and_time_jump_are_not_valid_motion(self):
+        rows = list(trajectory())
+        for row in rows[10:16]:
+            row["frame_ns"] = rows[9]["frame_ns"]
+        self.assertIn("invalid_geometry", analyze(rows))
+        rows = list(trajectory())
+        for row in rows[30:]:
+            row["frame_ns"] += 400000000
+        self.assertIn("invalid_geometry", analyze(rows))
+
+    def test_invalid_camera_direction_is_rejected(self):
+        for field, value in [("qw", 0.), ("fx", math.nan), ("fy", 2.)]:
+            rows = list(trajectory())
+            rows[0][field] = value
+            with self.assertRaises(ValueError):
+                analyze(rows)
 
     def test_loss_or_recenter_invalidates_geometry(self):
         rows = list(trajectory())

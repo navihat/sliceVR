@@ -86,13 +86,16 @@ Việc ★ chưa xong khi nghiệm thu ngày 27/12 thì chuyển hạn sang T2 2
 
 ## Ghép vào `Main.unity` (S3-03)
 
-1. **Rig:** giữ `StereoHeadTracker`; thêm `GazePointer`, `GazeCursor`, `StereoControl` và gán hai camera. `LeftEye` giữ tag MainCamera.
-2. **Cảnh:** đặt `LabRoom`, đưa `Graph` về `SurfaceMountPoint`; bỏ đèn Directional cũ vì phòng lab đã có đèn.
-3. **Bảng:** đặt `LabControlRig` cùng vị trí Rig nhưng không làm con của Rig; tắt Follow Enabled.
-4. **Dữ liệu:** gọi `ControlPanelController.BindBackend(...)` với backend thật. Không gọi thì bảng chạy bằng dữ liệu giả mà không báo lỗi.
-5. **Thử trên kính, tắt tay cầm:** chọn hàm, đổi trục, đổi c, đặt lại hướng nhìn; mỗi lần nhìn chỉ kích hoạt một lần.
+1. Duy dừng Play, thoát Prefab Mode và chỉ mở `Assets/Scenes/Main.unity`. Chờ Unity biên dịch xong, chọn **Tools → SliceVR → Main → Ghép phòng lab và XR** một lần trên Main gốc. Lệnh chỉ ghép trong Editor, không tự lưu. Khi cảnh đã có thành phần tích hợp, lệnh dừng để tránh gắn trùng.
+2. Kiểm tra `Rig` có `StereoHeadTracker`, `GazePointer`, `GazeCursor`, `StereoControl` và `VRParkShortcutBridge`. Tracker và Stereo Control cùng trỏ tới LeftEye, RightEye. Chỉ LeftEye có tag MainCamera. Router tay cầm nằm riêng ở gốc.
+3. Kiểm tra `LabRoom/SurfaceMountPoint/GraphBoxContainer/Graph`. Đèn Directional cũ và Animate của SliceRenderer đã tắt. `LabControlRig` ngang cấp Rig, tắt Follow Enabled, Follow Position và Allow Mock Backend. Chỉ giữ các thay đổi trên instance trong Main, không Apply về prefab.
+4. Bấm **Play**, giữ chuột phải và kéo để nhìn quanh. Main 0.9.3 tự nối `MainLabBackend` qua `IModelYaw` và `IGraphSection` trên mô hình nếu để trống **Backend Behaviour**. Nếu thấy thông báo thử XR và mất bảng 2D, kiểm tra **Preview Model** trỏ đúng GraphBoxManipulator và có SliceRenderer bên dưới. Khi có adapter khác, gán component cài `ILabBackend` hoặc gọi `BindBackend(...)`. Không gắn `DuyLabBackend` từ sandbox.
+5. Nhìn giữ 1,5 giây để chọn lần lượt năm hàm. Kiểm tra cả ba trục, đổi c, kiểm tra p trên họ hàm tham số. Chọn Paraboloid và z = 1, đối chiếu đường tròn bán kính 1 trên bảng phải với giao tuyến trên lưới. Thử **Nhìn giữ**, **Kết hợp** và **Tay cầm**. Khi ngắt tay cầm, chế độ thuần tay cầm phải tự trở về Kết hợp. Stereo thay đổi khoảng cách hai mắt 64 ↔ 0 mm. Nút **1 màn hình** chuyển sang xem bằng điện thoại, **Hai mắt** khôi phục bố cục kính. Trong Kết hợp, chạm đúp để căn cả góc nghiêng. Nút Căn hướng chỉ căn trục ngang. Dừng Play. Dùng **Ctrl+Z** nếu muốn hoàn tác bước ghép, hoặc **Ctrl+S** để lưu khi đã kiểm tra.
+6. Trong **File → Build Profiles → Android → Scene List**, kiểm tra Main là cảnh đầu tiên được bật. Thử trên kính và ghi lỗi trước khi nghiệm thu. Script Build-Duy bên dưới chỉ build sandbox.
 
 Thử nhanh trong Editor: mở `Sandbox/Duy.unity`, bấm Play, giữ chuột phải để nhìn quanh. Build APK sandbox (Windows): `./Tools/DuyAndroid/Build-Duy.ps1`.
+
+Sau khi kéo phần XR mới, kiểm tra **File → Build Profiles → Scene List** nếu build thủ công. Để thử luồng hiệu chỉnh riêng, đặt `Assets/Scenes/Sandbox/VR_ControlsSettingsTest.unity` trước `Assets/Scenes/Sandbox/Duy.unity`. Khi build bản nộp, kiểm tra cảnh khởi động là `Assets/Scenes/Main.unity`. Script build sandbox ở trên tự chọn Duy và gắn bảng điều khiển trong bộ nhớ.
 
 ## Tay cầm VR Park
 
@@ -105,11 +108,16 @@ Phím theo code hiện tại, gán lại được trong màn **Hiệu chỉnh** 
 | Điều khiển | Chức năng |
 | --- | --- |
 | Chọn (`buttonSouth`) | Chọn mục đang nhìn |
-| Tab (`buttonNorth`) | Chuyển sang mục kế tiếp |
+| Tab (`buttonNorth`) | Đang nhìn đồ thị vẫn chuyển được sang nút khả dụng kế tiếp |
 | C (`buttonWest`) | Đổi trục x → y → z |
 | D (`buttonEast`) | Đặt lại hướng nhìn |
-| Cần gạt trái/phải | Giảm/tăng c |
-| Cần gạt lên/xuống | Xoay mô hình từng nấc 45° |
+| Cần gạt trên bảng | Di chuyển tiêu điểm theo bốn hướng, bỏ qua nút khóa. Chọn để xác nhận |
+| Cần gạt trái/phải khi xem đồ thị | Giảm/tăng c khi đã có backend |
+| Cần gạt lên/xuống khi xem đồ thị | Xoay mô hình từng nấc 45° |
+
+Trong chế độ kết hợp, nhìn vào nút rồi gạt cần hoặc bấm Tab để bắt đầu chọn. Trong bảng hiệu chỉnh VR có thể gạt ngay. Giữ cần 0,45 giây để bắt đầu lặp, sau đó mỗi 0,22 giây đi một nút. Gạt đến mép thì dừng. Bấm Chọn, nhả cần về giữa rồi nhìn về đồ thị để dùng lại phím tắt. Chế độ Ánh nhìn bỏ qua cần. Tab giữ 1 giây để ẩn/hiện chỉ có ở Duy.
+
+Thử trong Editor bằng **Tab**, **W/A/S/D** và **Space**. Trong Main chưa nối backend, nhìn thẳng vào đồ thị, bấm Tab → D → Space. Nút Phải được tô cam trước khi xác nhận, hộp xoay đúng 45° sau khi xác nhận. Nhả phím, bấm S để xoay ngược lại. Thử lại không dùng bàn phím bằng cách nhìn giữ.
 
 ## Dàn ý báo cáo
 

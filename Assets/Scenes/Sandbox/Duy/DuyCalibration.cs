@@ -159,6 +159,10 @@ namespace SliceVR.Sandbox
 #if UNITY_EDITOR
             input.TabDown |= Keyboard.current?.tabKey.wasPressedThisFrame == true;
             input.SelectDown |= Keyboard.current?.spaceKey.wasPressedThisFrame == true;
+            var keys = Keyboard.current;
+            if (keys != null && input.RotateRaw == Vector2.zero)
+                input.RotateRaw = new Vector2(keys.dKey.ReadValue() - keys.aKey.ReadValue(),
+                    keys.wKey.ReadValue() - keys.sKey.ReadValue());
 #endif
             return input;
         }

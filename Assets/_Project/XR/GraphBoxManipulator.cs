@@ -1,9 +1,10 @@
+using SliceVR.Core;
 using UnityEngine;
 
 namespace SliceVR.XR
 {
     [DisallowMultipleComponent]
-    public sealed class GraphBoxManipulator : MonoBehaviour
+    public sealed class GraphBoxManipulator : MonoBehaviour, IModelYaw
     {
         [SerializeField] private Transform _targetRoot;
         [SerializeField] private Transform _eye;
@@ -50,6 +51,12 @@ namespace SliceVR.XR
 
         public void RotateStep(int yawSteps, int pitchSteps) =>
             RotateContinuous(yawSteps * _stepDegrees, pitchSteps * _stepDegrees);
+
+        public void SetModelRotationYaw(float yawDegrees)
+        {
+            float delta = Mathf.DeltaAngle(Yaw, yawDegrees);
+            if (delta != 0f) RotateContinuous(delta, 0f);
+        }
 
         public void RotateContinuous(float yawDeltaDeg, float pitchDeltaDeg)
         {

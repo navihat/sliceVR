@@ -30,27 +30,29 @@ namespace SliceVR.XR
         private Quaternion _sensorPose;
         private Quaternion _candidate;
         private float _candidateSince;
-        private bool _useNeutralPose;
         private bool _recentered;
         private float _enabledTime;
         private Vector2 _mouseAngles;
         private ViewFade _fade;
 
         public bool IsRecentering => _fade && _fade.IsActiveFor(this);
-        public bool WaitingForNeutral => _useNeutralPose && !_recentered &&
+        internal bool HasCustomCalibration { get; private set; }
+        private bool UseNeutralPose => HasCustomCalibration || Application.platform == RuntimePlatform.Android;
+        public bool WaitingForNeutral => UseNeutralPose && !_recentered &&
             AttitudeSensor.current != null && AttitudeSensor.current.enabled;
 
-        // Chỉ bật cho bản thử Duy. Main vẫn dùng hợp đồng căn hướng ngang.
+        // Sandbox có bộ nhận chạm và quy trình hiệu chỉnh riêng.
         public void EnableNeutralPose()
         {
-            _useNeutralPose = true;
-#if UNITY_ANDROID && !UNITY_EDITOR
-            Screen.orientation = ScreenOrientation.LandscapeLeft;
-#endif
+            HasCustomCalibration = true;
         }
 
         private void Awake()
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // Cả Main và sandbox dùng cùng phép đổi trục SensorToUnity.
+            Screen.orientation = ScreenOrientation.LandscapeLeft;
+#endif
             _fade = ViewFade.ForRig(gameObject);
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Application.targetFrameRate = 60;
@@ -62,6 +64,7 @@ namespace SliceVR.XR
         {
             _enabledTime = Time.time;
             _recentered = false;
+            _mount = Quaternion.identity;
             _sensorPose = default;
             _candidate = default;
             var sensor = AttitudeSensor.current;
@@ -121,10 +124,16 @@ namespace SliceVR.XR
             if (!_recentered)
             {
                 // Đừng hiển thị hướng la bàn thô khi cảm biến vừa bật hoặc máy còn nằm trên bàn.
-                if (_useNeutralPose)
+                if (UseNeutralPose)
                 {
-                    // Khi nhấc máy khỏi bàn, chờ người dùng giữ yên ở tư thế nhìn thẳng.
-                    if (Mathf.Abs((_sensorPose * Vector3.forward).y) > .8f ||
+                    // Không lưu tư thế cầm dọc khi đang đưa điện thoại vào kính.
+                    if (!HasCustomCalibration && !IsLandscapePose(_sensorPose))
+                    {
+                        _candidate = default;
+                        return;
+                    }
+                    if (Quaternion.Dot(_candidate, _candidate) < .5f ||
+                        Mathf.Abs((_sensorPose * Vector3.forward).y) > .8f ||
                         Quaternion.Angle(_candidate, _sensorPose) > 3f)
                     {
                         _candidate = _sensorPose;
@@ -134,13 +143,18 @@ namespace SliceVR.XR
                     if (Time.unscaledTime - _candidateSince < _recenterDelay) return;
                 }
                 else if (Time.time - _enabledTime < _recenterDelay) return;
-                _recentered = _useNeutralPose
+                _recentered = UseNeutralPose
                     ? TryGetNeutralPose(_sensorPose, out _recenter, out _mount)
                     : TryGetYawCorrection(_sensorPose, out _recenter);
                 if (!_recentered) return;
             }
             transform.localRotation = _recenter * _sensorPose * _mount;
         }
+
+        // IMU chưa bù hướng màn hình. Khi cầm ngang, cạnh ngắn (trục X gốc)
+        // gần phương thẳng đứng hơn cạnh dài, dù xoay máy sang trái hay phải.
+        public static bool IsLandscapePose(Quaternion pose) =>
+            Mathf.Abs((pose * Vector3.right).y) > Mathf.Abs((pose * Vector3.up).y);
 
         // Bù hướng ngang trong hệ thế giới, bù tư thế lắp điện thoại trong hệ máy.
         // Quay đầu quanh phương thẳng đứng sau đó vẫn là yaw, kể cả khi máy đặt ngang.
@@ -157,7 +171,7 @@ namespace SliceVR.XR
 
         public bool TryCenterNeutralPose()
         {
-            if (!_useNeutralPose || !_fade || !isActiveAndEnabled || IsRecentering) return false;
+            if (!_fade || !isActiveAndEnabled || IsRecentering) return false;
             var sensor = AttitudeSensor.current;
             bool tracking = sensor != null && sensor.enabled;
             if (tracking && !TryGetNeutralPose(_sensorPose, out _, out _)) return false;
@@ -172,6 +186,7 @@ namespace SliceVR.XR
                 }
                 _mouseAngles = Vector2.zero;
                 transform.localRotation = Quaternion.identity;
+                Debug.Log("[XR] Đã căn cả hướng và độ nghiêng theo tư thế máy.", this);
             });
         }
 
@@ -204,6 +219,7 @@ namespace SliceVR.XR
                 _recenter = correction * _recenter;
                 transform.localRotation = correction * current;
                 _mouseAngles.y = 0f;
+                Debug.Log("[XR] Đã căn lại hướng nhìn.", this);
                 onCentered?.Invoke();
             });
         }

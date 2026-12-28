@@ -1,16 +1,22 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
+using UnityEngine.Scripting.APIUpdating;
 using UnityEngine.SceneManagement;
 
 namespace SliceVR.XR
 {
     [DefaultExecutionOrder(-200)]
     [DisallowMultipleComponent]
+    [MovedFrom(true, "VRControls", "VRControls.Runtime", "VRControlsRouter")]
     public sealed class VRControlsRouter : MonoBehaviour, IVRControlsSource
     {
-        [SerializeField] private bool dontDestroyOnLoad = true;
-        [SerializeField] private bool enableEditorKeyboardFallback = true;
-        [SerializeField, Min(0)] private float inputLockDuration = 0.35f;
+        [FormerlySerializedAs("dontDestroyOnLoad")]
+        [SerializeField] private bool _dontDestroyOnLoad = true;
+        [FormerlySerializedAs("enableEditorKeyboardFallback")]
+        [SerializeField] private bool _enableEditorKeyboardFallback = true;
+        [FormerlySerializedAs("inputLockDuration")]
+        [SerializeField, Min(0)] private float _inputLockDuration = 0.35f;
 
         public static VRControlsRouter Instance { get; private set; }
         public VRControlFrame Current { get; private set; }
@@ -36,7 +42,7 @@ namespace SliceVR.XR
             root.SetActive(false);
             SceneManager.MoveGameObjectToScene(root, scene);
             var router = root.AddComponent<VRControlsRouter>();
-            router.dontDestroyOnLoad = false;
+            router._dontDestroyOnLoad = false;
             root.SetActive(true);
             return router;
         }
@@ -51,7 +57,7 @@ namespace SliceVR.XR
             }
 
             Instance = this;
-            if (dontDestroyOnLoad) DontDestroyOnLoad(gameObject);
+            if (_dontDestroyOnLoad) DontDestroyOnLoad(gameObject);
 #if ENABLE_LEGACY_INPUT_MANAGER
             _previousBackSetting = Input.backButtonLeavesApp;
             Input.backButtonLeavesApp = false;
@@ -89,7 +95,7 @@ namespace SliceVR.XR
         {
             _sampler.Reset();
             Current = default;
-            _unlockAt = Time.unscaledTime + inputLockDuration;
+            _unlockAt = Time.unscaledTime + _inputLockDuration;
         }
 
         public void ApplyProfile(VRControlsProfile profile, bool saveToDisk)
@@ -127,7 +133,7 @@ namespace SliceVR.XR
             }
 
             Current = _sampler.Sample(Adapter, ActiveProfile, RawAxis, now,
-                Time.unscaledDeltaTime, enableEditorKeyboardFallback);
+                Time.unscaledDeltaTime, _enableEditorKeyboardFallback);
         }
     }
 }

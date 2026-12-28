@@ -38,6 +38,7 @@ namespace SliceVR.UI
         [SerializeField] private UnityEvent _onClicked;
 
         private bool _isHovered;
+        private bool _hasControllerFocus;
         private bool _isActiveHighlight;
         private bool _isRepeating;
         private float _repeatElapsed;
@@ -78,6 +79,7 @@ namespace SliceVR.UI
 
         public void OnTabFocus(bool focused)
         {
+            _hasControllerFocus = focused;
             if (focused) OnGazeEnter();
             else OnGazeExit();
         }
@@ -303,6 +305,11 @@ namespace SliceVR.UI
             {
                 _targetColor = _config != null ? _config.DisabledColor : DefaultDisabled;
                 if (_label != null) _label.color = LabelDisabledColor;
+            }
+            else if (_hasControllerFocus)
+            {
+                _targetColor = new Color32(150, 78, 8, 255);
+                if (_label != null) _label.color = LabelHighlightColor;
             }
             else if (_isHovered)
             {

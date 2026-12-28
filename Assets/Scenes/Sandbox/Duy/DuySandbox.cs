@@ -245,7 +245,7 @@ namespace SliceVR.Sandbox
             if (_recorder.Busy || _router.SettingsModalOpen) return;
             if (!_settings)
             {
-                // Không đặt nextSceneName. Lưu hoặc đóng chỉ kết thúc phiên hiệu chỉnh tại chỗ.
+                // Lưu hoặc đóng chỉ kết thúc phiên hiệu chỉnh tại chỗ.
                 var owner = new GameObject("Duy Controls Settings");
                 owner.transform.SetParent(_uiOrigin, false);
                 _settings = owner.AddComponent<VRControlsSettingsUI>();

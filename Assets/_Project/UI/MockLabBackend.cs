@@ -21,7 +21,7 @@ namespace SliceVR.UI
 
         public float LastYawDegrees { get; private set; }
         public bool HideHalfSurface { get; private set; }
-        public bool HeightColoring { get; private set; } = true;
+        public bool HeightColoring { get; private set; }
         public bool StereoEnabled { get; private set; } = true;
         public int RecenterCount { get; private set; }
 

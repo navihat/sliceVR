@@ -21,6 +21,10 @@ namespace SliceVR.Graphing
         }
 
         private const int SampleCount = 128;
+        private const float SectionRadius = .045f;
+
+        // Gần đen để nổi trên cả mặt màu cam lẫn bản đồ nhiệt.
+        private static readonly Color32 SectionColor = new Color32(15, 15, 20, 255);
 
         [SerializeField] private SurfaceRenderer _surface;
         [Tooltip("Quad bán trong suốt thể hiện mặt phẳng cắt")]
@@ -109,9 +113,13 @@ namespace SliceVR.Graphing
                 if (!SectionGeometry.Intersect(_vertices[_triangles[i]], _vertices[_triangles[i + 1]],
                     _vertices[_triangles[i + 2]], component, value, out var a, out var b)) continue;
                 segments.Add(new[] { Project(a), Project(b) });
-                // Hai dải vuông góc để đường không biến mất khi nhìn dọc mặt phẳng.
-                AddRibbon(a, b, normal * .023f);
-                AddRibbon(a, b, Vector3.Cross(normal, b - a).normalized * .023f);
+                // Ống tiết diện hình thoi: luôn nổi khỏi mặt cong, không bị mặt che khi nhìn thẳng.
+                Vector3 side = normal * SectionRadius;
+                Vector3 up = Vector3.Cross(normal, b - a).normalized * SectionRadius;
+                AddRibbon(a, b, side, up);
+                AddRibbon(a, b, up, -side);
+                AddRibbon(a, b, -side, -up);
+                AddRibbon(a, b, -up, side);
             }
             _section.Clear();
             _section.SetVertices(_ribbon);
@@ -121,16 +129,17 @@ namespace SliceVR.Graphing
             Vector2 Project(Vector3 point) => new Vector2(x ? point.z : point.x, z ? point.z : point.y);
         }
 
-        // TODO: S3-09 và S3-10 cài hai hàm này bằng shader của mặt. Main đang ẩn hai nút tương ứng.
-        public void SetHeightColoring(bool enabled) { }
+        public void SetHeightColoring(bool enabled) => _surface.SetHeightColoring(enabled);
+
+        // TODO: S3-10 cài hàm này bằng shader của mặt. Main đang ẩn nút tương ứng.
         public void SetHideHalf(bool hidden) { }
 
-        private void AddRibbon(Vector3 a, Vector3 b, Vector3 width)
+        private void AddRibbon(Vector3 a, Vector3 b, Vector3 from, Vector3 to)
         {
             int i = _ribbon.Count;
-            _ribbon.Add(a - width); _ribbon.Add(a + width);
-            _ribbon.Add(b - width); _ribbon.Add(b + width);
-            for (int k = 0; k < 4; k++) _colors.Add(new Color32(255, 85, 25, 255));
+            _ribbon.Add(a + from); _ribbon.Add(a + to);
+            _ribbon.Add(b + from); _ribbon.Add(b + to);
+            for (int k = 0; k < 4; k++) _colors.Add(SectionColor);
             _indices.Add(i); _indices.Add(i + 1); _indices.Add(i + 2);
             _indices.Add(i + 1); _indices.Add(i + 3); _indices.Add(i + 2);
         }

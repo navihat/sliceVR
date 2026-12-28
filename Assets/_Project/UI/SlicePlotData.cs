@@ -36,7 +36,7 @@ namespace SliceVR.UI
                 var rhs = preset != null ? preset.DisplayFormula.Replace("z = ", string.Empty) : expr;
                 if (preset != null && preset.HasParameterP)
                 {
-                    rhs = rhs.Replace("p", p.ToString("0.##", CultureInfo.InvariantCulture));
+                    rhs = rhs.Replace("p", "(" + p.ToString("0.##", CultureInfo.InvariantCulture) + ")");
                 }
 
                 return "z = " + cStr + "  →  " + rhs + " = " + cStr;

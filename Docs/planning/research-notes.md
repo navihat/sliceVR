@@ -135,3 +135,97 @@ Số mặc định trong Rig chỉ dùng để dựng thử. Nếu có FOV quả
 | Hùng, nút thường và điều chỉnh liên tục | | | | | |
 
 Thử nút giữa và mép bảng. So sánh số lần mất tiến trình, nhầm nút và khả năng đọc sau khi đổi dung sai. Với stereo, thử riêng một lượt đổi bật → tắt → bật, kiểm tra hai khung hình, chuyển tối, mất và hồi phục độ sâu, cùng chuỗi `1 → 0 → 1` trong CSV. Không dùng lượt này để tính độ trôi hay rung.
+
+## Graphing · Trade-off khi tính mặt cong và thiết diện, 29/12/2026
+
+### Kết luận
+
+- **Trade-off chính là miền vẽ ↔ độ mịn ↔ thời gian tính.** Lưới mặc định luôn có 65 × 65 = 4.225 điểm. Tăng miền vẽ không làm tính lâu hơn mà làm lưới thưa đi. Muốn giữ độ mịn thì phải thêm điểm.
+- **Chọn giữ cố định số điểm** để thời gian tính không tăng theo miền vẽ. Hàm tự nhập dùng miền x, y ∈ [−2, 2], |z| ≤ 4.
+- **NCalc chỉ chạy khi đổi hàm hoặc đổi p.** Đổi c, đổi trục, nhập mặt phẳng cắt và ẩn nửa mặt đều dùng lại lưới đã có.
+- **Chưa đo thời gian vẽ mặt cong trên điện thoại.** Chưa đủ căn cứ để quyết định có cần tối ưu hay không.
+
+### Cách tính hiện tại
+
+1. Chia đều [−range, range] theo x và y thành 64 × 64 ô. `range` và `zLimit` đặt riêng cho từng hàm mẫu.
+2. Gọi NCalc tính z = f(x, y) tại từng điểm lưới.
+3. Nối mỗi ô thành hai tam giác, tối đa 8.192 tam giác. Bỏ tam giác có đỉnh không xác định hoặc |z| > zLimit.
+4. Thiết diện: tính khoảng cách có dấu d từ mỗi đỉnh tới mặt phẳng cắt. Cạnh PQ có hai đầu trái dấu thì bị cắt tại P + t(Q − P), với t = −d_P / (d_Q − d_P). Nối hai giao điểm của mỗi tam giác thành một đoạn.
+
+| Thao tác | Số lần gọi NCalc | Việc phải làm |
+| --- | ---: | --- |
+| Đổi hàm, đổi p | 4.225 | Tính lại cả mặt, rồi cắt lại |
+| Đổi c, đổi trục, nhập mặt phẳng cắt | 0 | Duyệt tối đa 8.192 tam giác |
+| Ẩn nửa mặt | 0 | Chia lại các tam giác bị cắt |
+| Quay đầu, xoay mô hình | 0 | Không tính lại mặt hay thiết diện |
+
+### Miền vẽ và độ mịn
+
+Sai số z lớn nhất của z = x² + y² khi thay mặt cong bằng tam giác phẳng. Với hàm này sai số bằng h²/2, h là bước lưới. Hàm khác có sai số khác.
+
+| Miền x, y | 32 × 32 ô | 64 × 64 ô (mặc định) | 128 × 128 ô |
+| --- | ---: | ---: | ---: |
+| [−2, 2] | 0,0078 | **0,0020** | 0,0005 |
+| [−5, 5] | 0,0488 | 0,0122 | 0,0031 |
+| [−10, 10] | 0,1953 | 0,0488 | 0,0122 |
+
+Tăng gấp đôi số ô mỗi chiều thì sai số giảm 4 lần, nhưng số điểm và số tam giác tăng khoảng 4 lần.
+
+### Thời gian tính điểm trên PC
+
+Máy i5-12450H, .NET 10, ngoài Unity. Trung vị của 100 lần, chỉ gồm bước gọi NCalc, chưa gồm dựng Mesh. Dùng để so sánh các hàm với nhau, **không đại diện cho điện thoại**.
+
+| Hàm | 32 × 32 ô | 64 × 64 ô | 128 × 128 ô | Bộ nhớ cấp phát (64 × 64) |
+| --- | ---: | ---: | ---: | ---: |
+| xy | 0,24 ms | 0,80 ms | 2,49 ms | 1,2 MB |
+| sin(x)cos(y) | 0,38 ms | 1,51 ms | 5,77 ms | 2,6 MB |
+| x² + y² | 1,09 ms | 2,47 ms | 8,23 ms | 3,4 MB |
+| sin(x²+y²)/(1+x²+y²) | 1,11 ms | 4,18 ms | 16,51 ms | 8,0 MB |
+| √(4−x²−y²) + sin(3x)cos(3y)e^(−x²) | 1,70 ms | 4,86 ms | 19,17 ms | 10,6 MB |
+
+- Bộ nhớ lưu lưới không phải điểm nghẽn. Phần đáng chú ý là bộ nhớ tạm NCalc cấp phát mỗi lần vẽ, vì dọn bộ nhớ có thể gây khựng hình.
+- sin(x)cos(y) viết thẳng bằng C# mất 0,044 ms ở lưới 64 × 64 (lần nhanh nhất, đo riêng), so với 1,30 ms của NCalc trong cùng lần đo. Đây là mức trần khi thay NCalc, bộ tính tự viết sẽ chậm hơn.
+
+### Ước lượng trên điện thoại
+
+Dự án 3d_grapher đo trên Pixel 4 XL (IL2CPP, 06/12/2026): 200 mẫu mất 0,24–0,25 ms, riêng lần đầu mất 3,18 ms. Số này đo với hàm `x`, là hàm đơn giản nhất. Nhân theo số điểm thì 4.225 điểm mất khoảng 5 ms, nên **5 ms là mức ước lượng cho hàm đơn giản nhất**. Hàm phức tạp có thể lâu hơn nhiều lần và vượt ngân sách 16,7 ms của một khung hình ở 60 FPS.
+
+Đo bằng cách nhập hàm trong Main rồi đọc log. Bỏ lần vẽ đầu sau khi mở app, lấy trung vị ít nhất 5 lần.
+
+```sh
+adb logcat -s Unity | grep "\[Graph\]"
+```
+
+| Hàm | Tính điểm (ms) | Dựng lưới (ms) | Tổng (ms) | Máy, bản APK |
+| --- | ---: | ---: | ---: | --- |
+| xy | | | | |
+| sin(x)cos(y) | | | | |
+| sin(x²+y²)/(1+x²+y²) | | | | |
+
+### Các lựa chọn
+
+| Vấn đề | Lựa chọn | Được | Mất | Hướng chọn |
+| --- | --- | --- | --- | --- |
+| Miền vẽ | Mở rộng, giữ số điểm | Thấy nhiều hơn, thời gian tính không tăng | Lưới thưa, sai số tăng theo bình phương bước lưới | Dùng khi cần thêm hàm mẫu |
+| Miền vẽ | Mở rộng, tăng số điểm | Giữ độ mịn | Thời gian tính và số tam giác tăng | Chưa làm |
+| Thiết diện | Cắt lưới tam giác có sẵn | Không gọi NCalc, khớp với mặt đang hiện, cắt được mọi hướng | Chính xác theo độ mịn của lưới | **Đang dùng** |
+| Thiết diện | Thay c vào hàm rồi lấy mẫu lại | Điểm nằm đúng trên mặt cong | Gọi NCalc mỗi lần đổi c, khó dùng cho z = c và mặt nghiêng | Chỉ còn ở bản demo cũ |
+| Nguồn hàm | Danh sách hàm mẫu | Luôn có hình, miền vẽ phù hợp | Ít lựa chọn | **Đang dùng** |
+| Nguồn hàm | Nhập tự do bằng nhìn giữ | Thử được nhiều hàm | Mỗi phím 1,5 giây, hàm có thể nằm ngoài miền vẽ | Đã code, chờ kiểm tra |
+| Mặt cắt | Nhập phương trình mặt phẳng bất kỳ bằng nhìn giữ | Có thêm dạng thiết diện, ví dụ x + z = 1 cắt paraboloid thành elip | Mỗi phím 1,5 giây, người dùng phải biết phương trình mặt phẳng | Đã code, chờ kiểm tra |
+
+Nhập hàm tự do và cắt bằng mặt phẳng nghiêng trái với phạm vi đã ghi trong `DECISIONS.md` và `y-tuong-du-an.md`. Nhóm cần thống nhất trước khi đưa vào bản nộp.
+
+### Giới hạn
+
+- **Ngoài miền vẽ:** √(x² + y² − 9) không có điểm nào trong [−2, 2]². Trong bản đang chờ kiểm tra, app báo lỗi và giữ mặt cũ.
+- **Mép bị răng cưa:** tam giác vượt zLimit bị bỏ cả hình, thấy ở Paraboloid tại |z| = 4.
+- **Dao động nhanh:** sin(50x) chỉ có khoảng 2 điểm mỗi chu kỳ nên hình sai.
+- **Đỉnh hẹp, đỉnh nhọn, bước nhảy** nằm giữa hai điểm lưới có thể bị mất, bị cùn hoặc bị nối thành dốc.
+- **`DomainValidator`** không dùng nguyên trạng được: lớp này chỉ kiểm tra hàm một biến và từ chối cả hàm khi có một điểm không xác định, trong khi mặt cong vẫn vẽ được phần còn lại.
+
+### Thứ tự tối ưu
+
+1. Điền bảng đo trên điện thoại. Tổng dưới khoảng 16 ms thì chưa cần tối ưu.
+2. Nếu bước tính điểm chiếm phần lớn, giữ parser hiện tại và thay NCalc bằng dãy lệnh tự chạy. Cách này giảm cả thời gian lẫn bộ nhớ tạm.
+3. Nếu vẫn khựng, chia việc tính qua nhiều khung hình rồi mới thay mặt cũ. Tổng thời gian không giảm nhưng hình không bị đứng.

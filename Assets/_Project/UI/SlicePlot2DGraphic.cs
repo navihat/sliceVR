@@ -18,9 +18,9 @@ namespace SliceVR.UI
         [SerializeField] private int _gridDivisions = 4;
 
         [Header("Màu sắc")]
-        [SerializeField] private Color _gridColor = new Color(0.32f, 0.38f, 0.48f, 0.45f);
-        [SerializeField] private Color _axisColor = new Color(0.86f, 0.90f, 0.96f, 0.90f);
-        [SerializeField] private Color _curveColor = new Color(0.95f, 0.36f, 0.22f, 1.00f);
+        [SerializeField] private Color _gridColor = new Color(0.26f, 0.44f, 0.62f, 0.34f);
+        [SerializeField] private Color _axisColor = new Color(0.84f, 0.93f, 1.00f, 0.92f);
+        [SerializeField] private Color _curveColor = new Color(1.00f, 0.46f, 0.22f, 1.00f);
 
         private SlicePlotData _data;
 

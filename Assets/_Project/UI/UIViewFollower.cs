@@ -12,8 +12,8 @@ namespace SliceVR.UI
     public class UIViewFollower : MonoBehaviour
     {
         [SerializeField] private Transform _headTransform;
-        [Tooltip("Bật/tắt tự động bám theo khi người dùng quay đầu quá góc vùng chết")]
-        [SerializeField] private bool _followEnabled = true;
+        [Tooltip("Bật/tắt tự động bám theo khi người dùng quay đầu quá góc vùng chết (mặc định tắt theo hướng dẫn Main.unity)")]
+        [SerializeField] private bool _followEnabled = false;
         [Tooltip("Góc vùng chết theo phương ngang (độ). Trong góc này bảng đứng yên để chọn nút dễ dàng.")]
         [SerializeField] private float _deadZoneDegrees = 52f;
         [Tooltip("Tốc độ xoay ngang về phía trước mặt khi vượt vùng chết")]

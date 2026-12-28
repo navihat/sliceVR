@@ -12,11 +12,14 @@ namespace SliceVR.UI
     /// </summary>
     public class GazeButton : MonoBehaviour, IGazeSelectable, IGazeTarget
     {
-        private static readonly Color DefaultNormal = new Color(0.08f, 0.34f, 0.58f, 0.64f);
-        private static readonly Color DefaultHover = new Color(0.18f, 0.58f, 0.88f, 0.80f);
-        private static readonly Color DefaultActive = new Color(0.06f, 0.68f, 0.94f, 0.88f);
-        private static readonly Color DefaultProgress = new Color(1.00f, 0.82f, 0.28f, 1.00f);
-        private static readonly Color DefaultDisabled = new Color(0.16f, 0.26f, 0.38f, 0.34f);
+        private static readonly Color DefaultNormal = new Color(0.10f, 0.21f, 0.35f, 0.80f);
+        private static readonly Color DefaultHover = new Color(0.16f, 0.46f, 0.74f, 0.94f);
+        private static readonly Color DefaultActive = new Color(0.06f, 0.58f, 0.84f, 0.96f);
+        private static readonly Color DefaultProgress = new Color(1.00f, 0.84f, 0.26f, 1.00f);
+        private static readonly Color DefaultDisabled = new Color(0.10f, 0.14f, 0.21f, 0.38f);
+        private static readonly Color LabelNormalColor = new Color(0.94f, 0.97f, 1.00f, 1.00f);
+        private static readonly Color LabelHighlightColor = Color.white;
+        private static readonly Color LabelDisabledColor = new Color(0.62f, 0.70f, 0.80f, 0.55f);
 
         [SerializeField] private UIConfig _config;
         [SerializeField] private UnityEngine.UI.Image _background;
@@ -24,11 +27,24 @@ namespace SliceVR.UI
         [SerializeField] private TMP_Text _label;
         [SerializeField] private string _tooltipDescription;
         [SerializeField] private bool _interactable = true;
+        [Tooltip("Cho phép bấm nút này ngay cả khi đang mở pop-up 3D (chỉ bật cho nút Đóng pop-up)")]
+        [SerializeField] private bool _allowWhileModalOpen;
+        [Tooltip("Tự lặp lại kích hoạt nếu người dùng tiếp tục giữ mắt trên nút (dùng cho c-, c+, Giảm/Tăng p)")]
+        [SerializeField] private bool _repeatWhileHeld;
+        [SerializeField, Min(0.15f)] private float _repeatIntervalSeconds = 0.65f;
+        [Header("Hiệu ứng hover mượt")]
+        [SerializeField, Range(1f, 1.12f)] private float _hoverScale = 1.035f;
+        [SerializeField, Range(4f, 30f)] private float _visualLerpSpeed = 14f;
         [SerializeField] private UnityEvent _onClicked;
 
         private bool _isHovered;
         private bool _hasControllerFocus;
         private bool _isActiveHighlight;
+        private bool _isRepeating;
+        private float _repeatElapsed;
+        private Color _targetColor = DefaultNormal;
+        private Vector3 _baseScale = Vector3.one;
+        private bool _hasBaseScale;
         private Collider _hitArea;
         private IGazePointer _pointer;
 
@@ -36,7 +52,7 @@ namespace SliceVR.UI
         public event Action<GazeButton> HoverEntered;
         public event Action<GazeButton> HoverExited;
 
-        public bool IsInteractable => _interactable && isActiveAndEnabled;
+        public bool IsInteractable => _interactable && isActiveAndEnabled && (_allowWhileModalOpen || !ClassroomNoticeInteractable.IsAnyPopupOpen);
         public bool IsHovered => _isHovered;
         public bool IsActiveHighlight => _isActiveHighlight;
         public string TooltipDescription => _tooltipDescription;
@@ -75,6 +91,9 @@ namespace SliceVR.UI
 
         private void Awake()
         {
+            _baseScale = transform.localScale;
+            _hasBaseScale = true;
+
             if (_progressFill != null)
             {
                 _progressFill.fillAmount = 0f;
@@ -87,12 +106,14 @@ namespace SliceVR.UI
                 _label.raycastTarget = false;
             }
 
-            RefreshVisual();
+            RefreshVisual(immediate: true);
         }
 
         private void OnDisable()
         {
             _pointer?.Unregister(this);
+            _isRepeating = false;
+            _repeatElapsed = 0f;
             if (_isHovered)
             {
                 _isHovered = false;
@@ -100,6 +121,62 @@ namespace SliceVR.UI
             }
 
             SetProgressVisual(0f);
+        }
+
+        private void Update()
+        {
+            UpdateHoverAnimation();
+
+            if (!_isRepeating || !_isHovered || !IsInteractable)
+            {
+                return;
+            }
+
+            var interval = Mathf.Max(0.15f, _repeatIntervalSeconds);
+            _repeatElapsed += Time.deltaTime;
+            SetProgressVisual(Mathf.Clamp01(_repeatElapsed / interval));
+
+            if (_repeatElapsed >= interval)
+            {
+                _repeatElapsed = 0f;
+                SetProgressVisual(0f);
+                ClassroomAudioController.PlayButtonClick();
+                Clicked?.Invoke();
+                _onClicked?.Invoke();
+            }
+        }
+
+        private void UpdateHoverAnimation()
+        {
+            var lerpFactor = 1f - Mathf.Exp(-_visualLerpSpeed * Time.deltaTime);
+
+            if (_background != null)
+            {
+                var current = _background.color;
+                if (Mathf.Abs(current.r - _targetColor.r) > 0.002f
+                    || Mathf.Abs(current.g - _targetColor.g) > 0.002f
+                    || Mathf.Abs(current.b - _targetColor.b) > 0.002f
+                    || Mathf.Abs(current.a - _targetColor.a) > 0.002f)
+                {
+                    _background.color = Color.Lerp(current, _targetColor, lerpFactor);
+                }
+            }
+
+            if (_hasBaseScale)
+            {
+                var desiredScale = _isHovered && IsInteractable ? _baseScale * _hoverScale : _baseScale;
+                if ((transform.localScale - desiredScale).sqrMagnitude > 1e-6f)
+                {
+                    transform.localScale = Vector3.Lerp(transform.localScale, desiredScale, lerpFactor);
+                }
+            }
+        }
+
+        public void SetBehaviorOptions(bool allowWhileModalOpen, bool repeatWhileHeld, float repeatIntervalSeconds = 0.65f)
+        {
+            _allowWhileModalOpen = allowWhileModalOpen;
+            _repeatWhileHeld = repeatWhileHeld;
+            _repeatIntervalSeconds = Mathf.Max(0.15f, repeatIntervalSeconds);
         }
 
         public void Configure(
@@ -120,7 +197,7 @@ namespace SliceVR.UI
                 _progressFill.raycastTarget = false;
             }
 
-            RefreshVisual();
+            RefreshVisual(immediate: true);
         }
 
         public void SetLabel(string text)
@@ -142,6 +219,8 @@ namespace SliceVR.UI
             if (!_interactable)
             {
                 _isHovered = false;
+                _isRepeating = false;
+                _repeatElapsed = 0f;
                 SetProgressVisual(0f);
             }
 
@@ -185,8 +264,16 @@ namespace SliceVR.UI
             }
 
             SetProgressVisual(0f);
+            ClassroomAudioController.PlayButtonClick();
             Clicked?.Invoke();
             _onClicked?.Invoke();
+
+            if (_repeatWhileHeld && _isHovered)
+            {
+                _isRepeating = true;
+                _repeatElapsed = 0f;
+            }
+
             RefreshVisual();
         }
 
@@ -194,6 +281,8 @@ namespace SliceVR.UI
         {
             var wasHovered = _isHovered;
             _isHovered = false;
+            _isRepeating = false;
+            _repeatElapsed = 0f;
             SetProgressVisual(0f);
             RefreshVisual();
             if (wasHovered)
@@ -210,38 +299,46 @@ namespace SliceVR.UI
             }
         }
 
-        private void RefreshVisual()
+        private void RefreshVisual(bool immediate = false)
         {
-            if (_background == null)
-            {
-                return;
-            }
-
             if (!_interactable)
             {
-                _background.color = _config != null ? _config.DisabledColor : DefaultDisabled;
-                return;
+                _targetColor = _config != null ? _config.DisabledColor : DefaultDisabled;
+                if (_label != null) _label.color = LabelDisabledColor;
             }
-
-            if (_hasControllerFocus)
+            else if (_hasControllerFocus)
             {
-                _background.color = new Color32(150, 78, 8, 255);
-                return;
+                _targetColor = new Color32(150, 78, 8, 255);
+                if (_label != null) _label.color = LabelHighlightColor;
             }
-
-            if (_isHovered)
+            else if (_isHovered)
             {
-                _background.color = _config != null ? _config.HoverColor : DefaultHover;
-                return;
+                _targetColor = _config != null ? _config.HoverColor : DefaultHover;
+                if (_label != null) _label.color = LabelHighlightColor;
             }
-
-            if (_isActiveHighlight)
+            else if (_isActiveHighlight)
             {
-                _background.color = _config != null ? _config.ActiveColor : DefaultActive;
-                return;
+                _targetColor = _config != null ? _config.ActiveColor : DefaultActive;
+                if (_label != null) _label.color = LabelHighlightColor;
+            }
+            else
+            {
+                _targetColor = _config != null ? _config.NormalColor : DefaultNormal;
+                if (_label != null) _label.color = LabelNormalColor;
             }
 
-            _background.color = _config != null ? _config.NormalColor : DefaultNormal;
+            if (immediate || !Application.isPlaying)
+            {
+                if (_background != null)
+                {
+                    _background.color = _targetColor;
+                }
+
+                if (_hasBaseScale)
+                {
+                    transform.localScale = _isHovered && IsInteractable ? _baseScale * _hoverScale : _baseScale;
+                }
+            }
         }
     }
 }

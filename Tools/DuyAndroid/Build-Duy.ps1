@@ -89,4 +89,7 @@ if ($LASTEXITCODE -or !$package[0].Contains("name='$id' versionCode='$code' vers
     !($package -match "native-code: 'arm64-v8a'")) { throw 'Mã gói hoặc kiến trúc không đúng.' }
 $hasCamera = [bool]($package -match 'android.permission.CAMERA')
 if ($hasCamera -ne [bool]$Room) { throw 'Quyền camera không khớp biến thể.' }
+if ($Room -and ($package -match 'android\.permission\.(READ_PHONE_STATE|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE)')) {
+    throw 'APK Room có quyền điện thoại hoặc bộ nhớ ngoài không cần thiết.'
+}
 Write-Output $apk

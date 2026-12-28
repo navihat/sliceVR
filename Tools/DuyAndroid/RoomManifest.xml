@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="vn.slicevr.tracking">
+  <!-- Match unityLibrary so the manifest merger does not infer legacy phone/storage permissions. -->
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
   <uses-permission android:name="android.permission.CAMERA" />
   <uses-feature android:name="android.hardware.camera.ar" android:required="false" />
   <application>

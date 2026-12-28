@@ -10,7 +10,9 @@ namespace SliceVR.XR
         internal static int RequestedHz { get; private set; } = 60;
         internal static int FixedFps { get; private set; }
         internal static float ActualHz { get; private set; }
+#if UNITY_ANDROID && !UNITY_EDITOR
         private static float _nextCheck;
+#endif
 
         internal static void Start()
         {
@@ -24,7 +26,9 @@ namespace SliceVR.XR
             using var bridge = new AndroidJavaClass("vn.slicevr.measure.PixelProbe");
             bridge.CallStatic("requestMode", activity, RequestedHz);
 #endif
+#if UNITY_ANDROID && !UNITY_EDITOR
             _nextCheck = 0;
+#endif
             Application.targetFrameRate = FixedFps > 0 ? FixedFps : RequestedHz;
         }
 

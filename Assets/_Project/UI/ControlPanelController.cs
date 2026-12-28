@@ -67,6 +67,8 @@ namespace SliceVR.UI
         private IStereoControl _stereo;
         private IInputModes _modes;
         private GazeButton _combined, _controller, _gaze, _layout;
+        private GazeButton _customFunctionButton, _customPlaneButton;
+        private ExpressionKeypad _keypad, _planeKeypad;
         private int _nextTabOrder;
         private GazeButton _hoveredButton;
         private bool _started;
@@ -220,12 +222,78 @@ namespace SliceVR.UI
                 if (_soundToggleButton) Place(_soundToggleButton, 204.3f, row3Y, 127f);
                 if (_challengeToggleButton) Place(_challengeToggleButton, 340.5f, row3Y, 127f);
             }
+            SetupCustomFunction();
+            SetupCustomPlane((MainLabBackend)_backend);
         }
 
-        private GazeButton AddButton(string label, float x, float y, float width, System.Action click, string hint)
+        // Hàng 1: thu ba nút trục lại để thêm nút nhập mặt phẳng, giữ nguyên hai nút c.
+        private void SetupCustomPlane(MainLabBackend backend)
         {
-            var button = Instantiate(_rotateLeftButton, _rotateLeftButton.transform.parent);
-            button.name = label;
+            if (!_axisXButton || !_axisYButton || !_axisZButton || _keypad == null) return;
+            var y = ((RectTransform)_axisXButton.transform).anchoredPosition.y;
+            Place(_axisXButton, -341f, y, 126f);
+            Place(_axisYButton, -205f, y, 126f);
+            Place(_axisZButton, -69f, y, 126f);
+            _planeKeypad = new ExpressionKeypad(_functionButtons[0].transform.parent, _rotateLeftButton, _functionTitleText,
+                AddButton, ExpressionKeypad.PlaneKeys, string.Empty, "Cắt", "Cắt mặt cong bằng mặt phẳng vừa nhập.",
+                equation => OnPlaneSubmitted(backend, equation));
+            _customPlaneButton = AddButton("Nhập\nmặt phẳng", 67f, y, 126f, () =>
+                {
+                    _planeKeypad.Open();
+                    ShowStatus("Nhìn sang bảng bên trái để nhập phương trình, ví dụ x + z = 1.");
+                },
+                "Nhập phương trình mặt phẳng cắt bất kỳ, ví dụ x + z = 1. Bàn phím hiện ở bảng bên trái.", _axisXButton);
+        }
+
+        private string OnPlaneSubmitted(MainLabBackend backend, string equation)
+        {
+            var error = backend.ParsePlane(equation, out var normal, out var value);
+            if (error != null) return error;
+            if (!_state.SelectPlane(normal, value)) return "Mặt phẳng này không đi qua miền đang vẽ.";
+            backend.SetSlicePlane(normal, value);
+            ShowStatus("Đang cắt bằng mặt phẳng " + SlicePlotData.BuildPlaneText(normal, value) + ".");
+            RefreshView();
+            return null;
+        }
+
+        // Dồn các nút hàm mẫu để thêm nút nhập hàm ở cuối danh sách.
+        private void SetupCustomFunction()
+        {
+            if (_functionButtons == null || _functionButtons.Length == 0 || !_functionTitleText) return;
+            const float firstY = 186f, step = 62f, width = 428f;
+            for (var i = 0; i < _functionButtons.Length; i++)
+            {
+                Place(_functionButtons[i], 0f, firstY - i * step, width);
+            }
+            _customFunctionButton = AddButton("Nhập hàm khác", 0f, firstY - _functionButtons.Length * step, width,
+                () => _keypad.Open(), "Mở bàn phím để tự nhập hàm z = f(x, y).", _functionButtons[0]);
+            _keypad = new ExpressionKeypad(_functionButtons[0].transform.parent, _rotateLeftButton, _functionTitleText,
+                AddButton, ExpressionKeypad.FunctionKeys, "z = ", "Vẽ", "Vẽ mặt cong của biểu thức vừa nhập.",
+                OnCustomFunctionSubmitted);
+        }
+
+        private string OnCustomFunctionSubmitted(string expression)
+        {
+            var function = new FunctionPreset("Hàm tự nhập", "z = " + expression, expression, string.Empty);
+            var error = _backend.SetFunction(function, function.PDefault);
+            if (error != null) return error;
+            _state.SelectCustomFunction(function);
+            _backend.SetSliceValue(_state.SliceValue);
+            RefreshView();
+            if (_backend is MainLabBackend main)
+            {
+                ShowStatus(string.Format(CultureInfo.InvariantCulture, "Tính {0} điểm: {1:0.0} ms · Tổng thời gian đổi hàm: {2:0.0} ms",
+                    main.LastDraw.PointCount, main.LastDraw.EvaluateMs, main.LastFunctionMs));
+            }
+            return null;
+        }
+
+        private GazeButton AddButton(string label, float x, float y, float width, System.Action click, string hint,
+            GazeButton template = null, Transform parent = null)
+        {
+            if (!template) template = _rotateLeftButton;
+            var button = Instantiate(template, parent ? parent : template.transform.parent);
+            button.name = label.Replace('\n', ' ');
             button.SetLabel(label);
             Place(button, x, y, width);
             BindButton(button, click, hint);
@@ -529,6 +597,7 @@ namespace SliceVR.UI
 
         private string HiddenSideText()
         {
+            if (_state.IsCustomPlane) return _state.HiddenHalf == HiddenHalf.Above ? "vế trái > c" : "vế trái < c";
             var axisName = _state.SliceAxis == SliceAxisType.X ? "x"
                 : _state.SliceAxis == SliceAxisType.Y ? "y" : "z";
             return axisName + (_state.HiddenHalf == HiddenHalf.Above ? " > c" : " < c");
@@ -636,14 +705,22 @@ namespace SliceVR.UI
                 {
                     if (_functionButtons[i] != null)
                     {
-                        _functionButtons[i].SetActiveHighlight(i == _state.FunctionIndex);
+                        _functionButtons[i].SetActiveHighlight(i == _state.FunctionIndex && !_state.IsCustomFunction);
                     }
                 }
             }
 
-            if (_axisXButton != null) _axisXButton.SetActiveHighlight(_state.SliceAxis == SliceAxisType.X);
-            if (_axisYButton != null) _axisYButton.SetActiveHighlight(_state.SliceAxis == SliceAxisType.Y);
-            if (_axisZButton != null) _axisZButton.SetActiveHighlight(_state.SliceAxis == SliceAxisType.Z);
+            if (_customFunctionButton)
+            {
+                _customFunctionButton.SetActiveHighlight(_state.IsCustomFunction);
+                _customFunctionButton.SetLabel(_state.IsCustomFunction
+                    ? "Nhập hàm khác\n" + preset.DisplayFormula : "Nhập hàm khác");
+            }
+
+            if (_axisXButton != null) _axisXButton.SetActiveHighlight(!_state.IsCustomPlane && _state.SliceAxis == SliceAxisType.X);
+            if (_axisYButton != null) _axisYButton.SetActiveHighlight(!_state.IsCustomPlane && _state.SliceAxis == SliceAxisType.Y);
+            if (_axisZButton != null) _axisZButton.SetActiveHighlight(!_state.IsCustomPlane && _state.SliceAxis == SliceAxisType.Z);
+            if (_customPlaneButton) _customPlaneButton.SetActiveHighlight(_state.IsCustomPlane);
 
             if (_hideHalfButton != null)
             {
@@ -681,7 +758,7 @@ namespace SliceVR.UI
             {
                 var axisName = _state.SliceAxis == SliceAxisType.X ? "x"
                     : _state.SliceAxis == SliceAxisType.Y ? "y" : "z";
-                _sliceValueText.text = axisName + " = " + _state.SliceValue.ToString("0.00", CultureInfo.InvariantCulture);
+                _sliceValueText.text = (_state.IsCustomPlane ? "c" : axisName) + " = " + _state.SliceValue.ToString("0.00", CultureInfo.InvariantCulture);
             }
 
             if (_parameterPText != null)

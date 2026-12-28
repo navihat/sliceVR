@@ -1,0 +1,65 @@
+import math
+import unittest
+
+from analyze_room import analyze
+
+
+def trajectory(turn=1, spin=False):
+    for i in range(121):
+        t = turn*i*math.pi/60
+        dx, dz = math.sin(t), math.cos(t)
+        x, z = (0, 0) if spin else (1.9*dx, 1.9*(1-dz))
+        yield dict(time=i*.1, frame_ns=(i+1)*100000000, valid="1", state="Live", epoch=1,
+                   qx=0, qy=-math.sin(t/2), qz=0, qw=math.cos(t/2),
+                   x=x, y=0, z=z, fx=-dx, fy=0, fz=dz, raw_x=x, raw_y=0, raw_z=z)
+
+
+class RoomTests(unittest.TestCase):
+    def test_full_circle(self):
+        for turn in [-1, 1]:
+            result = analyze(list(trajectory(turn)))
+            self.assertTrue(result["orbit"])
+            self.assertAlmostEqual(result["winding_deg"], turn*360)
+            self.assertAlmostEqual(result["fde_cm"], 0)
+            self.assertAlmostEqual(result["return_angle_deg"], 0)
+
+    def test_spin_and_half_circle_do_not_count(self):
+        self.assertFalse(analyze(list(trajectory(spin=True)))["orbit"])
+        self.assertFalse(analyze(list(trajectory(.5)))["orbit"])
+
+    def test_loss_or_recenter_invalidates_geometry(self):
+        rows = list(trajectory())
+        rows[3]["epoch"] = 0
+        self.assertIn("invalid_geometry", analyze(rows))
+        rows[3].update(epoch=1, state="Hold", valid="0")
+        result = analyze(rows)
+        self.assertNotIn("orbit", result)
+        self.assertEqual(result["losses"], 1)
+        self.assertAlmostEqual(result["recovered_s"][0], .1)
+        rows[-1].update(state="Locate", valid="0")
+        self.assertTrue(analyze(rows)["still_lost"])
+
+    def test_linear_and_cross_errors(self):
+        rows = list(trajectory(spin=True))[:5]
+        for row, x in zip(rows, [0, .3, .6, .3, 0]):
+            row.update(x=x, raw_x=x*.9)
+        rows[2]["y"] = .01
+        result = analyze(rows, "x", [0, .1, .2, .3, .4])
+        self.assertAlmostEqual(result["marks"][2]["cross_cm"], 1)
+        self.assertAlmostEqual(result["raw_marks"][2]["error_cm"], 6)
+
+    def test_duplicate_unity_time_rejected(self):
+        rows = list(trajectory())
+        rows[1]["time"] = 0
+        with self.assertRaises(ValueError):
+            analyze(rows)
+
+    def test_duplicate_camera_frames_do_not_double_frequency(self):
+        rows = list(trajectory())
+        for i, row in enumerate(rows):
+            row["frame_ns"] = (i//2+1)*200000000
+        self.assertAlmostEqual(analyze(rows)["camera_median_hz"], 5)
+        for row in rows:
+            row["frame_ns"] = 1
+        with self.assertRaises(ValueError):
+            analyze(rows)

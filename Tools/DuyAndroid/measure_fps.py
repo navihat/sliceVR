@@ -1,4 +1,4 @@
-"""Measure presented Main frames from the Android SurfaceFlinger ring buffer."""
+"""Measure presented Main or Room frames from the Android SurfaceFlinger ring buffer."""
 import argparse
 import csv
 import shlex
@@ -9,16 +9,16 @@ from pathlib import Path
 from analyze_tracking import intervals
 
 
-def capture(adb, serial, seconds):
+def capture(adb, serial, seconds, room=False):
     def shell(command):
         return subprocess.check_output([adb, "-s", serial, "shell", command], timeout=8,
                                        encoding="utf-8", errors="replace").splitlines()
 
-    pkg = "vn.slicevr.main.xrtest"
+    pkg = "vn.slicevr.duy.room" if room else "vn.slicevr.main.xrtest"
     layers = [name for name in shell("dumpsys SurfaceFlinger --list")
               if pkg in name and "SurfaceView" in name and "BLAST" in name]
     if len(layers) != 1:
-        raise RuntimeError(f"Cần Main hiển thị với một SurfaceView BLAST, tìm thấy {len(layers)}.")
+        raise RuntimeError(f"Cần {pkg} hiển thị với một SurfaceView BLAST, tìm thấy {len(layers)}.")
     cmd = "dumpsys SurfaceFlinger --latency " + shlex.quote(layers[0])
     frames = {}
     deadline = time.monotonic() + seconds + 8
@@ -62,13 +62,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--serial", required=True)
+    parser.add_argument("--room", action="store_true")
     parser.add_argument("--adb", default="adb")
     parser.add_argument("--seconds", type=int, default=30)
     parser.add_argument("--windows", type=int, default=3)
     args = parser.parse_args()
     if args.seconds <= 0 or args.windows <= 0 or args.output.exists():
         parser.error("Cần thời lượng dương và tệp đầu ra mới.")
-    data = capture(args.adb, args.serial, args.seconds*args.windows)
+    data = capture(args.adb, args.serial, args.seconds*args.windows, args.room)
     with args.output.open("x", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
         writer.writerow(("present_ns", "period_ns"))

@@ -1,0 +1,48 @@
+using System.IO;
+using System.Linq;
+using SliceVR.UI;
+using SliceVR.XR;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace SliceVR.XR.Editor
+{
+    public static class MainDeviceBuild
+    {
+        private const string Main = "Assets/Scenes/Main.unity";
+
+        public static void Run()
+        {
+            var scene = EditorSceneManager.OpenScene(Main);
+            var roots = scene.GetRootGameObjects();
+            var rig = roots.Single(root => root.name == "Rig");
+            var eyes = rig.GetComponentsInChildren<Camera>();
+            if (roots.SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+                    .Any(t => GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject) > 0)
+                || eyes.Length != 2 || eyes.Count(eye => eye.CompareTag("MainCamera")) != 1
+                || !rig.GetComponent<StereoHeadTracker>() || !rig.GetComponent<StereoControl>()
+                || !rig.GetComponent<GazePointer>() || !rig.GetComponent<VRParkShortcutBridge>()
+                || !roots.Single(x => x.name == "LabControlRig").GetComponent<ControlPanelController>()
+                || !roots.Single(x => x.name == "LabRoom").transform.Find("SurfaceMountPoint/GraphBoxContainer/Graph"))
+                throw new BuildFailedException("Main thiếu script, bộ điều khiển, đồ thị hoặc camera.");
+
+            EditorUserBuildSettings.buildAppBundle = false;
+            string path = Path.GetFullPath("DeviceBuild/SliceVR-Main-v0.9.5-P0.apk");
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { Main },
+                target = BuildTarget.Android,
+                locationPathName = path,
+                extraScriptingDefines = new[] { "SLICEVR_P0" },
+                options = BuildOptions.DetailedBuildReport
+            });
+            if (report.summary.result != BuildResult.Succeeded)
+                throw new BuildFailedException("Không build được Main P0.");
+            Debug.Log($"[MAIN-APK] scene={Main} result={report.summary.result} bytes={report.summary.totalSize}");
+        }
+    }
+}

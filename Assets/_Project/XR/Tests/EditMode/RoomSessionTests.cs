@@ -105,5 +105,22 @@ namespace SliceVR.XR.Tests
             Assert.False(s.Step(8, true, At(x), true));
             Assert.AreEqual(RoomSession.Phase.Fallback, s.State);
         }
+
+        [Test]
+        public void LongLossAndRepeatedDropCannotBypassConfirmation()
+        {
+            var s = new RoomSession();
+            s.Commit(At(0));
+            s.Step(0, false, default, false);
+            s.Step(.51f, false, default, false);
+            Assert.AreEqual(RoomSession.Phase.Locate, s.State);
+            s.Step(1, true, At(.1f), false);
+            s.Step(1.7f, true, At(.1f), false);
+            Assert.AreEqual(RoomSession.Phase.Confirm, s.State);
+            s.Step(2, false, default, false);
+            s.Step(3, true, At(0), false);
+            Assert.False(s.Step(4, true, At(0), false));
+            Assert.AreEqual(RoomSession.Phase.Confirm, s.State);
+        }
     }
 }

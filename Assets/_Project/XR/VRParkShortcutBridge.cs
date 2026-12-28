@@ -84,6 +84,7 @@ namespace SliceVR.XR
             var router = VRControlsRouter.Instance;
             if (!router || !router.isActiveAndEnabled || router.InputLocked || Time.timeScale == 0f ||
                 (_pointer && _pointer.Mode == InteractionMode.GazeOnly) ||
+                (_view is StereoHeadTracker head && head.RoomBlocked) ||
                 _view?.IsRecentering == true || _stereo?.IsSwitching == true)
             {
                 _previous = default;

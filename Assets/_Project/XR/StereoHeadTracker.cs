@@ -47,6 +47,12 @@ namespace SliceVR.XR
         }
 
         public bool IsRecentering => _fade && _fade.IsActiveFor(this);
+        public event Action RoomCentered;
+        public bool RoomBlocked { get; private set; }
+        public bool RoomEnabled { get; private set; }
+#if UNITY_ANDROID
+        private RoomTracking _room;
+#endif
         internal bool HasCustomCalibration { get; private set; }
         private bool UseNeutralPose => HasCustomCalibration || Application.platform == RuntimePlatform.Android;
         public bool WaitingForNeutral => UseNeutralPose && !_recentered &&
@@ -56,6 +62,13 @@ namespace SliceVR.XR
         public void EnableNeutralPose()
         {
             HasCustomCalibration = true;
+#if SLICEVR_ROOM && UNITY_ANDROID && !UNITY_EDITOR
+            if (!_room)
+            {
+                _room = gameObject.AddComponent<RoomTracking>();
+                RoomEnabled = RoomBlocked = true;
+            }
+#endif
         }
 
         private void Awake()
@@ -109,6 +122,18 @@ namespace SliceVR.XR
         {
             DisplayPacing.Poll();
             var sensor = Source;
+#if UNITY_ANDROID
+            if (RoomEnabled)
+            {
+                Quaternion q = sensor != null && sensor.added && sensor.enabled
+                    ? sensor.attitude.ReadValue() : default;
+                _room.Poll(SensorToUnity * new Quaternion(q.x, q.y, -q.z, -q.w));
+                RoomBlocked = _room.Blocked;
+                if (_room.Transition && !IsRecentering) _fade.TryBegin(this, EnterRoom);
+                if (_room.Live) WriteRoomPose();
+                return;
+            }
+#endif
             if (sensor != null && sensor.added && sensor.enabled)
             {
                 UpdateFromSensor(sensor.attitude.ReadValue());
@@ -118,6 +143,38 @@ namespace SliceVR.XR
                 UpdateFromMouse();
             }
         }
+
+#if UNITY_ANDROID
+        private void WriteRoomPose()
+        {
+            var pose = _room.Rig;
+            transform.SetLocalPositionAndRotation(pose.position, pose.rotation);
+        }
+
+        private void EnterRoom()
+        {
+            if (!_room.Commit(out bool reset)) return;
+            RoomEnabled = !_room.UsingImu;
+            RoomBlocked = _room.Blocked;
+            _recentered = RoomEnabled;
+            if (RoomEnabled) WriteRoomPose();
+            else transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            if (reset) RoomCentered?.Invoke();
+        }
+
+        private bool CenterRoom(Action onCentered = null)
+        {
+            if (!_room.CanCenter) return false;
+            return _fade.TryBegin(this, () =>
+            {
+                if (!_room.Center()) return;
+                WriteRoomPose();
+                RoomCentered?.Invoke();
+                Centered?.Invoke("room");
+                onCentered?.Invoke();
+            });
+        }
+#endif
 
         private void UpdateFromSensor(Quaternion q)
         {
@@ -185,6 +242,9 @@ namespace SliceVR.XR
         public bool TryCenterNeutralPose()
         {
             if (!_fade || !isActiveAndEnabled || IsRecentering) return false;
+#if UNITY_ANDROID
+            if (RoomEnabled) return CenterRoom();
+#endif
             var sensor = Source;
             bool tracking = sensor != null && sensor.added && sensor.enabled;
             if (tracking && !TryGetNeutralPose(_sensorPose, out _, out _)) return false;
@@ -220,6 +280,9 @@ namespace SliceVR.XR
 
         public bool TryRecenter(Action onCentered = null)
         {
+#if UNITY_ANDROID
+            if (RoomEnabled) return CenterRoom(onCentered);
+#endif
             var sensor = Source;
             if (!_fade || !isActiveAndEnabled || IsRecentering ||
                 (sensor != null && sensor.enabled && !_recentered) ||

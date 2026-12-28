@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SliceVR.Core;
 
 namespace SliceVR.UI.Tests
 {
@@ -13,7 +14,7 @@ namespace SliceVR.UI.Tests
             Assert.That(state.FunctionIndex, Is.EqualTo(0));
             Assert.That(state.SliceAxis, Is.EqualTo(SliceAxisType.X));
             Assert.That(state.SliceValue, Is.EqualTo(0f));
-            Assert.That(state.HideHalfSurface, Is.False);
+            Assert.That(state.HiddenHalf, Is.EqualTo(HiddenHalf.None));
             Assert.That(state.HeightColoringEnabled, Is.False);
             Assert.That(state.StereoEnabled, Is.True);
         }
@@ -80,8 +81,9 @@ namespace SliceVR.UI.Tests
         {
             var state = new ControlPanelState(null);
 
-            Assert.That(state.ToggleHideHalfSurface(), Is.True);
-            Assert.That(state.ToggleHideHalfSurface(), Is.False);
+            Assert.That(state.CycleHiddenHalf(), Is.EqualTo(HiddenHalf.Above));
+            Assert.That(state.CycleHiddenHalf(), Is.EqualTo(HiddenHalf.Below));
+            Assert.That(state.CycleHiddenHalf(), Is.EqualTo(HiddenHalf.None));
 
             Assert.That(state.ToggleHeightColoring(), Is.True);
             Assert.That(state.ToggleStereo(), Is.False);

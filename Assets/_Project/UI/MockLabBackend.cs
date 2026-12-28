@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SliceVR.Core;
 using UnityEngine;
 
 namespace SliceVR.UI
@@ -20,7 +21,7 @@ namespace SliceVR.UI
         private SlicePlotData _latestPlot;
 
         public float LastYawDegrees { get; private set; }
-        public bool HideHalfSurface { get; private set; }
+        public HiddenHalf HiddenHalf { get; private set; }
         public bool HeightColoring { get; private set; }
         public bool StereoEnabled { get; private set; } = true;
         public int RecenterCount { get; private set; }
@@ -63,9 +64,9 @@ namespace SliceVR.UI
             LastYawDegrees = yawDegrees;
         }
 
-        public void SetHideHalfSurface(bool hideHalf)
+        public void SetHiddenHalf(HiddenHalf hidden)
         {
-            HideHalfSurface = hideHalf;
+            HiddenHalf = hidden;
         }
 
         public void SetHeightColoring(bool enabled)

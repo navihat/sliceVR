@@ -1,4 +1,5 @@
 using System;
+using SliceVR.Core;
 
 namespace SliceVR.UI
 {
@@ -18,7 +19,7 @@ namespace SliceVR.UI
         void SetSliceAxis(SliceAxisType axis);
         void SetSliceValue(float c);
         void SetModelRotationYaw(float yawDegrees);
-        void SetHideHalfSurface(bool hideHalf);
+        void SetHiddenHalf(HiddenHalf hidden);
         void SetHeightColoring(bool enabled);
         void SetStereoEnabled(bool enabled);
         void RecenterView();

@@ -41,6 +41,14 @@ namespace SliceVR.Graphing
         private Mesh _section;
         private readonly List<Vector3> _vertices = new List<Vector3>();
         private readonly List<int> _triangles = new List<int>();
+        private readonly List<Vector3> _normals = new List<Vector3>();
+        private readonly List<Vector2> _uv = new List<Vector2>();
+        private readonly List<int> _keptTriangles = new List<int>();
+        private Mesh _halfSurface;
+        private int _surfaceVertexCount;
+        private HiddenHalf _hiddenHalf;
+        private SectionAxis _cutAxis;
+        private float _cutValue;
         private readonly List<Vector3> _ribbon = new List<Vector3>();
         private readonly List<int> _indices = new List<int>();
         private readonly List<Color32> _colors = new List<Color32>();
@@ -81,6 +89,9 @@ namespace SliceVR.Graphing
             if (error != null) return error;
             _surface.SurfaceMesh.GetVertices(_vertices);
             _surface.SurfaceMesh.GetTriangles(_triangles, 0);
+            _surface.SurfaceMesh.GetNormals(_normals);
+            _surface.SurfaceMesh.GetUVs(0, _uv);
+            _surfaceVertexCount = _vertices.Count;
             if (!_section)
             {
                 _line.enabled = false;
@@ -125,14 +136,53 @@ namespace SliceVR.Graphing
             _section.SetVertices(_ribbon);
             _section.SetColors(_colors);
             _section.SetTriangles(_indices, 0);
+            _cutAxis = axis;
+            _cutValue = value;
+            UpdateHalfSurface();
 
             Vector2 Project(Vector3 point) => new Vector2(x ? point.z : point.x, z ? point.z : point.y);
         }
 
         public void SetHeightColoring(bool enabled) => _surface.SetHeightColoring(enabled);
 
-        // TODO: S3-10 cài hàm này bằng shader của mặt. Main đang ẩn nút tương ứng.
-        public void SetHideHalf(bool hidden) { }
+        public void SetHiddenHalf(HiddenHalf hidden)
+        {
+            if (_hiddenHalf == hidden) return;
+            _hiddenHalf = hidden;
+            if (_section) UpdateHalfSurface();
+        }
+
+        // Luôn cắt từ lưới gốc. SurfaceMesh không bị sửa nên tắt đi là hiện lại đủ mặt.
+        private void UpdateHalfSurface()
+        {
+            var filter = _surface.GetComponent<MeshFilter>();
+            if (_hiddenHalf == HiddenHalf.None)
+            {
+                filter.sharedMesh = _surface.SurfaceMesh;
+                return;
+            }
+
+            if (!_halfSurface)
+            {
+                _halfSurface = new Mesh { name = "HalfSurface" };
+                _halfSurface.MarkDynamic();
+            }
+            // Bỏ các đỉnh mà lần cắt trước đã thêm vào cuối.
+            int added = _vertices.Count - _surfaceVertexCount;
+            _vertices.RemoveRange(_surfaceVertexCount, added);
+            _normals.RemoveRange(_surfaceVertexCount, added);
+            _uv.RemoveRange(_surfaceVertexCount, added);
+
+            int component = _cutAxis == SectionAxis.X ? 0 : _cutAxis == SectionAxis.Z ? 1 : 2;
+            SectionGeometry.Clip(_triangles, _vertices, _normals, _uv, component, _cutValue,
+                _hiddenHalf == HiddenHalf.Above, _keptTriangles);
+            _halfSurface.Clear();
+            _halfSurface.SetVertices(_vertices);
+            _halfSurface.SetNormals(_normals);
+            _halfSurface.SetUVs(0, _uv);
+            _halfSurface.SetTriangles(_keptTriangles, 0);
+            filter.sharedMesh = _halfSurface;
+        }
 
         private void AddRibbon(Vector3 a, Vector3 b, Vector3 from, Vector3 to)
         {
@@ -147,6 +197,7 @@ namespace SliceVR.Graphing
         private void OnDestroy()
         {
             if (_section) Destroy(_section);
+            if (_halfSurface) Destroy(_halfSurface);
         }
 
         private static bool TapPressedThisFrame()

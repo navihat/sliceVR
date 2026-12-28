@@ -91,7 +91,7 @@ namespace SliceVR.Sandbox
         public void RecenterView() => _view?.TryRecenter();
         public void SetStereoEnabled(bool enabled) => _stereo.SetStereo(enabled);
         // Hai nút vật liệu bị vô hiệu hoá ở bản thử, chờ shader của Graphing.
-        public void SetHideHalfSurface(bool hideHalf) { }
+        public void SetHiddenHalf(HiddenHalf hidden) { }
         public void SetHeightColoring(bool enabled) { }
 
         private void DrawSlice(SlicePlotData data)

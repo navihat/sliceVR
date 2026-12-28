@@ -77,7 +77,7 @@ namespace SliceVR.XR
 
         public void Finish(bool success)
         {
-            Show(success ? "Đã lưu đủ ba lượt đo" : "Đo bị gián đoạn, hãy thử lại");
+            Show(success ? "Đã lưu đủ lượt đo" : "Đo bị gián đoạn, hãy thử lại");
             RestoreInput();
             Destroy(this, 4f);
         }

@@ -7,7 +7,7 @@ namespace SliceVR.XR
 {
     /// <summary>
     /// Stereo tự dựng (phương án S1-02): hai camera con chia đôi màn hình, lệch nhau một khoảng IPD;
-    /// hướng của GameObject này lấy từ AttitudeSensor (chỉ 3DoF, không dịch chuyển vị trí).
+    /// mặc định dùng AttitudeSensor (3DoF). Riêng Duy Room đọc cả vị trí và góc từ một anchor.
     /// Chưa chỉnh méo thấu kính. Màn hình phải đặt Landscape Left.
     /// Trong Editor (không có cảm biến): giữ chuột phải và kéo để nhìn quanh.
     /// </summary>
@@ -34,17 +34,57 @@ namespace SliceVR.XR
         private float _enabledTime;
         private Vector2 _mouseAngles;
         private ViewFade _fade;
+        internal AttitudeSensor Source { get; private set; }
+        internal event Action<string> Centered;
+
+        public static int TargetForRefresh(float hz, int fixedFps = 0)
+        {
+            if (fixedFps == 60 || fixedFps == 90) return fixedFps;
+            if (!float.IsFinite(hz) || hz < 59f) return 60;
+            int rate = Mathf.RoundToInt(hz);
+            // Pick the lowest integral divisor yielding at least 60 FPS.
+            return Mathf.CeilToInt(hz / Math.Max(1, rate / 60) - .02f);
+        }
 
         public bool IsRecentering => _fade && _fade.IsActiveFor(this);
+        public event Action RoomCentered;
+        public bool RoomBlocked { get; private set; }
+        public bool RoomEnabled { get; private set; }
+        public bool RoomLive { get; private set; }
+        public RoomSession.Signal RoomQuality { get; private set; }
+        public bool RoomRecording { get; private set; }
+        public void RecordRoomPlacement(int cm)
+        {
+#if UNITY_ANDROID
+            if (_room) _room.RecordPlacement(cm);
+#endif
+        }
+
+        public void RecordRoomSides(RoomPoseSpace.Sides viewed)
+        {
+#if UNITY_ANDROID
+            if (_room) _room.RecordSides(viewed);
+#endif
+        }
+#if UNITY_ANDROID
+        private RoomTracking _room;
+#endif
         internal bool HasCustomCalibration { get; private set; }
         private bool UseNeutralPose => HasCustomCalibration || Application.platform == RuntimePlatform.Android;
         public bool WaitingForNeutral => UseNeutralPose && !_recentered &&
-            AttitudeSensor.current != null && AttitudeSensor.current.enabled;
+            Source != null && Source.added && Source.enabled;
 
         // Sandbox có bộ nhận chạm và quy trình hiệu chỉnh riêng.
         public void EnableNeutralPose()
         {
             HasCustomCalibration = true;
+#if SLICEVR_ROOM && UNITY_ANDROID && !UNITY_EDITOR
+            if (!_room)
+            {
+                _room = gameObject.AddComponent<RoomTracking>();
+                RoomEnabled = RoomBlocked = true;
+            }
+#endif
         }
 
         private void Awake()
@@ -55,7 +95,7 @@ namespace SliceVR.XR
 #endif
             _fade = ViewFade.ForRig(gameObject);
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
-            Application.targetFrameRate = 60;
+            DisplayPacing.Start();
             SetupEye(_leftEye, new Rect(0f, 0f, 0.5f, 1f), -_ipd / 2f);
             SetupEye(_rightEye, new Rect(0.5f, 0f, 0.5f, 1f), _ipd / 2f);
         }
@@ -67,7 +107,8 @@ namespace SliceVR.XR
             _mount = Quaternion.identity;
             _sensorPose = default;
             _candidate = default;
-            var sensor = AttitudeSensor.current;
+            Source = AttitudeSensor.current;
+            var sensor = Source;
             if (sensor != null)
             {
                 // Công thức SensorToUnity dùng hệ trục gốc của cảm biến, không bù theo hướng màn hình.
@@ -79,8 +120,8 @@ namespace SliceVR.XR
         private void OnDisable()
         {
             if (_fade) _fade.Cancel(this);
-            var sensor = AttitudeSensor.current;
-            if (sensor != null)
+            var sensor = Source;
+            if (sensor != null && sensor.added)
             {
                 InputSystem.DisableDevice(sensor);
             }
@@ -95,8 +136,24 @@ namespace SliceVR.XR
 
         private void Update()
         {
-            var sensor = AttitudeSensor.current;
-            if (sensor != null && sensor.enabled)
+            DisplayPacing.Poll();
+            var sensor = Source;
+#if UNITY_ANDROID
+            if (RoomEnabled)
+            {
+                Quaternion q = sensor != null && sensor.added && sensor.enabled
+                    ? sensor.attitude.ReadValue() : default;
+                _room.Poll(SensorToUnity * new Quaternion(q.x, q.y, -q.z, -q.w));
+                RoomRecording = _room.Recording;
+                RoomQuality = _room.Quality;
+                RoomBlocked = _room.Blocked;
+                if (_room.Transition && !IsRecentering) _fade.TryBegin(this, EnterRoom);
+                RoomLive = _room.Live;
+                if (RoomLive) WriteRoomPose();
+                return;
+            }
+#endif
+            if (sensor != null && sensor.added && sensor.enabled)
             {
                 UpdateFromSensor(sensor.attitude.ReadValue());
             }
@@ -105,6 +162,39 @@ namespace SliceVR.XR
                 UpdateFromMouse();
             }
         }
+
+#if UNITY_ANDROID
+        private void WriteRoomPose()
+        {
+            var pose = _room.Rig;
+            transform.SetLocalPositionAndRotation(pose.position, pose.rotation);
+        }
+
+        private void EnterRoom()
+        {
+            if (!_room.Commit(out bool reset)) return;
+            RoomEnabled = !_room.UsingImu;
+            RoomLive = _room.Live;
+            RoomBlocked = _room.Blocked;
+            _recentered = RoomEnabled;
+            if (RoomEnabled) WriteRoomPose();
+            else transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            if (reset) RoomCentered?.Invoke();
+        }
+
+        private bool CenterRoom(Action onCentered = null)
+        {
+            if (!_room.CanCenter) return false;
+            return _fade.TryBegin(this, () =>
+            {
+                if (!_room.Center()) return;
+                WriteRoomPose();
+                RoomCentered?.Invoke();
+                Centered?.Invoke("room");
+                onCentered?.Invoke();
+            });
+        }
+#endif
 
         private void UpdateFromSensor(Quaternion q)
         {
@@ -172,8 +262,11 @@ namespace SliceVR.XR
         public bool TryCenterNeutralPose()
         {
             if (!_fade || !isActiveAndEnabled || IsRecentering) return false;
-            var sensor = AttitudeSensor.current;
-            bool tracking = sensor != null && sensor.enabled;
+#if UNITY_ANDROID
+            if (RoomEnabled) return CenterRoom();
+#endif
+            var sensor = Source;
+            bool tracking = sensor != null && sensor.added && sensor.enabled;
             if (tracking && !TryGetNeutralPose(_sensorPose, out _, out _)) return false;
             return _fade.TryBegin(this, () =>
             {
@@ -186,6 +279,7 @@ namespace SliceVR.XR
                 }
                 _mouseAngles = Vector2.zero;
                 transform.localRotation = Quaternion.identity;
+                Centered?.Invoke("neutral");
                 Debug.Log("[XR] Đã căn cả hướng và độ nghiêng theo tư thế máy.", this);
             });
         }
@@ -206,7 +300,10 @@ namespace SliceVR.XR
 
         public bool TryRecenter(Action onCentered = null)
         {
-            var sensor = AttitudeSensor.current;
+#if UNITY_ANDROID
+            if (RoomEnabled) return CenterRoom(onCentered);
+#endif
+            var sensor = Source;
             if (!_fade || !isActiveAndEnabled || IsRecentering ||
                 (sensor != null && sensor.enabled && !_recentered) ||
                 !TryGetYawCorrection(transform.localRotation, out var initialCorrection)) return false;
@@ -219,6 +316,7 @@ namespace SliceVR.XR
                 _recenter = correction * _recenter;
                 transform.localRotation = correction * current;
                 _mouseAngles.y = 0f;
+                Centered?.Invoke("yaw");
                 Debug.Log("[XR] Đã căn lại hướng nhìn.", this);
                 onCentered?.Invoke();
             });

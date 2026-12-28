@@ -1,6 +1,6 @@
 # SliceVR — Kế hoạch thử nghiệm Room 6DoF trên Pixel 4 XL
 
-Ngày 28/12/2026. Nhánh local `feat/xr-room-6dof` tách từ [main tại 2e766bc](https://github.com/navihat/sliceVR/commit/2e766bc4b97a96f8a4ea5bb1f5599920bc97312c) sau khi hợp nhất [PR #8](https://github.com/navihat/sliceVR/pull/8). Đã chuẩn bị Room 0.2.2 trong sandbox Duy. Xem [hướng dẫn thử, hiệu chuẩn và trạng thái kiểm chứng](xr-room-runbook.md). Dấu tích P1–P3 thể hiện phần triển khai hoặc kiểm thử tự động. Các số đo trên kính và lộ trình thật vẫn để sau.
+Ngày 28/12/2026. Nhánh `feat/xr-room-6dof` tách từ [main tại 2e766bc](https://github.com/navihat/sliceVR/commit/2e766bc4b97a96f8a4ea5bb1f5599920bc97312c) sau khi hợp nhất [PR #8](https://github.com/navihat/sliceVR/pull/8). Room 0.2.7 chạy trong sandbox Duy. Xem [hướng dẫn thử, hiệu chuẩn và trạng thái kiểm chứng](xr-room-runbook.md). Dấu tích P1–P3 thể hiện phần triển khai hoặc kiểm thử tự động. Cần đo trên kính và kiểm chứng đủ vòng trong phòng.
 
 ## Quyết định đề xuất
 
@@ -81,9 +81,9 @@ Các mã dưới đây là công việc đề xuất cho Duy, chưa thay đổi 
 
 ### P3 — Mất mốc, tìm lại mốc và tương tác
 
-- [x] Xây chuỗi trạng thái quét → theo dõi → mất ngắn → tìm lại → xác nhận. Mốc thử ban đầu là 300 ms khung camera không đổi, tối đa 0,5 giây giữ vị trí khi mất ngắn, 0,6 giây tín hiệu ổn định trước khi trở lại. Đây là tham số thử, chưa phải cấu hình nghiệm thu.
+- [x] Xây chuỗi trạng thái quét → theo dõi → mất ngắn → tìm lại → tự tiếp tục. Mốc thử ban đầu là 300 ms khung camera không đổi, tối đa 0,5 giây giữ vị trí khi mất ngắn, 0,6 giây tín hiệu ổn định trước khi trở lại. Đây là tham số thử, chưa phải cấu hình nghiệm thu.
 - [x] Khi mất mốc, hủy lượt nhìn giữ, khóa lệnh mô hình từ cả gaze và tay cầm, báo dừng di chuyển. Chỉ bù góc bằng IMU nếu đã căn hai hệ tại mẫu hợp lệ cuối và góc liên tục. Nếu không, chuyển tối ngay sang hướng dẫn tìm mốc. Không suy diễn dịch chuyển hay tự kéo camera về vị trí cũ.
-- [x] Khi tìm lại, ghi độ nhảy vị trí và góc. Nếu gián đoạn, giữ màn hướng dẫn, để người dùng xác nhận bằng nhìn giữ ở lớp riêng và chuyển tối rồi tiếp tục với gốc cũ khi anchor còn hợp lệ. Xử lý cả mất quyền, chuyển nền và hết phiên. Không tự khởi động lại bộ đếm chọn nút cũ.
+- [x] Khi tìm lại, ghi độ nhảy vị trí và góc. Giữ màn hướng dẫn tới khi ổn định, chuyển tối rồi tự tiếp tục với gốc cũ khi anchor còn hợp lệ. Xử lý cả mất quyền, chuyển nền và hết phiên. Không tự khởi động lại bộ đếm chọn nút cũ.
 - [ ] Kiểm tra chuyển giữa Nhìn giữ, Kết hợp, Tay cầm, ngắt Y1, Tab và cần gạt. Ghi số lần bấm đơn bị lặp, bấm đôi bị gộp, hủy nhìn giữ và chọn nhầm. Mọi chức năng chính phải dùng được khi không nối tay cầm.
 
 **Hoàn thành khi** các test trạng thái, phép đổi trục và hình học đều qua, không phát lệnh khi mất mốc và không xuất hiện chuyển động camera ngoài ý muốn. Chạy lại toàn bộ EditMode từ bản sạch. Mốc 246/246 là kết quả trước thay đổi của PR #8.

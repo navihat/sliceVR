@@ -1,10 +1,50 @@
-# SliceVR Room 0.2.2 · kiểm tra 6DoF trên Pixel 4 XL
+# SliceVR Room 0.2.7 · kiểm tra 6DoF trên Pixel 4 XL
 
 Phạm vi thử nghiệm của Duy, nhánh `feat/xr-room-6dof`. Xem [kế hoạch và tiêu chí R1–R4](xr-room-6dof.md). Bản học phần vẫn dùng Main 3DoF.
 
+## Phòng nhỏ và tiến độ xem · 0.2.7
+
+- Đứng ở gốc, ngẩng lên thanh chọn chế độ. Hàng ngay dưới có **−10 cm**, **0,8 m**, **1,2 m**, **1,9 m**, **+10 cm**. Nhìn giữ 1,5 giây hoặc dùng Tab, gạt cần đến nút rồi bấm Chọn. Rời mắt rồi nhìn lại để chọn thêm một nấc. Giữ Tab 1 giây để ẩn hoặc hiện bảng.
+- Khoảng đặt là chiều sâu từ gốc vừa căn, giới hạn 0,8–1,9 m. Máy nhớ mức đã chọn khi mở lại Room. Khoảng cách trên dòng 6DoF là khoảng cách thực giữa Rig và tâm hộp tại thời điểm đó. Khi đi lại, hộp đứng yên. Khi đặt hộp, ứng dụng tính lại kích thước để giữ khoảng hở cho mắt. Nếu vị trí mới cách một mắt dưới 0,7 m, quay lại gần gốc rồi chọn lại.
+- **Đã xem** liệt kê bốn hướng Trước, Phải, Sau, Trái trong hệ phòng. Mỗi hướng được ghi khi vị trí cách trục tâm ít nhất 0,50 m và tia nhìn hướng về tâm (tích vô hướng chuẩn hóa trên 0,8). Tiến độ được giữ khi ẩn bảng, đi sát tâm, mất mốc, căn lại hoặc đổi khoảng đặt. Khởi động phiên mới sẽ xóa tiến độ cũ trên màn hình.
+- **Vòng** chỉ tính góc đi liên tục tại một vị trí đặt. Xem đủ bốn hướng chưa chứng minh đã đi trọn vòng. Khi đổi khoảng đặt, bộ đếm vòng bắt đầu lại. Tệp TXT ghi các sự kiện `box_cm` và `viewed`. CSV thêm `box_cm` theo từng mẫu. Dùng `--start` và `--end` để chọn đoạn có cùng gốc và khoảng đặt. Với tệp cũ chưa có cột này, công cụ dùng 190 cm.
+- Kiểm tra tự động gồm 279 bài Unity và 19 bài Python. Cảnh Duy kiểm tra nhìn giữ chọn 0,8 m, mô phỏng Tab và cần gạt để chọn 1,2 m, hai nút tinh chỉnh, trở về 1,9 m và ẩn hiện bảng. Cần kiểm tra riêng bằng tay cầm thật.
+
+**Kiểm tra trên Pixel 4 XL, Android 13, ngày 28/12/2026.** Đã cài bản 14, mở từ launcher và kiểm tra log khởi động, chưa đeo kính. Ứng dụng vào Live và tự ghi CSV cùng TXT. Cả hai tệp đều xác nhận khoảng đặt 190 cm và mặt trước. SHA-256 của APK là `d89c54e53227ed2591ca7f36ef79890976a971e8c2a2e97a686f15de03830317`. Chưa xác nhận một vòng 360° liên tục bằng CSV.
+
+Lượt chính trên 0.2.6 trước khi thêm các nút cho phòng nhỏ ghi nhận mặt trước, phải và sau. Bộ đếm góc đặt lại 5 lần khi máy vào vùng bán kính dưới 0,50 m. Cung liên tục hợp lệ lớn nhất đạt 77,25°. Một lần mất mốc do thiếu chi tiết kéo dài 10,34 giây rồi ứng dụng tự tiếp tục với cùng gốc. Lượt ngắn trước đó mất mốc và chưa phục hồi khi tạm dừng.
+
+## Kiểm tra tắt và bật màn hình từ 0.2.5
+
+Từ 0.2.6, `camera_open` chỉ cho biết lệnh mở phiên đã thành công. Cần chờ dữ liệu mới hơn khung cuối trước khi tạm dừng. Room cho camera tối đa 2 giây để thoát trạng thái tạm thời chưa có thiết bị, sau đó mới thử mở lại. Khoảng chờ tăng từ 0,5 lên 1, 2 rồi 4 giây. Chỉ mẫu tư thế hợp lệ mới đưa nhịp thử lại về mức đầu trong cùng lần mở màn hình. Đọc log ứng dụng và tệp sự kiện khi đo.
+
+1. Mở Room bằng biểu tượng và giữ ngang tới khi vào 6DoF. Kiểm tra nhãn **Đang ghi**. Tắt màn hình khi đứng yên.
+2. Bật lại, mở khóa và hướng về vùng đã quét. Kiểm tra sự kiện `pause`, `foreground`, `camera_open`, sau đó `resume` và `Live` khi ARCore đã định vị lại. So sánh `epoch` trước và sau. Không chuyển động trong khi tìm lại mốc.
+3. Kiểm tra cả khi mở khóa chậm. Room chỉ thử mở camera sau khi có cả focus và tín hiệu tiếp tục, màn hình đã bật, khóa đã mở và Camera2 đọc được thiết bị. Nếu camera tạm bận, ứng dụng ghi `camera_wait` hoặc `camera_unavailable` rồi thử lại sau 0,5 đến 4 giây. Nếu mốc cũ hết hiệu lực, ứng dụng yêu cầu quét mới.
+4. Thử đi vòng trong một đoạn Live riêng. Không tính khoảng khóa màn hình vào góc hay quãng đường. Khởi động mới sẽ tạo tệp mới và gốc mới.
+
+**Room 0.2.6 trên Pixel 4 XL ngày 28/12/2026.** Hai lần khởi động bằng launcher không có tham số đo đều sinh CSV và TXT riêng, đều vào Live. Lần đầu tạm dừng lúc 17:05:52 và tiếp tục lúc 17:06:56. Camera mở lại, cùng tiến trình và cùng tệp. Sau hơn 60 giây chưa thấy crash hay lặp mở camera, nhưng ARCore vẫn báo `ANCHOR_PAUSED`. Chưa xác minh lấy lại được gốc sau khóa dài. Lượt khởi động tiếp theo dùng gốc mới. Unity EditMode đạt 275/275 và Python đạt 15/15. Bản 13 có SHA-256 `aeda45246e8b63512a9b49ac06017c5a2c4742efc708424a148013b37f2591bf`.
+
+**Room 0.2.5 trên Pixel 4 XL ngày 28/12/2026.** Mở bằng intent launcher không có tham số đo. Tệp CSV và TXT xuất hiện tự động. Camera ngắt lúc 17:00:17 và kết nối lại lúc 17:00:30. Sau khi bật màn hình, từ lần đọc `Locate` đầu tiên tới `Live` mất 2,55 giây. Cùng tiến trình, cùng tệp và cùng gốc 1. Chênh giữa hai mẫu hai bên khoảng gián đoạn theo log là 0,005 m và 0,4°. Sau đó thiết bị báo camera không khả dụng. Bản 0.2.5 liên tục gọi mở lại cách nhau 0,5 giây. Tiến trình cung cấp camera của Android có thời điểm khởi động trùng với lúc gián đoạn, gần lúc đọc chẩn đoán camera hệ thống. Chưa xác định nguyên nhân.
+
+Unity EditMode đạt 274/274, Python đạt 15/15. Gói 0.2.5-room mã 12 dùng cùng chữ ký với 0.2.4. SHA-256 của APK là `69d640b53cd0e5f8ec3f9f6d3847d0f8f84775a42ec2390c67bcd3b685113820`.
+
+## Kết quả thử trên Pixel 4 XL ngày 28/12/2026 · Room 0.2.4
+
+- **Đi vòng 360°**. Người thử xác nhận đã đi vòng quanh đồ thị và quan sát được đủ vòng trên máy. Đây là xác nhận chức năng qua trải nghiệm. Tệp tọa độ thuộc phiên trước, kết thúc lúc 16:45:46. Phiên mở lại lúc 16:45:52 không có CSV nên chưa tính được góc liên tục, sai số khép vòng hoặc độ trôi của lượt này.
+- **Tự phục hồi**. Lúc 16:48:13,952 ứng dụng báo `Locate OK`. Đến 16:48:19,129 ứng dụng báo `Live OK` và giữ gốc cũ. Khoảng 5,18 giây tính từ lúc báo tìm lại mốc đến lúc tiếp tục. Chênh lệch 0,540 m và 99,7° so với mẫu trước gián đoạn không phải góc đi quanh hộp.
+- **Tắt rồi bật màn hình**. Android ghi nhận nút nguồn lúc 16:48:43,628 và tạm dừng Room vì `sleep`. Màn hình bật lại lúc 16:50:01,756 và Room tiếp tục lúc 16:50:02,680. Sau đó xuất hiện `CAMERA_UNAVAILABLE` lúc 16:50:45,249 và Android ghi nhận `APP CRASH(EXCEPTION)` lúc 16:50:50,028 khi truy vấn camera 0. Cần kiểm tra riêng vòng đời camera sau mở khóa. Chưa xác định nguyên nhân gốc.
+
+## Tự phục hồi và chỉ báo trên 0.2.4
+
+- Xanh **Ổn định** khi camera và mốc đang theo dõi, không có cảnh báo. Vàng **Ít chi tiết** khi số điểm gần đây dưới 15, hết cảnh báo từ 30 điểm. Kiểm tra mỗi 0,25 giây. Cần ba lần đo hợp lệ liên tiếp vượt cùng ngưỡng để đổi trạng thái. Bỏ qua dữ liệu cũ quá 0,5 giây, xóa cảnh báo điểm sau bốn lần đọc thiếu liên tiếp.
+- Vàng **Ảnh chậm** nếu chậm khung trên 100 ms và **Quay chậm lại** nếu xoay trên 120°/s. Giữ cảnh báo 0,8 giây để dễ đọc. Đây là chỉ báo thử nghiệm, chưa đo được độ chính xác tuyệt đối của vị trí.
+- Đỏ khi mất mốc. Dừng lại, hướng camera về vùng đã quét và làm theo gợi ý. Màu vàng báo đã tìm lại mốc. Khi ổn định, cảnh tự trở lại qua chuyển tối. Màn hình không yêu cầu ngẩng đầu xác nhận.
+- Khi ghi thử, đối chiếu các dòng `signal`, `Hold`, `Locate`, `resume` và `Live`. Sau `resume`, kiểm tra cùng `epoch` và đếm lại cung liên tục. Không nối đường đi qua khoảng mất mốc.
+
 ## Kiểm tra vòng 360° trên 0.2.2
 
-**Chưa cài 0.2.2 trên Pixel.** Lượt thử 0.2.1 được mô tả là chỉ thấy đồ thị to và nhỏ khi tiến lùi. Khi kiểm tra, thiết bị đã rời ADB. Không có bản ghi tư thế theo trục của lượt đó nên chưa thể quy lỗi cho camera, mốc, chuyển hệ trục hoặc hình chiếu.
+Đã thử 0.2.2 trên Pixel. Hai lượt có cung liên tục lớn nhất 26,2° và 70,4°. Lượt sau mất mốc do thiếu chi tiết ở giây 52,72. Tại giây 60,17, ứng dụng tìm lại mốc với chênh lệch 1,237 m và 99,7° so với mẫu cuối, sau đó chờ xác nhận. Chưa có bằng chứng đi đủ 360°.
 
 Bản dựng 0.2.2-room, mã 9 tại fb2be32. APK `Builds/Android/SliceVR-Room-v0.2.2.apk` có 31.568.038 byte, arm64-v8a, cùng chữ ký với Room cũ. SHA-256 là `8aec279f807a3fee616f7d0ed972a7835e0fe6c3b16fb553c5cc1c67f89df581`. Unity báo 0 lỗi và 4 cảnh báo. Manifest sau khi ghép còn CAMERA, INTERNET và quyền nội bộ của ứng dụng. Đã loại quyền đọc trạng thái điện thoại và đọc/ghi bộ nhớ ngoài. Script dựng sẽ báo lỗi nếu ba quyền này xuất hiện trở lại.
 
@@ -23,7 +63,7 @@ Không cần đi hết vòng nếu thiếu khoảng trống. Ở bán kính ban 
 
 Kiểm tra riêng trên JVM dùng `Pose` của ARCore 1.45.0 với 1.442 mẫu, mốc tịnh tiến và xoay sẵn, đệm trực tiếp 7 số float. Sai số số học vị trí lớn nhất khoảng 0,000000715 m. Đây là kiểm tra phép ghép, nghịch đảo và thứ tự các thành phần trên dữ liệu tổng hợp. Chưa kiểm tra phiên camera thật, truyền mẫu qua JNI sang Unity hoặc linh kiện quang học trên 0.2.2.
 
-**Bằng chứng cần đọc trước khi khởi động lại ứng dụng**. Log mặc định ghi lần vượt ±15 cm đầu tiên trên từng trục sau mỗi lần đặt gốc, góc yaw, tâm ảnh tính theo tỉ lệ mỗi mắt, độ sâu, trạng thái hộp có giữ mốc hay không và lệnh căn lại. Đọc bằng `adb logcat -d -s Unity | Select-String '\[Room\]'`. Chỉ bật CSV theo mục cuối khi cần phân tích toàn lượt.
+**Bằng chứng cần đọc trước khi khởi động lại ứng dụng**. Log mặc định ghi lần vượt ±15 cm đầu tiên trên từng trục sau mỗi lần đặt gốc, góc yaw, tâm ảnh tính theo tỉ lệ mỗi mắt, độ sâu, trạng thái hộp có giữ mốc hay không và lệnh căn lại. Đọc bằng `adb logcat -d -s Unity | Select-String '\[Room\]'`. Từ 0.2.5, CSV được ghi mặc định trong Room.
 
 ## Sửa lỗi 0.2.1
 
@@ -60,7 +100,7 @@ SHA-256 của APK Room đã cài là `18dd9c0cd23963a0cadeef147dd347e1e1e0f51ab9
 
 1. Cầm điện thoại ngang Landscape Left ở trước mặt, để hở camera sau. Chọn vùng trống, đủ sáng, có bề mặt nhiều chi tiết. Chỉ di chuyển khi nhìn được lối đi. Đeo kính thì ngồi tại chỗ.
 2. Mở **SliceVR Room**. Cho phép dùng camera nếu Android hỏi. Dịch máy sang hai bên hướng về vật có chi tiết, rồi dựng máy ngang và giữ yên. Nếu thấy đường bao mặt phẳng, chờ 2 giây tính từ khi nhận. Nếu chưa thấy đường bao, chỉ vào khi ARCore theo dõi cả camera và anchor liên tục ít nhất 3 giây. Cả hai đường đều cần máy gần ngang, hướng ổn định trong 3° và vị trí trong 4 cm ít nhất 0,6 giây. Ảnh xem trước chỉ dùng khi quét và tìm lại mốc, giới hạn 20 Hz.
-3. Hộp đặt ở (0, 0,08, 1,90) m so với gốc lúc vào. Tiến một bước nhỏ rồi lùi lại. Hộp phải lớn lên rồi nhỏ lại, bảng giữ khoảng cách với mắt. Thử đi ngang trước. Nếu không đủ chỗ, dừng ở đây.
+3. Hộp đặt trước gốc theo khoảng cách đã chọn, cao hơn 0,08 m. Tiến một bước nhỏ rồi lùi lại. Hộp phải lớn lên rồi nhỏ lại, bảng giữ khoảng cách với mắt. Thử đi ngang trước. Nếu không đủ chỗ, dừng ở đây.
 4. Chọn **Ẩn bảng** hoặc giữ Tab 1 giây. Đi theo cung tròn, giữ máy hướng về hộp. Sau 90° hai vạch nằm hai bên, sau 180° vạch xanh gần hơn vạch cam. Đi tiếp tới chỗ ban đầu. Xoay tại chỗ chỉ đổi hướng nhìn. Không yêu cầu người thử đi vòng nếu bị vướng dây USB. Không căn lại giữa lượt.
 5. Từ phía sau, ngẩng khoảng 29° và nhìn giữ **Hiện bảng** 1,5 giây. Bảng sẽ đặt lại hướng ngang tại vị trí người xem. Sau đó quay nhìn các nút như bình thường. Thử gán nút, chọn hàm, đổi lát cắt và mở lại bảng. Trục và hộp thuộc mốc phòng. Các nhãn chữ xoay theo hướng đọc.
 6. **Căn lại** đặt lại cả gốc vị trí và hướng nhìn khi màn hình tối. Có thể dùng nút trên bảng, nút tay cầm đã gán hoặc chạm đúp trong chế độ Kết hợp. Sau khi căn lại, hộp trở về trước mặt, lượt đo cũ kết thúc.
@@ -68,7 +108,7 @@ SHA-256 của APK Room đã cài là `18dd9c0cd23963a0cadeef147dd347e1e1e0f51ab9
 ## Khi mất mốc
 
 - Dừng lại khi xuất hiện màn hướng dẫn. Phiên ARCore dùng một anchor. Khung camera đứng quá 300 ms được xem là mất tín hiệu. Rig dừng cập nhật ngay và tương tác bị khóa. Sau 0,5 giây mất liên tục, trạng thái chuyển từ Hold sang Locate.
-- Hướng về vùng đã quét. Nếu mốc trở lại sau ít nhất 0,6 giây ổn định, lệch không quá 5 cm và 5°, ứng dụng tiếp tục. Nhảy đột ngột từ 25 cm hoặc 35° giữa hai mẫu, chuyển nền hoặc lệch lớn khi tìm mốc đều cần xác nhận. Ngẩng 15–35° trong 1,5 giây, sau đó nhìn ngang và giữ yên để tiếp tục với gốc cũ. Chỉ **Căn lại** mới đổi gốc giữa phiên. Các ngưỡng này đang thử nghiệm.
+- Nhảy từ 25 cm hoặc 35° giữa hai mẫu, ngắt khung trên 300 ms hay chuyển nền đều cần tìm lại mốc. Giữ máy ổn định ít nhất 0,6 giây trong khoảng 3 cm và 3° so với mẫu bắt đầu ổn định. Ứng dụng tự trở lại với cùng mốc, kể cả khi đã di chuyển xa. Nếu mất mốc lần nữa, thời gian ổn định tính lại từ đầu. Chỉ **Căn lại** mới đổi gốc giữa phiên.
 - Thả các nút và cần gạt. Rời nút gaze trước khi chọn lại. Nếu thiếu dịch vụ AR hoặc quyền camera, nhìn ngang rồi cúi khoảng 60° trong 2 giây trên màn hướng dẫn để chuyển sang 3DoF. Khi báo lỗi dịch vụ, cũng có thể chạm màn hình. Mở lại ứng dụng để bắt đầu phiên 6DoF mới.
 
 ## Dựng riêng
@@ -80,7 +120,7 @@ Dùng PowerShell 7 tại gốc repo. Yêu cầu Unity 6000.6.4f1 có Android, AP
 ./Tools/DuyAndroid/Build-Duy.ps1
 ```
 
-Trong hai bản Duy, chỉ Room có `SLICEVR_ROOM`, `SLICEVR_P0` và plugin camera. APK Room có tên gói `vn.slicevr.duy.room`, mã 9. Bản Duy đối chứng dùng `vn.slicevr.duy.lab`. Cả hai chạy `Assets/Scenes/Sandbox/Duy.unity` với LabControlRig được gắn trong quá trình dựng. Dùng `adb install -r` với đường dẫn APK Room in ở cuối lệnh, kiểm tra đúng thiết bị và chữ ký trước khi cập nhật.
+Trong hai bản Duy, chỉ Room có `SLICEVR_ROOM`, `SLICEVR_P0` và plugin camera. APK Room có tên gói `vn.slicevr.duy.room`, mã 14. Bản Duy đối chứng dùng `vn.slicevr.duy.lab`. Cả hai chạy `Assets/Scenes/Sandbox/Duy.unity` với LabControlRig được gắn trong quá trình dựng. Dùng `adb install -r` với đường dẫn APK Room in ở cuối lệnh, kiểm tra đúng thiết bị và chữ ký trước khi cập nhật.
 
 ## Hiệu chuẩn sau
 
@@ -106,14 +146,16 @@ Mở lại Room. Xem log xác nhận đã bù tâm mắt. Vị trí mắt bằng
 
 ## Ghi một lượt khi sẵn sàng
 
-Mặc định không ghi quỹ đạo. Chỉ bật ghi khi người thử đồng ý. Biến môi trường, sự kiện và tư thế được lưu trên thiết bị, không ghi ảnh. Dùng máy đã kết nối ADB duy nhất. Lệnh sau khởi động lại Room nên lưu công việc đang làm trước.
+Từ 0.2.5, Room tự ghi mỗi lần khởi động, kể cả khi mở từ biểu tượng. Chỉ dùng khi người thử đồng ý. Mỗi phiên tạo một cặp CSV và TXT theo giờ UTC trong thư mục Room của ứng dụng, không lưu ảnh camera. Nhãn **Đang ghi** xác nhận đã mở được cả hai tệp. Tắt màn hình sẽ lưu nốt các mẫu đang đệm. Khi quay lại cùng tiến trình, sự kiện pause và foreground đánh dấu khoảng tạm dừng trong cùng tệp. Dùng ADB với một thiết bị để lấy kết quả.
 
 ```powershell
 $activity = 'vn.slicevr.duy.room/com.unity3d.player.UnityPlayerGameActivity'
-adb shell am start -S -n $activity --ei slicevrRoomTrial 1
+# Mở Room, thực hiện một lượt, sau đó lấy dữ liệu.
 adb pull /sdcard/Android/data/vn.slicevr.duy.room/files/Room Builds/Room
 $trace = Get-ChildItem Builds/Room -Filter '*.csv' -Recurse | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 python -B Tools/DuyAndroid/analyze_room.py $trace.FullName
+# Tùy chọn đo FPS riêng, khởi động lại sau khi đã lưu lượt trên.
+adb shell am start -S -n $activity --ei slicevrRoomTrial 0
 $output = "Builds/room-fps-$(Get-Date -Format yyyyMMdd-HHmmss).csv"
 python -B Tools/DuyAndroid/measure_fps.py $output --room --serial (adb get-serialno)
 ```

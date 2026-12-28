@@ -8,6 +8,71 @@ namespace SliceVR.XR.Tests
         private static Pose At(float x, float pitch = 0) =>
             new Pose(Vector3.right * x, Quaternion.Euler(pitch, 0, 0));
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void CameraWaitsForBothFocusAndResume(bool pauseFirst)
+        {
+            var gate = new RoomSession.CameraGate();
+            Assert.True(gate.CanOpen(0));
+            gate.Opened(0);
+            Assert.False(gate.CanOpen(.1f));
+            Assert.True(gate.SetActivity(1, pauseFirst, pauseFirst));
+            Assert.False(gate.Running);
+            Assert.False(gate.SetActivity(2, true, false));
+            Assert.False(gate.CanOpen(10));
+            Assert.False(gate.SetActivity(11, !pauseFirst, !pauseFirst));
+            Assert.False(gate.CanOpen(12));
+            Assert.True(gate.SetActivity(13, false, true));
+            Assert.False(gate.CanOpen(13.1f));
+            Assert.True(gate.CanOpen(13.4f));
+            gate.Opened(13.4f);
+            Assert.False(gate.SetActivity(14, false, true));
+            Assert.True(gate.Running);
+        }
+
+        [Test]
+        public void CameraRetriesBackOffAndStopWhileLocked()
+        {
+            var gate = new RoomSession.CameraGate();
+            gate.Opened(0);
+            float now = 0;
+            foreach (float delay in new[] { .5f, 1f, 2f, 4f, 4f })
+            {
+                gate.Retry(now);
+                Assert.False(gate.Running);
+                Assert.False(gate.CanOpen(now + delay - .1f));
+                now += delay;
+                Assert.True(gate.CanOpen(now));
+            }
+            gate.SetActivity(now, true, false);
+            Assert.False(gate.CanOpen(now + 10));
+            gate.SetActivity(now + 11, false, true);
+            Assert.True(gate.CanOpen(now + 12));
+            gate.Opened(now + 12);
+            gate.Retry(now + 13);
+            Assert.True(gate.CanOpen(now + 13.5f));
+        }
+
+        [Test]
+        public void ResumeWithoutNewPoseCannotRestartCameraEveryHalfSecond()
+        {
+            var gate = new RoomSession.CameraGate();
+            gate.Opened(0);
+            gate.ReceivedPose();
+            Assert.False(gate.WaitingForFrame(.1f));
+            gate.Retry(1);
+            gate.Opened(1.5f);
+            Assert.True(gate.WaitingForFrame(1.51f));
+            Assert.False(gate.WaitingForFrame(3.5f));
+            gate.Retry(3.5f);
+            Assert.False(gate.CanOpen(4));
+            Assert.True(gate.CanOpen(4.5f));
+            gate.Opened(4.5f);
+            gate.ReceivedPose();
+            gate.Retry(5);
+            Assert.True(gate.CanOpen(5.5f));
+        }
+
         [TestCase(1)]
         [TestCase(-1)]
         public void ReflectsCameraPoseAcrossXY(int sign)
@@ -76,8 +141,9 @@ namespace SliceVR.XR.Tests
             Assert.False(s.Step(1, false, default, false));
             Assert.AreEqual(RoomSession.Phase.Hold, s.State);
             Assert.False(s.Step(1.1f, true, At(.01f), false));
+            Assert.False(s.Step(1.3f, true, At(.01f), false));
             Assert.False(s.Step(1.5f, true, At(.01f), false));
-            Assert.True(s.Step(1.8f, true, At(.01f), false));
+            Assert.True(s.Step(1.75f, true, At(.01f), false));
             Assert.AreEqual(RoomSession.Phase.Locate, s.State);
             s.Commit(At(.01f));
             Assert.AreEqual(RoomSession.Phase.Live, s.State);
@@ -85,45 +151,106 @@ namespace SliceVR.XR.Tests
 
         [TestCase(true)]
         [TestCase(false)]
-        public void JumpOrPauseRequiresDwellThenLevel(bool pause)
+        public void JumpOrPauseResumesAutomaticallyAtStablePose(bool pause)
         {
             var s = new RoomSession();
             s.Commit(At(0));
             if (pause) s.Interrupt(0);
-            float x = pause ? 0 : .5f;
-            Assert.False(s.Step(1, true, At(x), false));
-            Assert.False(s.Step(1.7f, true, At(x), false));
-            Assert.AreEqual(RoomSession.Phase.Confirm, s.State);
-            Assert.False(s.Step(3, true, At(x, -21), false));
-            Assert.False(s.Step(4, true, At(x), false));
-            Assert.False(s.Step(5, true, At(x, -22), false));
-            Assert.False(s.Step(6.6f, true, At(x, -22), false));
-            Assert.AreEqual(RoomSession.Phase.Level, s.State);
-            Assert.False(s.Step(7, true, At(x), false));
-            Assert.True(s.Step(7.7f, true, At(x), false));
+            var moved = new Pose(Vector3.right * 1.237f, Quaternion.Euler(0, 99.7f, 0));
+            for (int i = 0; i < 18; i++)
+                Assert.False(s.Step(1 + i / 30f, true, moved, false));
+            Assert.True(s.Step(1.65f, true, moved, false));
+            Assert.AreEqual(RoomSession.Phase.Locate, s.State);
+            Assert.False(s.NeedsOrigin);
+            s.Commit(moved);
+            Assert.AreEqual(RoomSession.Phase.Live, s.State);
+            Assert.False(s.TryFallback(true, true));
             Assert.False(s.TryFallback(false, true));
             s.Interrupt(8);
             Assert.False(s.TryFallback(true, false));
             Assert.True(s.TryFallback(true, true));
-            Assert.False(s.Step(8, true, At(x), true));
+            Assert.False(s.Step(8, true, moved, true));
             Assert.AreEqual(RoomSession.Phase.Fallback, s.State);
         }
 
         [Test]
-        public void LongLossAndRepeatedDropCannotBypassConfirmation()
+        public void RepeatedDropMovementAndGapsRestartStabilityWindow()
         {
             var s = new RoomSession();
             s.Commit(At(0));
             s.Step(0, false, default, false);
             s.Step(.51f, false, default, false);
             Assert.AreEqual(RoomSession.Phase.Locate, s.State);
-            s.Step(1, true, At(.1f), false);
-            s.Step(1.7f, true, At(.1f), false);
-            Assert.AreEqual(RoomSession.Phase.Confirm, s.State);
-            s.Step(2, false, default, false);
-            s.Step(3, true, At(0), false);
-            Assert.False(s.Step(4, true, At(0), false));
-            Assert.AreEqual(RoomSession.Phase.Confirm, s.State);
+            Assert.False(s.Step(1, true, At(.1f), false));
+            Assert.False(s.Step(1.7f, true, At(.1f), false));
+            Assert.False(s.Step(1.9f, true, At(.1f), false));
+            Assert.False(s.Step(2.1f, true, At(.1f), false));
+            Assert.False(s.Step(2.35f, true, At(.2f), false));
+            Assert.False(s.Step(2.55f, true, At(.2f), false));
+            Assert.False(s.Step(2.75f, true, At(.2f, 8), false));
+            Assert.False(s.Step(3, true, At(.2f, 8), false));
+            Assert.False(s.Step(3.2f, false, default, false));
+            Assert.False(s.Step(3.4f, true, At(.2f, 8), false));
+            Assert.False(s.Step(3.6f, true, At(.2f, 8), false));
+            Assert.False(s.Step(3.8f, true, At(.2f, 8), false));
+            Assert.True(s.Step(4.05f, true, At(.2f, 8), false));
+            Assert.False(s.Step(4.1f, false, default, false));
+        }
+
+        [Test]
+        public void FrameMonitorWarnsBeforeRejectingFrozenOrDiscontinuousCamera()
+        {
+            var frames = new RoomSession.FrameMonitor();
+            Assert.True(frames.Accept(0, 100, Quaternion.identity));
+            Assert.True(frames.Accept(.017f, 100, Quaternion.identity));
+            Assert.AreEqual(RoomSession.Signal.Stable, frames.Quality);
+            Assert.True(frames.Accept(.12f, 100, Quaternion.identity));
+            Assert.AreEqual(RoomSession.Signal.SlowFrames, frames.Quality);
+            Assert.False(frames.Accept(.31f, 100, Quaternion.identity));
+            Assert.True(frames.Accept(.32f, 200, Quaternion.identity));
+            Assert.False(frames.Accept(.33f, 199, Quaternion.identity));
+            Assert.True(frames.Accept(.34f, 300, Quaternion.identity));
+            Assert.False(frames.Accept(.36f, 310000300, Quaternion.identity));
+            Assert.False(frames.Accept(.37f, 0, Quaternion.identity));
+        }
+
+        [Test]
+        public void SignalRecoversAfterFastTurnAndHasPointCountHysteresis()
+        {
+            var frames = new RoomSession.FrameMonitor();
+            for (int i = 0; i < 3; i++) frames.ObservePoints(14);
+            frames.ObservePoints(20);
+            Assert.AreEqual(RoomSession.Signal.FewPoints, frames.Quality);
+            for (int i = 0; i < 3; i++) frames.ObservePoints(30);
+            Assert.AreEqual(RoomSession.Signal.Stable, frames.Quality);
+            var turn = Quaternion.Euler(0, 10, 0);
+            frames.Accept(0, 1, Quaternion.identity);
+            frames.Accept(.033f, 33000001, turn);
+            Assert.AreEqual(RoomSession.Signal.FastTurn, frames.Quality);
+            for (int i = 2; i <= 30; i++) Assert.True(frames.Accept(i * .033f, 33000000L * i + 1, turn));
+            Assert.AreEqual(RoomSession.Signal.Stable, frames.Quality);
+            frames.ObservePoints(0);
+            frames.Reset();
+            Assert.AreEqual(RoomSession.Signal.Stable, frames.Quality);
+        }
+
+        [Test]
+        public void IntermittentCloudsDoNotFlashQualityEveryQuarterSecond()
+        {
+            var frames = new RoomSession.FrameMonitor();
+            for (int i = 0; i < 20; i++)
+            {
+                frames.ObservePoints(i % 2 == 0 ? 0 : 45);
+                Assert.AreEqual(RoomSession.Signal.Stable, frames.Quality);
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                frames.ObservePoints(5);
+                frames.ObservePoints(-1);
+            }
+            Assert.AreEqual(RoomSession.Signal.FewPoints, frames.Quality);
+            for (int i = 0; i < 3; i++) frames.ObservePoints(-1);
+            Assert.AreEqual(RoomSession.Signal.Stable, frames.Quality);
         }
 
         [Test]
@@ -162,13 +289,9 @@ namespace SliceVR.XR.Tests
             s.Commit(At(0));
             s.Interrupt(0);
             var back = new Pose(Vector3.forward * 3.8f, Quaternion.Euler(0, 180, 0));
-            var lookUp = new Pose(back.position, Quaternion.Euler(-20, 180, 0));
-            s.Step(1, true, back, false);
-            s.Step(1.7f, true, back, false);
-            s.Step(2, true, lookUp, false);
-            s.Step(3.6f, true, lookUp, false);
-            s.Step(4, true, back, false);
-            Assert.True(s.Step(4.7f, true, back, false));
+            for (int i = 0; i < 18; i++)
+                Assert.False(s.Step(1 + i / 30f, true, back, false));
+            Assert.True(s.Step(1.65f, true, back, false));
             Assert.False(s.NeedsOrigin);
             s.Commit(back);
             Assert.AreEqual(3.8f, space.ToRig(back).position.z);
@@ -201,6 +324,33 @@ namespace SliceVR.XR.Tests
                 orbit.Sample(-toCenter);
                 Assert.That(orbit.Degrees, Is.EqualTo(-direction * i * .5f).Within(.01f));
             }
+        }
+
+        [Test]
+        public void ViewedSidesSurviveGapsWithoutCreatingAFullOrbit()
+        {
+            var orbit = new RoomPoseSpace.Orbit();
+            orbit.Observe(Vector3.back, Vector3.back);
+            orbit.Observe(Vector3.left * .49f, Vector3.right);
+            Assert.AreEqual(RoomPoseSpace.Sides.None, orbit.Viewed);
+            orbit.Observe(Vector3.back, Vector3.forward);
+            orbit.Observe(Vector3.right, Vector3.left);
+            orbit.Reset();
+            orbit.Observe(Vector3.forward, Vector3.back);
+            orbit.Observe(Vector3.zero, Vector3.back);
+            orbit.Observe(Vector3.left, Vector3.right);
+            Assert.AreEqual(RoomPoseSpace.Sides.Front | RoomPoseSpace.Sides.Right |
+                RoomPoseSpace.Sides.Back | RoomPoseSpace.Sides.Left, orbit.Viewed);
+            Assert.AreEqual(0, orbit.Degrees);
+            Assert.AreEqual(RoomPoseSpace.Sides.None, new RoomPoseSpace.Orbit().Viewed);
+        }
+
+        [TestCase(60, 80)]
+        [TestCase(110, 110)]
+        [TestCase(200, 190)]
+        public void RoomPlacementLimits(int cm, int expected)
+        {
+            Assert.AreEqual(expected, RoomPoseSpace.ClampBoxCm(cm));
         }
 
         [Test]

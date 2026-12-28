@@ -168,6 +168,43 @@ namespace SliceVR.Sandbox.Tests
                     Assert.IsTrue(tools.Calibration.TryHit(new Ray(rig.position, yaw * toolsOffset), 4, out _));
                 }
             }
+            ApplySample(Vector3.zero, Quaternion.identity);
+            menu.transform.parent.rotation = Quaternion.identity;
+            yield return new WaitForSecondsRealtime(.15f);
+            var row = menu.transform.Find("Khoảng cách hộp");
+            Assert.AreEqual(5, row.childCount);
+            var pointer = rig.GetComponent<GazePointer>();
+            pointer.Mode = InteractionMode.GazeOnly;
+            var gaze = row.GetChild(1).GetComponent<GazeTarget>();
+            rig.rotation = Quaternion.LookRotation(gaze.transform.position - rig.position);
+            float limit = Time.realtimeSinceStartup + 4f;
+            while (box.position.z > .81f && Time.realtimeSinceStartup < limit) yield return null;
+            Assert.That(box.position.z, Is.EqualTo(.8f).Within(.001f));
+            Assert.AreEqual(box.position, graph.position);
+            Assert.AreEqual(Vector3.zero, rig.position);
+            Assert.Greater(box.localScale.x, 0);
+            Assert.Less(box.localScale.x, scale.x);
+            var input = new GazeSession();
+            input.SetMode(InteractionMode.ControllerOnly);
+            foreach (Transform child in row) input.Register(child.GetComponent<GazeTarget>());
+            input.StepInput(null, .02f, new VRControlFrame { TabDown = true });
+            input.StepInput(null, .02f, new VRControlFrame { RotateRaw = Vector2.right });
+            Assert.AreSame(gaze, input.TabTarget);
+            input.StepInput(null, .02f, default);
+            input.StepInput(null, .02f, new VRControlFrame { RotateRaw = Vector2.right });
+            input.StepInput(null, .02f, new VRControlFrame { SelectDown = true });
+            Assert.That(box.position.z, Is.EqualTo(1.2f).Within(.001f));
+            row.GetChild(4).GetComponent<GazeTarget>().OnGazeSelect();
+            Assert.That(box.position.z, Is.EqualTo(1.3f).Within(.001f));
+            row.GetChild(0).GetComponent<GazeTarget>().OnGazeSelect();
+            Assert.That(box.position.z, Is.EqualTo(1.2f).Within(.001f));
+            row.GetChild(3).GetComponent<GazeTarget>().OnGazeSelect();
+            Assert.AreEqual(start, box.position);
+            Assert.AreEqual(scale, box.localScale);
+            menu.SetHidden(true);
+            Assert.False(gaze.IsAvailable);
+            menu.SetHidden(false);
+            Assert.True(gaze.IsAvailable);
             yield return new ExitPlayMode();
         }
     }

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace SliceVR.XR
 {
-    // Chỉ bật theo yêu cầu đo, không lưu khung camera.
+    // Mỗi lần khởi động Room có một cặp tệp riêng. Không lưu khung camera.
     internal sealed class RoomTrace : IDisposable
     {
         private StreamWriter _poses;
@@ -13,6 +13,13 @@ namespace SliceVR.XR
         private float _flushAt;
         private float _thermalAt;
         private int _epoch;
+        private int _boxCm = RoomPoseSpace.DefaultBoxCm;
+        public void Placement(int cm)
+        {
+            _boxCm = cm;
+            Event($"box_cm {cm}");
+        }
+        public bool Recording => _poses != null && _events != null;
 
         public static RoomTrace Open(string directory, RoomPoseSpace.Profile profile)
         {
@@ -21,10 +28,12 @@ namespace SliceVR.XR
             {
                 Directory.CreateDirectory(directory);
                 string path = Path.Combine(directory, DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));
-                trace._poses = new StreamWriter(path + ".csv");
-                trace._events = new StreamWriter(path + ".txt");
-                trace._poses.WriteLine("time,frame_ns,state,valid,epoch,cx,cy,cz,qx,qy,qz,qw,x,y,z,fx,fy,fz,raw_x,raw_y,raw_z");
+                trace._poses = new StreamWriter(File.Open(path + ".csv", FileMode.CreateNew, FileAccess.Write, FileShare.Read));
+                trace._events = new StreamWriter(File.Open(path + ".txt", FileMode.CreateNew, FileAccess.Write, FileShare.Read));
+                trace._poses.WriteLine("time,frame_ns,state,valid,epoch,cx,cy,cz,qx,qy,qz,qw,x,y,z,fx,fy,fz,raw_x,raw_y,raw_z,box_cm");
+                trace._poses.Flush();
                 trace.Event(profile == null ? "uncalibrated" : JsonUtility.ToJson(profile));
+                trace.Event("start " + Application.version);
                 return trace;
             }
             catch (Exception error) { trace.Stop(error); return null; }
@@ -36,10 +45,11 @@ namespace SliceVR.XR
             if (message == "origin" || message == "recenter") _epoch++;
             try
             {
+                if (message == "pause" || message == "camera_unavailable") _poses.Flush();
                 _events.WriteLine(FormattableString.Invariant($"{Time.unscaledTime:F4} {message}"));
                 _events.Flush();
             }
-            catch (IOException error) { Stop(error); }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { Stop(error); }
         }
 
         public void Frame(float now, long stamp, RoomSession.Phase state, bool valid,
@@ -54,7 +64,7 @@ namespace SliceVR.XR
                 var p = pose.position;
                 var f = pose.rotation * Vector3.forward;
                 var r = space.Uncorrected(sample);
-                _poses.WriteLine(FormattableString.Invariant($"{now:F5},{stamp},{state},{(valid ? 1 : 0)},{_epoch},{c.x:R},{c.y:R},{c.z:R},{q.x:R},{q.y:R},{q.z:R},{q.w:R},{p.x:R},{p.y:R},{p.z:R},{f.x:R},{f.y:R},{f.z:R},{r.x:R},{r.y:R},{r.z:R}"));
+                _poses.WriteLine(FormattableString.Invariant($"{now:F5},{stamp},{state},{(valid ? 1 : 0)},{_epoch},{c.x:R},{c.y:R},{c.z:R},{q.x:R},{q.y:R},{q.z:R},{q.w:R},{p.x:R},{p.y:R},{p.z:R},{f.x:R},{f.y:R},{f.z:R},{r.x:R},{r.y:R},{r.z:R},{_boxCm}"));
                 if (now >= _flushAt)
                 {
                     _poses.Flush();
@@ -67,7 +77,10 @@ namespace SliceVR.XR
                     Event(bridge.CallStatic<string>("environment", activity));
                 }
             }
-            catch (IOException error) { Stop(error); }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is AndroidJavaException)
+            {
+                Stop(error);
+            }
         }
 
         private void Stop(Exception error)

@@ -17,6 +17,7 @@ namespace SliceVR.XR
         private Quaternion _initialRotation;
         private Vector3 _initialScale;
         private float _scale = 1f;
+        private float _requestedScale = 1f;
         private float _highlightUntil;
         private bool _highlighted;
         public float Yaw { get; private set; }
@@ -71,14 +72,22 @@ namespace SliceVR.XR
         public void AdjustScale(float delta)
         {
             if (!_eye || !_frame || !float.IsFinite(delta)) return;
-            _scale += delta;
+            _requestedScale = Mathf.Clamp(_scale + delta, _minScale, _maxScale);
+            _scale = _requestedScale;
             Apply(true);
+        }
+
+        // Khi thay đổi vị trí đặt, tính lại khoảng hở cho cả hai mắt tại vị trí mới.
+        public void RefreshPlacement()
+        {
+            _scale = _requestedScale;
+            Apply(false);
         }
 
         public void ResetTransform()
         {
             Yaw = Pitch = 0;
-            _scale = 1f;
+            _scale = _requestedScale = 1f;
             Apply(true);
             YawChanged?.Invoke(Yaw);
         }

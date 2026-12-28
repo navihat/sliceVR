@@ -22,17 +22,25 @@ namespace SliceVR.XR
         private StereoControl _display;
         private bool _single;
         private float _nextDiagnostic;
+        private float _nextPoints;
+        private RoomSession.Signal _lastSignal;
         private string _lastDiagnostic;
         private bool _selected;
         private float _progress;
         private float _nextPermissionCheck;
         private float _releaseAt;
         private readonly RoomSession _session = new RoomSession();
+        private readonly RoomSession.CameraGate _camera = new RoomSession.CameraGate();
+        private readonly RoomSession.FrameMonitor _frames = new RoomSession.FrameMonitor();
+        public RoomSession.Signal Quality => _frames.Quality;
         private readonly float[] _values = new float[7];
         private AndroidJavaObject _activity;
         private AndroidJavaObject _buffer;
         private RoomPoseSpace _space;
         private RoomTrace _trace;
+        public bool Recording => _trace != null && _trace.Recording;
+        public void RecordPlacement(int cm) => _trace?.Placement(cm);
+        public void RecordSides(RoomPoseSpace.Sides viewed) => _trace?.Event($"viewed {viewed}");
         private bool _prefer60;
         private float _started;
         private float _downSince = -1;
@@ -59,6 +67,7 @@ namespace SliceVR.XR
         private readonly Text[] _eyes = new Text[2];
         private GameObject _cover;
         private bool _paused;
+        private bool _focused = true;
         private bool _failed;
         private bool _requested;
         private const string PermissionHint = "Cần quyền camera để định vị.\nCho phép camera trong cài đặt ứng dụng.";
@@ -114,7 +123,8 @@ namespace SliceVR.XR
             _calibrated = profile?.Valid == true;
             _space = new RoomPoseSpace(profile);
             Debug.Log(_calibrated ? "[Room] Đã bù tâm mắt" : "[Room] Chưa hiệu chuẩn, dùng tâm camera");
-            if (intent.Call<int>("getIntExtra", "slicevrRoomTrial", 0) == 1)
+            // Mở từ biểu tượng cũng ghi. Có thể tắt riêng cho lượt đo FPS qua ADB.
+            if (intent.Call<int>("getIntExtra", "slicevrRoomTrial", 1) != 0)
             {
                 _trace = RoomTrace.Open(path, _calibrated ? profile : null);
                 _pointer = GetComponent<GazePointer>();
@@ -155,12 +165,23 @@ namespace SliceVR.XR
         }
 
         private const string ExitHint = "\nNhìn ngang rồi cúi 60° trong 2 s để dùng 3DoF (chỉ xoay)";
-        private void Show(string message)
+        private void Show(string message, bool lost = false)
         {
             if (!_cover.activeSelf) _cover.SetActive(true);
-            if (_eyes[0].text != message) _eyes[0].text = _eyes[1].text = message;
+            if (_eyes[0].text == message) return;
+            _eyes[0].color = _eyes[1].color = lost
+                ? new Color32(255, 145, 130, 255) : new Color32(255, 216, 126, 255);
+            _eyes[0].text = _eyes[1].text = message;
         }
 
+        private static string LossHint(string reason) => reason switch
+        {
+            "INSUFFICIENT_LIGHT" => "Mất mốc · Thiếu sáng\nDừng lại, hướng máy về vùng sáng đã quét.",
+            "INSUFFICIENT_FEATURES" => "Mất mốc · Ít chi tiết\nDừng lại, hướng về đồ vật đã quét.",
+            "EXCESSIVE_MOTION" => "Mất mốc · Máy chuyển động nhanh\nDừng lại và giữ máy ổn định.",
+            "STALE" or "OUT_OF_ORDER" => "Mất mốc · Gián đoạn ảnh camera\nDừng lại và giữ máy ổn định.",
+            _ => LostHint
+        };
 
         private float _gridUntil;
         private GameObject _grid;
@@ -184,7 +205,7 @@ namespace SliceVR.XR
                     }
         }
 
-        private bool OpenCamera(float now)
+        private bool EnsureSession(float now)
         {
             if (_source != null && now < _nextPermissionCheck) return true;
             _nextPermissionCheck = now + 1f;
@@ -222,9 +243,42 @@ namespace SliceVR.XR
             return true;
         }
 
+        private bool OpenCamera(float now)
+        {
+            if (!_camera.Running && !_camera.CanOpen(now)) return false;
+            if (!EnsureSession(now)) return false;
+            if (_camera.Running) return true;
+            if (!_source.Call<bool>("resumeIfReady", _activity))
+            {
+                _camera.Retry(now);
+                _trace?.Event("camera_wait");
+                Show("Đang chờ camera · Giữ máy ổn định\nMở khóa màn hình và đóng ứng dụng khác đang dùng camera.");
+                return false;
+            }
+            _camera.Opened(now);
+            _lastDiagnostic = null;
+            _trace?.Event("camera_open");
+            return true;
+        }
+
+        private void SuspendCamera(float now)
+        {
+            _frames.Reset();
+            _views[0].enabled = _views[1].enabled = false;
+            _session.Interrupt(now);
+            _ready = _valid = _downArmed = _fallback = false;
+            _waitRelease = true;
+            _downSince = -1;
+            _nextPermissionCheck = 0;
+            if (!_failed) Show("Đang chờ camera\nHướng máy về khu vực đã quét.");
+            if (_source == null) return;
+            try { _source.Call("pause"); }
+            catch (AndroidJavaException) { Fail("Phiên định vị đã dừng."); }
+        }
+
         public void Poll(Quaternion imu)
         {
-            if (_paused || UsingImu) return;
+            if (!_camera.Foreground || UsingImu) return;
             float now = Time.unscaledTime;
             if (_grid)
             {
@@ -256,6 +310,19 @@ namespace SliceVR.XR
             {
                 if (!OpenCamera(now)) return;
                 _timestamp = _source.Call<long>("read");
+                if (_timestamp == -2 && _camera.WaitingForFrame(now))
+                {
+                    Show("Đang đợi hình ảnh từ camera…");
+                    return;
+                }
+                if (_timestamp == -2)
+                {
+                    _camera.Retry(now);
+                    SuspendCamera(now);
+                    _trace?.Event("camera_unavailable");
+                    _trace?.Frame(now, 0, _session.State, false, _sample, _space, _activity);
+                    return;
+                }
                 if (_timestamp < 0)
                 {
                     Fail("Mốc phòng đã hết hiệu lực. Mở lại Room để quét mới.");
@@ -266,31 +333,43 @@ namespace SliceVR.XR
                     var bytes = AndroidJNI.GetDirectByteBuffer(_buffer.GetRawObject());
                     bytes.Reinterpret<float>(1).CopyTo(_values);
                 }
-                _valid = _timestamp > 0 && RoomPoseSpace.TryConvert(_values, out _sample);
+                bool converted = _timestamp > 0 && RoomPoseSpace.TryConvert(_values, out _sample);
+                _valid = _frames.Accept(now, converted ? _timestamp : 0, _sample.rotation);
+                if (_valid) _camera.ReceivedPose();
                 bool preview = _session.State != RoomSession.Phase.Live;
                 bool plane = preview && RefreshPreview(now);
                 bool detected = _session.PlaneFound;
-                if (_session.NeedsOrigin && now >= _nextDiagnostic)
-                {
-                    _nextDiagnostic = now + 1f;
-                    string status = _valid ? "TRACKING" : _timestamp > 0 ? "INVALID_POSE" : _source.Call<string>("reason");
-                    if (_lastDiagnostic != status) Debug.Log($"[Room] Scan {status}");
-                    _lastDiagnostic = status;
-                }
                 _ready = _session.Step(now, _valid, _sample, plane);
                 if (!detected && _session.PlaneFound) Debug.Log("[Room] Đã nhận mặt phẳng");
                 var state = _session.State;
-                if (state != _previous)
+                if (state != _previous || _lastDiagnostic == null ||
+                    (_valid && _lastDiagnostic != "OK") || (!_valid && (now >= _nextDiagnostic || _lastDiagnostic == "OK")))
                 {
-                    string reason = _source.Call<string>("reason");
-                    string message = $"{state} {reason} Δm={_session.JumpMeters:F3} Δ°={_session.JumpDegrees:F1}";
-                    Debug.Log("[Room] " + message);
-                    _trace?.Event(message);
+                    _nextDiagnostic = now + .5f;
+                    string reason = _valid ? "OK" : converted ? "STALE" :
+                        _timestamp > 0 ? "INVALID_POSE" : _source.Call<string>("reason");
+                    if (state != _previous || reason != _lastDiagnostic)
+                    {
+                        string message = $"{state} {reason} Δm={_session.JumpMeters:F3} Δ°={_session.JumpDegrees:F1}";
+                        Debug.Log("[Room] " + message);
+                        _trace?.Event(message);
+                    }
+                    _lastDiagnostic = reason;
                     _previous = state;
                 }
                 _trace?.Frame(now, _timestamp, state, _valid, _sample, _space, _activity);
                 if (state == RoomSession.Phase.Live)
                 {
+                    if (now >= _nextPoints)
+                    {
+                        _nextPoints = now + .25f;
+                        _frames.ObservePoints(_source.Call<int>("recentPoints"));
+                    }
+                    if (Quality != _lastSignal)
+                    {
+                        _lastSignal = Quality;
+                        _trace?.Event($"signal {Quality}");
+                    }
                     if (_waitRelease)
                     {
                         var router = VRControlsRouter.Instance;
@@ -313,14 +392,9 @@ namespace SliceVR.XR
                             : _lastDiagnostic == "INSUFFICIENT_LIGHT" ? "Thiếu sáng · Hướng máy về vùng sáng hơn."
                             : SearchHint);
                         break;
-                    case RoomSession.Phase.Confirm:
-                        Show("Đã tìm lại mốc · Dừng và ngẩng 15–35°\nGiữ 1,5 s để tiếp tục tại vị trí mới.");
-                        break;
-                    case RoomSession.Phase.Level:
-                        Show("Nhìn ngang và giữ yên để tiếp tục.");
-                        break;
                     default:
-                        Show(_valid ? "Đã tìm lại mốc · Giữ yên" : LostHint);
+                        if (_valid) Show("Đã tìm lại mốc · Giữ yên 0,6 giây\nTự tiếp tục với gốc cũ.");
+                        else Show(LossHint(_lastDiagnostic), true);
                         break;
                 }
             }
@@ -368,7 +442,7 @@ namespace SliceVR.XR
         public bool Commit(out bool reset)
         {
             reset = false;
-            if (_paused) return false;
+            if (!_camera.Foreground) return false;
             if (_fallback)
             {
                 _fallback = false;
@@ -382,8 +456,7 @@ namespace SliceVR.XR
             else
             {
                 if (!_ready || !_valid) return false;
-                // Java giữ nguyên anchor suốt phiên. Kể cả sau xác nhận, giữ nguyên gốc
-                // để đồ thị không tự nhảy về trước mắt khi đang đi vòng.
+                // Chỉ tạo gốc lúc quét lần đầu, không đưa hộp về trước mắt sau phục hồi.
                 reset = _session.NeedsOrigin;
                 if (reset && !_space.Center(_sample)) return false;
                 _session.Commit(_sample);
@@ -409,21 +482,22 @@ namespace SliceVR.XR
 
         private void OnApplicationPause(bool paused)
         {
-            if (_paused == paused || UsingImu) return;
             _paused = paused;
-            _nextPermissionCheck = 0;
-            _trace?.Event(paused ? "pause" : "foreground");
-            if (paused)
-            {
-                _views[0].enabled = _views[1].enabled = false;
-                _session.Interrupt(Time.unscaledTime);
-                _ready = _valid = _downArmed = _fallback = false;
-                _downSince = -1;
-                if (!_failed) Show(LostHint + ExitHint);
-            }
-            if (_source == null) return;
-            try { _source.Call(paused ? "pause" : "resume"); }
-            catch (AndroidJavaException) { Fail("Phiên định vị đã dừng."); }
+            UpdateActivity();
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            _focused = focused;
+            UpdateActivity();
+        }
+
+        private void UpdateActivity()
+        {
+            float now = Time.unscaledTime;
+            if (UsingImu || !_camera.SetActivity(now, _paused, _focused)) return;
+            _trace?.Event(_camera.Foreground ? "foreground" : "pause");
+            if (!_camera.Foreground) SuspendCamera(now);
         }
 
         private void CloseCamera()

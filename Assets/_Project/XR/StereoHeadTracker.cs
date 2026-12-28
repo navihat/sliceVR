@@ -51,6 +51,21 @@ namespace SliceVR.XR
         public bool RoomBlocked { get; private set; }
         public bool RoomEnabled { get; private set; }
         public bool RoomLive { get; private set; }
+        public RoomSession.Signal RoomQuality { get; private set; }
+        public bool RoomRecording { get; private set; }
+        public void RecordRoomPlacement(int cm)
+        {
+#if UNITY_ANDROID
+            if (_room) _room.RecordPlacement(cm);
+#endif
+        }
+
+        public void RecordRoomSides(RoomPoseSpace.Sides viewed)
+        {
+#if UNITY_ANDROID
+            if (_room) _room.RecordSides(viewed);
+#endif
+        }
 #if UNITY_ANDROID
         private RoomTracking _room;
 #endif
@@ -129,6 +144,8 @@ namespace SliceVR.XR
                 Quaternion q = sensor != null && sensor.added && sensor.enabled
                     ? sensor.attitude.ReadValue() : default;
                 _room.Poll(SensorToUnity * new Quaternion(q.x, q.y, -q.z, -q.w));
+                RoomRecording = _room.Recording;
+                RoomQuality = _room.Quality;
                 RoomBlocked = _room.Blocked;
                 if (_room.Transition && !IsRecentering) _fade.TryBegin(this, EnterRoom);
                 RoomLive = _room.Live;

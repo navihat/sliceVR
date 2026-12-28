@@ -37,6 +37,9 @@ namespace SliceVR.Sandbox
         private Camera _roomRight;
         private int _directions;
         private Vector3 _boxOrigin;
+        private const string DistanceKey = "SliceVR.Duy.Room.BoxCm";
+        private GraphBoxManipulator _box;
+        private string _viewProgress = "Đã xem 0/4";
         private RoomPoseSpace.Orbit _orbit;
         private bool _measurementBusy;
         private StereoHeadTracker _tracker;
@@ -115,6 +118,7 @@ namespace SliceVR.Sandbox
             _graph.localScale = Vector3.one * .098f;
             container.AddComponent<GraphBoxWireframe>();
             var box = container.AddComponent<GraphBoxManipulator>();
+            _box = box;
             box.BindEyes(left, right);
             _tracker = GetComponent<StereoHeadTracker>();
             _tracker.EnableNeutralPose();
@@ -187,6 +191,11 @@ namespace SliceVR.Sandbox
                 AddDepthMark("Back mark", new Vector3(0, half.y, half.z), new Color32(100, 240, 255, 255), axis.sharedMaterial);
             }
             _exhibit.RoomView = true;
+            int cm = _tracker.RoomEnabled ? PlayerPrefs.GetInt(DistanceKey, RoomPoseSpace.DefaultBoxCm)
+                : RoomPoseSpace.DefaultBoxCm;
+            cm = RoomPoseSpace.ClampBoxCm(cm);
+            ApplyPlacement(cm);
+            _exhibit.BuildPlacement(cm, TryPlaceBox);
             _tracker.RoomCentered += CenterPanels;
             var overlay = new GameObject("Room mode", typeof(RectTransform), typeof(Canvas));
             overlay.transform.SetParent(transform, false);
@@ -199,7 +208,7 @@ namespace SliceVR.Sandbox
             {
                 var text = _roomStatus[i] = new GameObject("Tracking", typeof(RectTransform)).AddComponent<Text>();
                 text.rectTransform.SetParent(overlay.transform, false);
-                text.rectTransform.anchorMin = new Vector2(.5f * i + .05f, .902f);
+                text.rectTransform.anchorMin = new Vector2(.5f * i + .05f, .865f);
                 text.rectTransform.anchorMax = new Vector2(.5f * i + .45f, .98f);
                 text.rectTransform.offsetMin = text.rectTransform.offsetMax = Vector2.zero;
                 text.font = font;
@@ -210,6 +219,59 @@ namespace SliceVR.Sandbox
                 text.raycastTarget = false;
                 text.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
             }
+        }
+
+        private bool TryPlaceBox(int cm)
+        {
+            if (!CanCenter || !_exhibit.RoomView || _centerAt > 0 || _exhibit.Hidden) return false;
+            var next = new Vector3(_boxOrigin.x, _boxOrigin.y, cm / 100f);
+            // Không đặt hộp ngay tại mắt khi người xem đã rời điểm bắt đầu.
+            if (Vector3.Distance(_roomLeft.transform.position, next) < .7f ||
+                Vector3.Distance(_roomRight.transform.position, next) < .7f) return false;
+            ApplyPlacement(cm);
+            if (_tracker.RoomEnabled)
+            {
+                PlayerPrefs.SetInt(DistanceKey, cm);
+                PlayerPrefs.Save();
+            }
+            return true;
+        }
+
+        private void ApplyPlacement(int cm)
+        {
+            _boxOrigin.z = cm / 100f;
+            _graphContainer.transform.position = _boxOrigin;
+            _box.RefreshPlacement();
+            _orbit.Reset();
+            _tracker.RecordRoomPlacement(cm);
+            _nextStatus = 0;
+        }
+
+        private void ObserveBox()
+        {
+            if (!_tracker.RoomLive || !_graphContainer.activeInHierarchy)
+            {
+                _orbit.Reset();
+                return;
+            }
+            var previous = _orbit.Viewed;
+            _orbit.Observe(transform.position - _graph.position, transform.forward);
+            var viewed = _orbit.Viewed;
+            if (viewed == previous) return;
+            int count = 0;
+            string names = "";
+            void Include(RoomPoseSpace.Sides flag, string label)
+            {
+                if ((viewed & flag) == 0) return;
+                count++;
+                names += " · " + label;
+            }
+            Include(RoomPoseSpace.Sides.Front, "Trước");
+            Include(RoomPoseSpace.Sides.Right, "Phải");
+            Include(RoomPoseSpace.Sides.Back, "Sau");
+            Include(RoomPoseSpace.Sides.Left, "Trái");
+            _viewProgress = $"Đã xem {count}/4{names}";
+            _tracker.RecordRoomSides(viewed);
         }
 
         private void AddDepthMark(string label, Vector3 position, Color color, Material material)
@@ -235,18 +297,27 @@ namespace SliceVR.Sandbox
             _roomStatus[0].rectTransform.anchorMax = new Vector2(single ? .95f : .45f, .98f);
             _roomStatus[1].enabled = !single;
             bool live = _tracker.RoomEnabled && !_tracker.RoomBlocked;
+            string quality = _tracker.RoomQuality switch
+            {
+                RoomSession.Signal.FewPoints => "Ít chi tiết",
+                RoomSession.Signal.SlowFrames => "Ảnh chậm",
+                RoomSession.Signal.FastTurn => "Quay chậm lại",
+                _ => "Ổn định"
+            };
             var offset = transform.position - _graph.position;
             Vector3 cm = transform.localPosition * 100f;
             int angle = Mathf.RoundToInt(Mathf.Abs(_orbit.Degrees));
+            string logging = _tracker.RoomRecording ? "Đang ghi" : "Không ghi";
             bool rear = offset.z > 0 && Mathf.Abs(offset.x) < Mathf.Abs(offset.z);
             string side = Mathf.Abs(offset.x) > Mathf.Abs(offset.z)
                 ? (offset.x > 0 ? "Phải" : "Trái") : (offset.z > 0 ? "Sau" : "Trước");
             string message = !_tracker.RoomEnabled ? "3DoF   ·   Chỉ xoay, không theo dõi vị trí"
                 : !live ? "6DoF   ·   Nhả nút và đưa cần về giữa"
-                : $"6DoF   ·   {offset.magnitude:F2} m   ·   {side}   ·   Vòng {angle}°\nNgang {cm.x:+0;-0;0}   ·   Cao {cm.y:+0;-0;0}   ·   Tiến {cm.z:+0;-0;0} cm";
+                : $"6DoF · {quality} · {offset.magnitude:F2} m · {side} · Vòng {angle}°\n{_viewProgress}\n{logging} · Ngang {cm.x:+0;-0;0} · Cao {cm.y:+0;-0;0} · Tiến {cm.z:+0;-0;0} cm";
             foreach (var text in _roomStatus)
             {
-                text.color = live ? new Color32(102, 255, 205, 255) : new Color32(255, 185, 85, 255);
+                text.color = live && _tracker.RoomQuality == RoomSession.Signal.Stable
+                    ? new Color32(102, 255, 205, 255) : new Color32(255, 195, 90, 255);
                 text.text = message;
             }
             if (!live) return;
@@ -282,6 +353,7 @@ namespace SliceVR.Sandbox
         {
             _uiOrigin.rotation = Quaternion.identity;
             _exhibit.RoomView = _tracker.RoomEnabled;
+            _box.RefreshPlacement();
             _moved = _visitedBack = false;
             _orbit.Reset();
             _directions = 0;
@@ -432,8 +504,7 @@ namespace SliceVR.Sandbox
             // Khóa lệnh khi đang chờ nhả nút, nhưng bảng vẫn theo tâm mắt và nhãn vẫn đọc được.
             if (_axisLabels != null)
             {
-                if (_tracker.RoomLive) _orbit.Sample(transform.position - _graph.position);
-                else _orbit.Reset();
+                ObserveBox();
                 ShowRoomStatus();
                 foreach (var label in _axisLabels)
                     if (label) label.transform.rotation = transform.rotation;

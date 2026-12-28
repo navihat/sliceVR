@@ -6,17 +6,34 @@ namespace SliceVR.XR
     // Hệ toạ độ của anchor không thay đổi khi căn lại. Chỉ thay gốc và hướng của Rig.
     public sealed class RoomPoseSpace
     {
+        public const int DefaultBoxCm = 190;
+        public static int ClampBoxCm(int cm) => Math.Clamp(cm, 80, DefaultBoxCm);
+
+        [Flags]
+        public enum Sides { None = 0, Front = 1, Right = 2, Back = 4, Left = 8 }
+
         // Góc tích lũy trên mặt phẳng sàn. Không lấy yaw của máy hay góc xoay đồ thị.
         public sealed class Orbit
         {
             private bool _started;
             private float _lastBearing;
             public float Degrees { get; private set; }
+            public Sides Viewed { get; private set; }
 
+            // Chỉ ngắt cung hiện tại. Các mặt đã xem thuộc cả phiên khám phá.
             public void Reset()
             {
                 _started = false;
                 Degrees = 0;
+            }
+
+            public void Observe(Vector3 fromCenter, Vector3 forward)
+            {
+                Sample(fromCenter);
+                if (!_started || Vector3.Dot(forward, -fromCenter.normalized) <= .8f) return;
+                Viewed |= Mathf.Abs(fromCenter.x) > Mathf.Abs(fromCenter.z)
+                    ? (fromCenter.x > 0 ? Sides.Right : Sides.Left)
+                    : (fromCenter.z > 0 ? Sides.Back : Sides.Front);
             }
 
             public void Sample(Vector3 fromCenter)

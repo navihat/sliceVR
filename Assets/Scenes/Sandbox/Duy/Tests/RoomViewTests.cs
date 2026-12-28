@@ -69,6 +69,42 @@ namespace SliceVR.Sandbox.Tests
             Assert.AreEqual(start, box.position);
             Assert.Less(Vector3.Distance(labOffset, button.transform.position - rig.position), .0001f);
             Assert.IsTrue(tools.Calibration.TryHit(new Ray(rig.position, rig.forward), 4, out _));
+            rig.GetComponent<DuySandbox>().EnableRoomView();
+            var labels = graph.GetComponentsInChildren<TextMesh>();
+            Assert.GreaterOrEqual(labels.Length, 3);
+            var center = new Vector3(start.x, 0, start.z);
+            foreach (int direction in new[] { 1, -1 })
+            {
+                for (int i = 0; i <= 12; i++)
+                {
+                    var yaw = Quaternion.Euler(0, direction * i * 30, 0);
+                    rig.SetPositionAndRotation(center - yaw * Vector3.forward * 1.9f, yaw);
+                    int frame = Time.frameCount;
+                    yield return new WaitUntil(() => Time.frameCount > frame);
+                    Assert.AreEqual(start, graph.position);
+                    foreach (var eye in eyes)
+                    {
+                        var projection = eye.WorldToViewportPoint(graph.position);
+                        Assert.That(projection.x, Is.InRange(.4f, .6f));
+                        Assert.That(projection.z, Is.EqualTo(1.9f).Within(.001f));
+                    }
+                    foreach (var label in labels)
+                        Assert.Greater(Vector3.Dot(label.transform.forward, rig.forward), .999f);
+                    if (i != 6 && i != 12) continue;
+                    menu.SetHidden(true);
+                    rig.rotation = yaw * Quaternion.Euler(-29, 0, 0);
+                    yield return new WaitForSecondsRealtime(.15f);
+                    var show = menu.transform.Find("Hiện bảng").GetComponent<GazeTarget>();
+                    Assert.IsTrue(show.isActiveAndEnabled);
+                    Assert.IsTrue(show.TryHit(new Ray(rig.position, rig.forward), 4, out _));
+                    // Dùng chính đường nhìn giữ trên Rig, tránh gọi thẳng UnityEvent của nút.
+                    float deadline = Time.realtimeSinceStartup + 4f;
+                    while (menu.Hidden && Time.realtimeSinceStartup < deadline) yield return null;
+                    Assert.False(menu.Hidden);
+                    Assert.Less(Vector3.Distance(yaw * labOffset, button.transform.position - rig.position), .0001f);
+                    Assert.IsTrue(tools.Calibration.TryHit(new Ray(rig.position, yaw * toolsOffset), 4, out _));
+                }
+            }
             yield return new ExitPlayMode();
         }
     }

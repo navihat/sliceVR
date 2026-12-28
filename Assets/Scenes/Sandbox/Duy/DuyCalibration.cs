@@ -44,7 +44,7 @@ namespace SliceVR.Sandbox
             _settings.VrAvailable = true;
             _settings.ShowVr(true);
             if (!_panel) CreatePanel(pointer);
-            _panel.transform.position = pointer.transform.position + Vector3.forward * 1.65f;
+            _panel.transform.position = pointer.transform.position + transform.forward * 1.65f;
             _panel.ShowBindings();
             SetSandboxView(true);
         }

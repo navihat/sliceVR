@@ -27,6 +27,7 @@ namespace SliceVR.Sandbox
         private DuyCalibration _calibration;
         private GameObject _graphContainer;
         private Transform _uiOrigin;
+        private TextMesh[] _axisLabels;
         private bool _measurementBusy;
         private StereoHeadTracker _tracker;
         private VRParkShortcutBridge _shortcuts;
@@ -121,6 +122,7 @@ namespace SliceVR.Sandbox
             menu.transform.SetParent(_uiOrigin, false);
             _exhibit = menu.AddComponent<ExhibitControls>();
             _exhibit.Build(_pointer, _router, _panel, _lab);
+            if (_tracker.RoomEnabled) EnableRoomView();
             _panel.Calibration.Select.AddListener(OpenCalibration);
             _panel.TargetAt(0).Select.AddListener(() => box.StepYaw(-1));
             _panel.TargetAt(1).Select.AddListener(() => box.StepPitch(-1));
@@ -157,6 +159,26 @@ namespace SliceVR.Sandbox
             shortcuts.OnD.AddListener(CenterNow);
         }
 
+        public void EnableRoomView()
+        {
+            if (_axisLabels != null) return;
+            _axisLabels = _graph.GetComponentsInChildren<TextMesh>(true);
+            _exhibit.RoomView = true;
+            _tracker.RoomCentered += CenterPanels;
+        }
+
+        private void CenterPanels()
+        {
+            _uiOrigin.rotation = Quaternion.identity;
+            _exhibit.RoomView = _tracker.RoomEnabled;
+            Physics.SyncTransforms();
+        }
+
+        private void OnDestroy()
+        {
+            if (_tracker) _tracker.RoomCentered -= CenterPanels;
+        }
+
         private void ReadDoubleTap(float now)
         {
             var touch = Touchscreen.current?.primaryTouch;
@@ -189,7 +211,7 @@ namespace SliceVR.Sandbox
         }
 
         private bool CanCenter => !_recorder.Busy && !_router.SettingsModalOpen &&
-            !_tracker.IsRecentering && !_stereo.IsSwitching && Time.timeScale > 0f;
+            !_tracker.RoomBlocked && !_tracker.IsRecentering && !_stereo.IsSwitching && Time.timeScale > 0f;
 
         private void RequestCenter()
         {
@@ -237,7 +259,8 @@ namespace SliceVR.Sandbox
                 : _centerErrorUntil > now ? "Dựng máy và thử lại"
                 : _tracker.WaitingForNeutral ? "Giữ máy ngang, nhìn thẳng"
                 : null;
-            _panel.ShowCenterHint(transform, CanCenter, message, _pointer);
+            // Đứng phía sau hộp là tư thế hợp lệ. Tránh đưa nút cứu hộ vào giữa đồ thị.
+            _panel.ShowCenterHint(transform, CanCenter && !_exhibit.RoomView, message, _pointer);
         }
 
         private void OpenCalibration()
@@ -291,6 +314,19 @@ namespace SliceVR.Sandbox
         private void LateUpdate()
         {
             if (!_panel) return;
+            if (_tracker.RoomBlocked)
+            {
+                ResetTouches();
+                if (_centerAt > 0f)
+                {
+                    _centerAt = 0;
+                    _pointer.enabled = _shortcuts.enabled = true;
+                }
+                return;
+            }
+            if (_axisLabels != null)
+                foreach (var label in _axisLabels)
+                    if (label) label.transform.rotation = transform.rotation;
             // Sau Update của StereoHeadTracker, trước LateUpdate của GazePointer.
             // Cập nhật cả khi bảng ẩn hoặc đang gán nút để tránh nhảy vị trí khi mở lại.
             if (!_uiOrigin.position.Equals(transform.position))

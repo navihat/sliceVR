@@ -25,10 +25,13 @@ namespace SliceVR.Sandbox
         private Quaternion _showDirection;
         private bool _lookedAway;
         public bool Hidden { get; private set; }
+        public bool RoomView { get; set; }
+        private StereoHeadTracker _tracker;
 
         public void Build(GazePointer pointer, VRControlsRouter router, GraphGazePanel tools, ControlPanelController lab)
         {
             _pointer = pointer;
+            _tracker = pointer.GetComponent<StereoHeadTracker>();
             _router = router;
             _tools = tools;
             _lab = lab;
@@ -92,6 +95,11 @@ namespace SliceVR.Sandbox
 
         public void SetHidden(bool hide)
         {
+            if (RoomView && !hide && StereoHeadTracker.TryGetYawCorrection(_pointer.transform.rotation, out var yaw))
+            {
+                transform.parent.rotation = Quaternion.Inverse(yaw);
+                Physics.SyncTransforms();
+            }
             Hidden = hide;
             _lookedAway = false;
             _tabStart = -1;
@@ -106,6 +114,11 @@ namespace SliceVR.Sandbox
         private void LateUpdate()
         {
             if (!_pointer || !_pointer.enabled || !_router) return;
+            if (_tracker && (_tracker.RoomBlocked || _tracker.IsRecentering))
+            {
+                _tabStart = -1;
+                return;
+            }
             if (_pointer.Mode == InteractionMode.ControllerOnly && !HasController)
                 SelectMode(InteractionMode.Combined);
             var frame = _router.Current;
@@ -113,11 +126,12 @@ namespace SliceVR.Sandbox
             else if (frame.TabDown) _tabStart = Time.unscaledTime;
             else if (_tabStart >= 0 && Time.unscaledTime - _tabStart >= 1f) SetHidden(!Hidden);
 
-            if (Hidden)
+            bool behind = RoomView && Vector3.Dot(_pointer.transform.forward, transform.parent.forward) < .2f;
+            if (Hidden || behind)
             {
                 var head = _pointer.transform;
                 var show = _targets[4].gameObject;
-                if (head.forward.y < .20f) _lookedAway = true;
+                if (behind || head.forward.y < .20f) _lookedAway = true;
                 bool visible = (_lookedAway && head.forward.y > .28f) ||
                     (_pointer.Mode != InteractionMode.GazeOnly && (frame.TabDown || _pointer.TabTarget != null));
                 if (visible)
@@ -128,11 +142,13 @@ namespace SliceVR.Sandbox
                     show.transform.SetPositionAndRotation(head.position + rotation * Vector3.forward * 1.8f, rotation);
                 }
                 if (show.activeSelf != visible) show.SetActive(visible);
-                _cursor.enabled = visible;
+                _cursor.enabled = visible || !Hidden;
             }
             else
             {
+                if (_targets[4].gameObject.activeSelf) _targets[4].gameObject.SetActive(false);
                 _hint.text = Time.unscaledTime < _warningUntil ? "Kết nối tay cầm trước khi chuyển chế độ" :
+                    RoomView ? "Ngẩng lên để gọi bảng ở phía sau · Giữ Tab 1 s để ẩn/hiện" :
                     _pointer.Mode == InteractionMode.ControllerOnly ? "Tab chọn mục · Gạt cần để di chuyển · Bấm Chọn · Giữ Tab 1 s để ẩn/hiện" :
                     _pointer.Mode == InteractionMode.GazeOnly ? "Nhìn giữ để chọn · Ngẩng lên để hiện lại bảng" :
                     "Nhìn giữ hoặc Tab, gạt cần rồi bấm Chọn · Giữ Tab 1 s để ẩn/hiện";

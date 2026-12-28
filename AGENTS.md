@@ -20,7 +20,8 @@ Assets/Plugins/    thư viện ngoài (NCalc.dll)
 Assets/Scenes/     Main.unity (build APK) và Sandbox/<Tên>.unity; script chỉ dùng cho sandbox để ở Sandbox/<Tên>/
 Docs/team/         quy ước nhóm — đọc trước khi làm việc
 Docs/decisions/    quyết định đã thống nhất với nhóm/giảng viên — DECISIONS.md là bản tóm tắt
-Docs/planning/     đề cương, ý tưởng, phạm vi
+Docs/planning/     đề cương, ý tưởng, phạm vi (chỉ cấp dự án, không để kế hoạch của task nhỏ)
+Docs/technical/    thử nghiệm, kết quả đo, hướng dẫn kỹ thuật; mỗi chủ đề một file
 Docs/sprints/      lộ trình và kế hoạch từng tuần
 ```
 
@@ -72,4 +73,5 @@ Chạy test EditMode không cần mở Editor (đóng Unity Editor trước):
 - `Docs/planning/de-cuong-AC4010.md` — yêu cầu môn học, ánh xạ CLO và chương sang tính năng
 - `Docs/planning/tieu-chi-cham-diem.md` — bảng tiêu chí chấm điểm project
 - `Docs/planning/y-tuong-du-an.md` — tính năng theo 3 tầng, phạm vi, phần dùng lại từ 3d_grapher
+- `Docs/technical/xr-room-6dof.md` — đo Main 3DoF và thử nghiệm Room 6DoF trên Pixel 4 XL
 - `Docs/decisions/DECISIONS.md` — quyết định đã chốt; ưu tiên hơn tài liệu planning khi mâu thuẫn

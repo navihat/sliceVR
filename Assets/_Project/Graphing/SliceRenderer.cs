@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using SliceVR.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -10,7 +12,7 @@ namespace SliceVR.Graphing
     /// TODO: thay chạm màn hình bằng nhìn giữ (quy tắc 8) khi có module UI.
     /// </summary>
     [RequireComponent(typeof(LineRenderer))]
-    public class SliceRenderer : MonoBehaviour
+    public class SliceRenderer : MonoBehaviour, IGraphSection
     {
         public enum SliceAxis
         {
@@ -32,6 +34,12 @@ namespace SliceVR.Graphing
 
         private LineRenderer _line;
         private Vector3[] _positions;
+        private Mesh _section;
+        private readonly List<Vector3> _vertices = new List<Vector3>();
+        private readonly List<int> _triangles = new List<int>();
+        private readonly List<Vector3> _ribbon = new List<Vector3>();
+        private readonly List<int> _indices = new List<int>();
+        private readonly List<Color32> _colors = new List<Color32>();
 
         private void Awake()
         {
@@ -42,12 +50,13 @@ namespace SliceVR.Graphing
 
         private void Update()
         {
-            if (!_surface.HasFunction)
+            if (_section || !_surface.HasFunction)
             {
                 return;
             }
 
-            if (TapPressedThisFrame())
+            // Chạm đổi trục chỉ dành cho demo tự chạy. Main dùng chạm đúp để căn hướng.
+            if (_animate && TapPressedThisFrame())
             {
                 _axis = _axis == SliceAxis.X ? SliceAxis.Y : SliceAxis.X;
             }
@@ -60,6 +69,71 @@ namespace SliceVR.Graphing
 
             UpdatePlane(range);
             UpdateCurve(range);
+        }
+
+        public string Draw(string expression, float range, float zLimit)
+        {
+            var error = _surface.Draw(expression, range, zLimit);
+            if (error != null) return error;
+            _surface.SurfaceMesh.GetVertices(_vertices);
+            _surface.SurfaceMesh.GetTriangles(_triangles, 0);
+            if (!_section)
+            {
+                _line.enabled = false;
+                var curve = new GameObject("Section", typeof(MeshFilter), typeof(MeshRenderer));
+                curve.transform.SetParent(_surface.transform, false);
+                _section = new Mesh { name = "Section" };
+                _section.MarkDynamic();
+                curve.GetComponent<MeshFilter>().sharedMesh = _section;
+                curve.GetComponent<MeshRenderer>().sharedMaterial = _line.sharedMaterial;
+            }
+            return null;
+        }
+
+        public void Cut(SectionAxis axis, float value, List<Vector2[]> segments)
+        {
+            // Tọa độ toán (x,y,z) tương ứng Unity (x,z,y).
+            bool x = axis == SectionAxis.X, z = axis == SectionAxis.Z;
+            int component = x ? 0 : z ? 1 : 2;
+            Vector3 normal = x ? Vector3.right : z ? Vector3.up : Vector3.forward;
+            _plane.localPosition = normal * value;
+            _plane.localRotation = z ? Quaternion.Euler(90, 0, 0) :
+                x ? Quaternion.Euler(0, 90, 0) : Quaternion.identity;
+            _plane.localScale = new Vector3(2 * _surface.Range, 2 * (z ? _surface.Range : _surface.ZLimit), 1);
+            segments.Clear();
+            _ribbon.Clear();
+            _indices.Clear();
+            _colors.Clear();
+            for (int i = 0; i < _triangles.Count; i += 3)
+            {
+                if (!SectionGeometry.Intersect(_vertices[_triangles[i]], _vertices[_triangles[i + 1]],
+                    _vertices[_triangles[i + 2]], component, value, out var a, out var b)) continue;
+                segments.Add(new[] { Project(a), Project(b) });
+                // Hai dải vuông góc để đường không biến mất khi nhìn dọc mặt phẳng.
+                AddRibbon(a, b, normal * .023f);
+                AddRibbon(a, b, Vector3.Cross(normal, b - a).normalized * .023f);
+            }
+            _section.Clear();
+            _section.SetVertices(_ribbon);
+            _section.SetColors(_colors);
+            _section.SetTriangles(_indices, 0);
+
+            Vector2 Project(Vector3 point) => new Vector2(x ? point.z : point.x, z ? point.z : point.y);
+        }
+
+        private void AddRibbon(Vector3 a, Vector3 b, Vector3 width)
+        {
+            int i = _ribbon.Count;
+            _ribbon.Add(a - width); _ribbon.Add(a + width);
+            _ribbon.Add(b - width); _ribbon.Add(b + width);
+            for (int k = 0; k < 4; k++) _colors.Add(new Color32(255, 85, 25, 255));
+            _indices.Add(i); _indices.Add(i + 1); _indices.Add(i + 2);
+            _indices.Add(i + 1); _indices.Add(i + 3); _indices.Add(i + 2);
+        }
+
+        private void OnDestroy()
+        {
+            if (_section) Destroy(_section);
         }
 
         private static bool TapPressedThisFrame()

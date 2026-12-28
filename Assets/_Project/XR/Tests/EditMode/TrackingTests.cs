@@ -8,6 +8,30 @@ namespace SliceVR.XR.Tests
 {
     public sealed class TrackingTests
     {
+        [TestCase(0, false)]
+        [TestCase(180, false)]
+        [TestCase(-90, true)]
+        [TestCase(90, true)]
+        [TestCase(72, true)]
+        public void LandscapeDetectionUsesPhysicalPhoneAxes(float roll, bool landscape)
+        {
+            var pose = Quaternion.Euler(25, -120, roll);
+            Assert.AreEqual(landscape, StereoHeadTracker.IsLandscapePose(pose));
+        }
+
+        [Test]
+        public void SecondNeutralPoseReplacesPreviousMountAndKeepsHeadRoll()
+        {
+            var first = Quaternion.Euler(8, -70, 90);
+            var second = Quaternion.Euler(-22, 130, 74);
+            Assert.IsTrue(StereoHeadTracker.TryGetNeutralPose(first, out var heading, out var mount));
+            Assert.Greater(Quaternion.Angle(Quaternion.identity, heading * second * mount), 5f);
+            Assert.IsTrue(StereoHeadTracker.TryGetNeutralPose(second, out heading, out mount));
+            Assert.Less(Quaternion.Angle(Quaternion.identity, heading * second * mount), .05f);
+            var roll = Quaternion.AngleAxis(12, Quaternion.Inverse(heading) * Vector3.forward);
+            Assert.Less(Quaternion.Angle(Quaternion.Euler(0, 0, 12), heading * roll * second * mount), .05f);
+        }
+
         [TestCase(179f, -18f, 90f)]
         [TestCase(-105f, 32f, -88f)]
         [TestCase(38f, -5f, 8f)]

@@ -2,7 +2,8 @@
     "name": "SliceVR.Graphing",
     "rootNamespace": "SliceVR.Graphing",
     "references": [
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "SliceVR.Core"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -29,6 +29,28 @@ namespace SliceVR.XR.Tests
         }
 
         [Test]
+        public void AbsoluteYawPreservesPitchAndDoesNotApplyTwice()
+        {
+            var root = new GameObject("Graph box");
+            try
+            {
+                var box = root.AddComponent<GraphBoxManipulator>();
+                typeof(GraphBoxManipulator).GetMethod("Awake", System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.NonPublic).Invoke(box, null);
+                box.RotateStep(0, 1);
+                int updates = 0;
+                box.YawChanged += _ => updates++;
+                box.SetModelRotationYaw(-45f);
+                box.SetModelRotationYaw(315f);
+                Assert.AreEqual(315f, box.Yaw);
+                Assert.AreEqual(45f, box.Pitch);
+                Assert.AreEqual(1, updates);
+                Assert.Less(Quaternion.Angle(Quaternion.Euler(45f, -45f, 0f), root.transform.rotation), .1f);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        [Test]
         public void StickRepeatsOnlyAfterCooldownAndRearmsOnRelease()
         {
             var root = new GameObject("Shortcut test");

@@ -1,6 +1,85 @@
-# Nhật ký đo thử XR của Duy · Sprint 02
+# Nhật ký đo thử XR của Duy · Sprint 02–03
 
-**Chưa có số đo từ điện thoại hoặc kính thật.** Các ô trống chờ đo trên thiết bị. Không dùng dữ liệu giả lập từ Unity để điền. CSV lưu ở `Builds/DuyTracking` (Editor) hoặc `Application.persistentDataPath/DuyTracking` (Android).
+Các ô trống chờ đo trên thiết bị. Không dùng dữ liệu giả lập từ Unity để điền. CSV lưu ở `Builds/DuyTracking` (Editor) hoặc `Application.persistentDataPath/DuyTracking` (Android).
+
+## Sprint 03 · Pixel 4 XL, Main 0.9.3, 27/12/2026
+
+- Máy chạy Android 13, cắm USB, màn hình ngang 3040 × 1440 ở 90 Hz. Bản thử nội bộ `vn.slicevr.main.xrtest`, versionCode 12, ARM64 IL2CPP. Trước khi mở phiên đo lúc 22 giờ 54 (UTC+7), pin 56%, nhiệt độ pin 32,2 °C, trạng thái nhiệt Android 0.
+- Main hiển thị hai mắt, IPD ảo 64 mm, FOV dọc 80°, tắt lọc con trỏ, dung sai 0°. Các tệp lấy từ máy được giữ ngoài Git tại `Builds/DuyTracking/Main-0.9.3`.
+
+### Tốc độ hiển thị khi chờ căn hướng
+
+Máy đặt gần nằm ngửa, không thao tác. Cảnh mặc định có mặt yên ngựa, bảng điều khiển và thiết diện 2D. Lấy thời điểm trình khung hình từ cột thứ hai của `dumpsys SurfaceFlinger --latency` trên lớp SurfaceView BLAST của Main. Bỏ mốc trùng và các mốc chưa được trình. Chia 90 giây cuối thành ba khoảng 30 giây liên tiếp. Đây là số khung hình thực sự hiển thị khi cảnh đứng yên, chưa đo khi người dùng quay đầu hoặc đổi hàm.
+
+| Khoảng | Khung hình | FPS | Trung vị Δt (ms) | P95 Δt (ms) | Δt lớn nhất (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0–30 s | 1343 | 44,77 | 22,33 | 22,39 | 33,52 |
+| 30–60 s | 1344 | 44,80 | 22,33 | 33,49 | 33,53 |
+| 60–90 s | 1344 | 44,80 | 22,33 | 33,47 | 33,53 |
+
+Trung bình 4031 khung hình / 90 giây = **44,79 FPS**, dưới mục tiêu 60 FPS. Chưa đủ dữ liệu để kết luận nguyên nhân. Lần sau đo đối chứng cùng cảnh ở 60 Hz. Tần số quan sát IMU được tính riêng từ CSV theo vết.
+
+## Đo lại trên giá · Pixel 4 XL, Main 0.9.4, 28/12/2026
+
+Máy dựng ngang, giữ yên và kết nối USB. Android 13, màn hình 90 Hz, hai mắt, IPD ảo 64 mm, FOV dọc 80°, dung sai con trỏ 0°. Dùng bản ARM64 IL2CPP `0.9.4-main`, versionCode 13. Tên tệp dùng UTC, thời điểm trong nhật ký dùng UTC+7. Dữ liệu gốc và mã kiểm tra lưu ngoài Git tại `Builds/DuyTracking/Main-0.9.4`.
+
+### Dao động hướng nhìn trên giá
+
+Ba lượt 30 giây từ 00:54:58 đến 00:56:43. Mỗi lượt có 5 giây chuẩn bị. Giữ mốc chữ thập cố định trong phòng, tạm dừng thao tác với bảng và phím tắt trong lúc đo. Không áp dụng lọc lên con trỏ. One Euro vẫn tính hướng đã lọc song song, với minCutoff 1,5 Hz và beta 4.
+
+| Lượt | Tệp gốc | Giây | Mẫu hợp lệ | Hz | RMS gốc (°) | RMS lọc (°) | P95 gốc (°) | P95 lọc (°) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | `20261227_175533_266_StationaryJitter.csv` | 30,015 | 1346/1346 | 44,812 | 0,009708 | 0,009381 | 0,015597 | 0,015234 |
+| 2 | `20261227_175608_389_StationaryJitter.csv` | 30,013 | 1346/1346 | 44,814 | 0,023166 | 0,023145 | 0,038112 | 0,037858 |
+| 3 | `20261227_175643_510_StationaryJitter.csv` | 30,011 | 1346/1346 | 44,816 | 0,018393 | 0,018508 | 0,031062 | 0,030702 |
+
+Trung bình RMS của ba lượt là **0,017089°** với hướng gốc và **0,017011°** với hướng lọc. Trung vị P95 gốc là 0,031062°. RMS tính quanh hướng trung bình nên gồm cả phần trôi chậm. Để kiểm tra thêm, khớp đường thẳng theo thời gian riêng cho yaw và góc nâng rồi tính RMS của phần dư hai góc theo xấp xỉ góc nhỏ. Kết quả ba lượt lần lượt là 0,00776°, 0,00774° và 0,00753°. Mức dao động còn lại gần nhau hơn khi bỏ xu thế tuyến tính.
+
+Đây là số đo đối chứng trên giá. Chưa có dao động đầu người nên chưa dùng các giá trị này để đặt dung sai cho thao tác nhìn giữ trên kính.
+
+### S3-20 · Đo lại độ trôi yaw trong cùng phiên
+
+Mở lại Main sau khi đo rung. Từ 00:56:48 đến 01:03:04, ứng dụng chạy liên tục, không có Recenter hoặc thay đổi Stereo trong ba lượt trôi. Máy chờ 5 giây trước mỗi lượt. Nhiệt độ pin 31,7 °C đầu phiên và 31,3 °C cuối phiên, trạng thái nhiệt Android 0. Cảm biến gia tốc cho giá trị xấp xỉ (9,71, −0,18, 1,19) m/s² lúc kiểm tra tư thế đầu phiên và trong lượt cuối.
+
+| Lượt | Tệp gốc | Giây | Mẫu hợp lệ | Hz | Δ yaw (°) | Trôi (°/phút) | Δt lớn nhất (ms) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | `20261227_175853_879_Drift.csv` | 120,013 | 5379/5379 | 44,812 | +1,702431 | +0,851120 | 24,156 |
+| 2 | `20261227_180059_083_Drift.csv` | 120,004 | 5379/5379 | 44,815 | +0,663638 | +0,331808 | 24,470 |
+| 3 | `20261227_180304_272_Drift.csv` | 120,013 | 5380/5380 | 44,820 | +0,088587 | +0,044289 | 24,334 |
+
+Trung bình độ lớn tốc độ trôi **0,409°/phút**, trung vị **0,332°/phút**. Tính từ CSV gốc, góc thay đổi tổng cộng +2,509° từ mẫu đầu tới mẫu cuối, tính cả hai khoảng chờ. Không có bước nhảy vượt 0,005° giữa hai mẫu liên tiếp trong từng lượt. Cả sáu lượt đo rung và trôi có đủ 20.176 mẫu, thời gian tăng liên tục. Tần số quan sát theo khung hình khoảng 44,8 Hz, dưới mục tiêu 60 Hz.
+
+Hướng ước lượng thay đổi nhanh hơn trong hai phút đầu rồi chậm dần. Các lượt có cùng thời lượng nhưng nằm ở các giai đoạn khác nhau sau khi ứng dụng mở. Ở lần đo trước trên Main 0.9.3, lượt bù cũng bắt đầu ngay khi mở lại ứng dụng. Vì vậy hãy báo cáo từng lượt kèm thời gian chờ. Chưa đủ căn cứ quy nguyên nhân cho một cảm biến riêng lẻ. [Tài liệu cảm biến Android](https://source.android.com/docs/core/interaction/sensors/sensor-types#rotation_vector) mô tả cách Rotation Vector dùng gia tốc kế và từ kế để bù trôi con quay. Ứng dụng đo hướng của Rig sau khi xử lý.
+
+### Kích hoạt bài đo rung
+
+Thay `drift` trong lệnh ADB ở mục chạy lại S3-20 bằng `jitter-static` để đo trên giá, hoặc `jitter` cho người đeo kính. Khi đeo kính, nhìn giữ vào ô bắt đầu phía trên, sau đó nhìn tự nhiên vào dấu cộng vàng trong cả ba lượt. Mỗi lượt có 5 giây chuẩn bị. Tệp trên giá mang hậu tố `StationaryJitter`, tệp khi đeo kính mang hậu tố `Jitter`.
+
+## S3-20 · Lần đo trước trên Pixel 4 XL, Main 0.9.3, 28/12/2026
+
+Đo từ 00:37 đến 00:46 (UTC+7), Main 0.9.3, Android 13, cắm USB. Điện thoại dựng ngang theo tư thế đeo kính, giữ yên. Màn hình 90 Hz, hai camera cách nhau 64 mm, FOV dọc 80°, lọc con trỏ tắt, dung sai 0°. Pin 63% cả đầu và cuối, nhiệt độ pin từ 30,7 đến 31,1 °C. Trạng thái nhiệt Android bằng 0 ở hai thời điểm.
+
+| Lượt theo thứ tự ghi | Kết thúc (UTC+7) | Δ yaw (°) | Trôi (°/phút) | Δt lớn nhất (ms) |
+| --- | --- | ---: | ---: | ---: |
+| 1 | 00:39:51 | −1,827610 | −0,913740 | 25,918 |
+| 3 | 00:44:01 | −0,144107 | −0,072045 | 25,132 |
+| Bù sau khi mở lại Main | 00:46:21 | +1,947376 | +0,973672 | 25,755 |
+
+**Trung bình độ lớn tốc độ trôi là 0,653°/phút**, trung vị 0,914°/phút. Ba lượt có cả hai chiều trôi, nên lấy trị tuyệt đối từng lượt trước khi tính trung bình. Lượt 1 và lượt bù bắt đầu ngay sau khi mở ứng dụng, còn lượt 3 diễn ra khi máy đã chạy vài phút. Cần đo thêm với cùng thời gian chờ để kiểm tra ảnh hưởng của giai đoạn khởi động.
+
+Đủ 16.139/16.139 mẫu hợp lệ, thời gian tăng liên tục, chênh lệch yaw tính lại từ quaternion so với CSV dưới 0,000001°. Tần số ghi theo khung hình khoảng 44,82 Hz, dưới mục tiêu 60 Hz. Lượt bù có độ lệch cực đại so với hướng trung bình là 1,009° nhưng mức thay đổi giữa hai khung hình liên tiếp không vượt 0,004°, không có Recenter trong lượt này.
+
+Loại lượt 2 (`20261227_174156_306_Drift.csv`) do log ghi nhận Recenter lúc 00:40:56,825 và yaw nhảy 2,247° giữa hai khung hình. Lưu riêng trong `excluded/`. Tệp dừng sớm sau 5,7 giây lúc 00:02 thuộc phiên khác. Thư mục dữ liệu của phiên mới là `Builds/DuyTracking/Main-0.9.3/20261228-0037`. Ngày trong tên CSV là ngày UTC.
+
+### Chạy lại S3-20
+
+Dựng điện thoại theo chiều ngang như khi đeo kính, cạnh dài tựa lên giá, giữ yên. Khi Main không ghi dữ liệu, dùng lệnh sau trên máy tính có ADB để mở lại phiên đo. Thay `DEVICE` bằng mã thiết bị.
+
+```sh
+adb -s DEVICE shell am start -S -W -n vn.slicevr.main.xrtest/com.unity3d.player.UnityPlayerGameActivity --es slicevrTrial drift
+```
+
+Theo dõi các dòng `[Drift]` của Unity trong logcat. Ứng dụng chờ IMU ổn định ở tư thế ngang rồi ghi ba lượt, mỗi lượt có 5 giây chuẩn bị và 120 giây lấy mẫu. Giữ máy yên đến khi báo hoàn tất cả ba lượt. Lấy các cặp CSV từ `/sdcard/Android/data/vn.slicevr.main.xrtest/files/DuyTracking`. Ghi rõ thời điểm kết thúc theo UTC trong tên tệp. Mở Main bình thường sẽ không kích hoạt quy trình này.
 
 ## Điều kiện thử
 
@@ -21,9 +100,9 @@ Ghi cho mỗi đợt đo. Khi thay đổi cấu hình, ghi lại điều kiện 
 
 | Lượt | Tệp gốc | Giây | Mẫu có cảm biến / tổng | Hz | Trôi °/phút | RMS gốc ° | RMS lọc ° | P95 gốc ° | Điều kiện và nhận xét |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Trôi 1 | | | | | | — | — | — | |
-| Trôi 2 | | | | | | — | — | — | |
-| Trôi 3 | | | | | | — | — | — | |
+| Trôi 1 | `20261227_173951_094_Drift.csv` | 120,009 | 5380/5380 | 44,822 | −0,913740 | — | — | — | Đủ thời lượng, dưới 60 Hz |
+| Trôi 3 | `20261227_174401_519_Drift.csv` | 120,015 | 5380/5380 | 44,819 | −0,072045 | — | — | — | Đủ thời lượng, dưới 60 Hz |
+| Trôi bù lượt 2 | `20261227_174621_445_Drift.csv` | 120,002 | 5379/5379 | 44,816 | +0,973672 | — | — | — | Mở lại Main, dưới 60 Hz |
 | Rung 1 | | | | | — | | | | |
 | Rung 2 | | | | | — | | | | |
 | Rung 3 | | | | | — | | | | |
@@ -41,8 +120,8 @@ Ghi cho mỗi đợt đo. Khi thay đổi cấu hình, ghi lại điều kiện 
 | --- | --- | --- |
 | Khoảng cách tâm hai thấu kính (mm) | | Đo tâm đến tâm ở vị trí núm đang sử dụng. Phân biệt với khoảng cách đồng tử của người đeo. |
 | FOV dọc hữu dụng mỗi mắt (°) | | Ghi nguồn thông số hoặc phương pháp đo thực tế, vị trí mắt và khoảng cách tới kính. |
-| Khoảng cách hai camera ảo (mm) | | `ipd_on_mm` trong bản tóm tắt là khoảng cách được cấu hình khi bật stereo. |
-| FOV dọc camera (°) | | `vertical_fov_deg` là thông số dựng hình. |
+| Khoảng cách hai camera ảo (mm) | 64 | Main 0.9.3, kiểm tra lúc bật Stereo bằng log trên Pixel. Khi tắt đặt IPD bằng 0. |
+| FOV dọc camera (°) | 80 | Cấu hình hai camera Main 0.9.3. Chưa đo FOV hữu dụng qua kính. |
 | Dung sai con trỏ (°) | | Thử trung vị của ba `p95_raw_deg` hợp lệ ở bài Rung, so với 0° và kiểm tra nhầm nút. |
 | Độ rõ, méo ở rìa và cảm nhận độ sâu | | Quan sát lưới hoặc hệ trục từng mắt và cả hai mắt. |
 

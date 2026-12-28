@@ -133,9 +133,9 @@ namespace SliceVR.Sandbox
             else
             {
                 _hint.text = Time.unscaledTime < _warningUntil ? "Kết nối tay cầm trước khi chuyển chế độ" :
-                    _pointer.Mode == InteractionMode.ControllerOnly ? "Tab chuyển mục · Chọn xác nhận · Giữ Tab 1 s để ẩn hoặc hiện bảng" :
+                    _pointer.Mode == InteractionMode.ControllerOnly ? "Tab chọn mục · Gạt cần để di chuyển · Bấm Chọn · Giữ Tab 1 s để ẩn/hiện" :
                     _pointer.Mode == InteractionMode.GazeOnly ? "Nhìn giữ để chọn · Ngẩng lên để hiện lại bảng" :
-                    "Nhìn giữ hoặc Tab và Chọn · Ngẩng lên hoặc giữ Tab 1 s để hiện lại bảng";
+                    "Nhìn giữ hoặc Tab, gạt cần rồi bấm Chọn · Giữ Tab 1 s để ẩn/hiện";
             }
             for (int i = 0; i < _targets.Length; i++)
                 _images[i].color = ReferenceEquals(_pointer.TabTarget, _targets[i]) ? Tab :

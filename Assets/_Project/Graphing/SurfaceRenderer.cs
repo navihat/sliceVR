@@ -36,12 +36,15 @@ namespace SliceVR.Graphing
 
         private void Start()
         {
+            if (HasFunction) return;
             var error = Draw(_expression);
             if (error != null)
             {
                 Debug.LogError("Không vẽ được '" + _expression + "': " + error);
             }
         }
+
+        internal Mesh SurfaceMesh => _mesh;
 
         /// <summary>Biên dịch và vẽ lại mặt. Trả về thông báo lỗi tiếng Việt, hoặc null nếu thành công.</summary>
         public string Draw(string expression) => Draw(expression, _range, _zLimit);

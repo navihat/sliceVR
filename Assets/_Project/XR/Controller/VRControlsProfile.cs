@@ -33,7 +33,7 @@ namespace SliceVR.XR
         public float snapRepeatSeconds = 0.45f;
         public float pulseBridgeSeconds = 0.34f;
 
-        // Keep the two named v1 fields readable in JSON when more actions are added.
+        // Tên trường là khóa JSON v1 trong PlayerPrefs. Đổi sang _extraBindings sẽ mất nút đã gán.
         [SerializeField] private string[] extraBindings = new string[Actions.Length - 2];
 
         public static VRControlsProfile CreatePlatformDefault() => new VRControlsProfile();

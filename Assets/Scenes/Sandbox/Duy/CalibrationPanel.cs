@@ -17,10 +17,30 @@ namespace SliceVR.Sandbox
         private static readonly Color Chosen = new Color32(11, 94, 137, 255);
         private static readonly Color Mint = new Color32(93, 241, 198, 255);
         private static readonly Color Gold = new Color32(255, 210, 99, 255);
+        private readonly struct PanelButton
+        {
+            public readonly Text Label;
+            public readonly Image Background;
+            public readonly GazeTarget Target;
+
+            public PanelButton(Text label, Image background, GazeTarget target)
+            {
+                Label = label;
+                Background = background;
+                Target = target;
+            }
+
+            public void Highlight(bool active)
+            {
+                Background.color = active ? Chosen : Surface;
+                Label.color = active ? Mint : Ink;
+            }
+        }
+
         private readonly List<(GazeTarget target, Image marker)> _targets = new();
         private readonly RectTransform[] _pages = new RectTransform[3];
-        private readonly Text[] _tabs = new Text[3];
-        private readonly Text[] _flags = new Text[3];
+        private readonly PanelButton[] _tabs = new PanelButton[3];
+        private readonly PanelButton[] _flags = new PanelButton[3];
         private readonly Text[] _values = new Text[3];
         private readonly CalibrationPlot[] _plots = new CalibrationPlot[2];
         private readonly Text[] _reports = new Text[2];
@@ -29,7 +49,8 @@ namespace SliceVR.Sandbox
         private VRControlsProfile Profile => _ui.Draft;
         private Font _font;
         private int _page;
-        private Text _message, _device, _tab, _select, _recenter, _axes, _counts, _smooth, _snap;
+        private Text _message, _device, _tab, _select, _recenter, _axes, _counts;
+        private PanelButton _smooth, _snap;
         private CalibrationPlot _live;
         private float _refresh;
 
@@ -61,7 +82,8 @@ namespace SliceVR.Sandbox
             Button(root, "Mặc định", -412, -360, 330, 103, _ui.RestoreDefaults);
             Button(root, "LƯU & VÀO VR", 0, -360, 450, 103, _ui.Save, new Color32(7, 117, 92, 255));
             Button(root, "Về 2D", 412, -360, 330, 103, () => _ui.ShowVr(false), Chosen);
-            Label(root, "Nhìn giữ 1,5 s để chọn    ·    Chạm màn hình để về 2D", 0, -458, 1150, 66, 31, Muted);
+            Label(root, $"Nhìn giữ {_pointer.DwellSeconds:0.##} s hoặc gạt cần rồi bấm Chọn    ·    Chạm để về 2D",
+                0, -458, 1150, 66, 31, Muted);
             ShowBindings();
         }
 
@@ -92,7 +114,7 @@ namespace SliceVR.Sandbox
             return label;
         }
 
-        private Text Button(Transform parent, string title, float x, float y, float w, float h,
+        private PanelButton Button(Transform parent, string title, float x, float y, float w, float h,
             UnityAction click, Color? background = null)
         {
             var button = Add<Image>(parent, title, x, y, w, h);
@@ -104,7 +126,7 @@ namespace SliceVR.Sandbox
             target.Select.AddListener(click);
             target.Bind(_pointer, _targets.Count);
             _targets.Add((target, marker));
-            return label;
+            return new PanelButton(label, button, target);
         }
 
         private void SetPage(int page)
@@ -114,22 +136,16 @@ namespace SliceVR.Sandbox
             for (int i = 0; i < _pages.Length; i++)
             {
                 _pages[i].gameObject.SetActive(i == page);
-                Highlight(_tabs[i], i == page);
+                _tabs[i].Highlight(i == page);
             }
-        }
-
-        private static void Highlight(Text button, bool active)
-        {
-            button.transform.parent.GetComponent<Image>().color = active ? Chosen : Surface;
-            button.color = active ? Mint : Ink;
         }
 
         private void BuildBindings(Transform page)
         {
-            _tab = Button(page, "Tab", -304, 115, 544, 90, () => _ui.ToggleBinding(VRControlActionId.Tab));
-            _select = Button(page, "Chọn", -304, 5, 544, 90, () => _ui.ToggleBinding(VRControlActionId.Select));
-            _recenter = Button(page, "Căn IMU", -304, -105, 544, 90, () => _ui.ToggleBinding(VRControlActionId.Recenter));
-            _axes = Button(page, "Dò hướng", -304, -215, 544, 90, _ui.ToggleAxes);
+            _tab = Button(page, "Tab", -304, 115, 544, 90, () => _ui.ToggleBinding(VRControlActionId.Tab)).Label;
+            _select = Button(page, "Chọn", -304, 5, 544, 90, () => _ui.ToggleBinding(VRControlActionId.Select)).Label;
+            _recenter = Button(page, "Căn IMU", -304, -105, 544, 90, () => _ui.ToggleBinding(VRControlActionId.Recenter)).Label;
+            _axes = Button(page, "Dò hướng", -304, -215, 544, 90, _ui.ToggleAxes).Label;
             _live = Add<CalibrationPlot>(page, "Axis", 177, -18, 282, 282);
             _counts = Label(page, "", 455, -18, 250, 289, 34, Ink);
             Label(page, "Trắng · Gốc      Xanh · Mượt", 304, -201, 548, 75, 30, Mint);
@@ -154,8 +170,7 @@ namespace SliceVR.Sandbox
 
         private void Stepper(Transform page, string title, float x, float y, UnityAction step)
         {
-            var label = Button(page, title, x, y, 236, 76, step);
-            var target = label.transform.parent.GetComponent<GazeTarget>();
+            var target = Button(page, title, x, y, 236, 76, step).Target;
             target.Mode = GazeMode.Run;
             float next = 0;
             target.Run.AddListener(dt =>
@@ -229,11 +244,11 @@ namespace SliceVR.Sandbox
             {
                 var p = Profile;
                 bool smooth = p.rotationMode == RotationMode.Smooth;
-                Highlight(_flags[0], p.swapXY);
-                Highlight(_flags[1], p.invertH);
-                Highlight(_flags[2], p.invertV);
-                Highlight(_smooth, smooth);
-                Highlight(_snap, !smooth);
+                _flags[0].Highlight(p.swapXY);
+                _flags[1].Highlight(p.invertH);
+                _flags[2].Highlight(p.invertV);
+                _smooth.Highlight(smooth);
+                _snap.Highlight(!smooth);
                 _values[0].text = $"Tốc độ xoay     {p.rotationSpeed:F0}°/s";
                 _values[1].text = smooth ? $"Thời gian tăng tốc     {1000f / p.smoothAcceleration:F0} ms" :
                     $"Góc mỗi nấc     {p.snapAngleDegrees:F0}°";

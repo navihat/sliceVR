@@ -121,6 +121,10 @@ namespace SliceVR.Graphing
             Vector2 Project(Vector3 point) => new Vector2(x ? point.z : point.x, z ? point.z : point.y);
         }
 
+        // TODO: S3-09 và S3-10 cài hai hàm này bằng shader của mặt. Main đang ẩn hai nút tương ứng.
+        public void SetHeightColoring(bool enabled) { }
+        public void SetHideHalf(bool hidden) { }
+
         private void AddRibbon(Vector3 a, Vector3 b, Vector3 width)
         {
             int i = _ribbon.Count;

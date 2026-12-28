@@ -28,6 +28,9 @@ namespace SliceVR.Graphing
         public float ZLimit => _zLimit;
         public bool HasFunction => _function != null;
 
+        /// <summary>Mặt vừa được vẽ lại; Range và ZLimit có thể đã đổi.</summary>
+        internal event System.Action Redrawn;
+
         private void Awake()
         {
             _mesh = new Mesh { name = "Surface" };
@@ -62,6 +65,7 @@ namespace SliceVR.Graphing
             _zLimit = zLimit;
             _function = function;
             Rebuild();
+            Redrawn?.Invoke();
             return null;
         }
 

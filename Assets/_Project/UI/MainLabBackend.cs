@@ -76,8 +76,7 @@ namespace SliceVR.UI
         public void SetModelRotationYaw(float degrees) => _model.SetModelRotationYaw(degrees);
         public void RecenterView() => _view?.TryRecenter();
         public void SetStereoEnabled(bool enabled) => _stereo?.SetStereo(enabled);
-        // Hai tùy chọn này được ẩn cho tới khi Graphing hỗ trợ vật liệu tương ứng.
-        public void SetHideHalfSurface(bool hideHalf) { }
-        public void SetHeightColoring(bool enabled) { }
+        public void SetHideHalfSurface(bool hideHalf) => _graph.SetHideHalf(hideHalf);
+        public void SetHeightColoring(bool enabled) => _graph.SetHeightColoring(enabled);
     }
 }

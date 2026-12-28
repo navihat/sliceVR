@@ -26,15 +26,22 @@ Sinh viên đeo kính VR Shinecon, thấy mặt cong z = f(x, y) có hệ trục
 
 Mỗi module có một assembly definition (`SliceVR.Core`, `SliceVR.XR`, `SliceVR.Graphing`, `SliceVR.UI`).
 
-## Interface giữa các module (đề xuất)
+## Interface giữa các module
 
-| Interface | Ai cung cấp | Ai dùng | Ý nghĩa |
-| --- | --- | --- | --- |
-| `ISurfaceRenderer` | Graphing | UI | Vẽ z = f(x, y) trên miền [a, b] × [c, d] dưới SurfaceRoot; đặt tham số không tạo mesh mới; tìm giao của tia nhìn với mặt (đầu dò); bật/tắt tô màu theo độ cao; trả lỗi tiếng Việt |
-| `ISliceRenderer` | Graphing | UI | Đặt mặt phẳng cắt (trục x/y/z, giá trị c); trả đường thiết diện dạng danh sách điểm 2D cho bảng 2D; giữ lại tối đa 5 lát (đóng băng cùng p lúc giữ); tính tiếp tuyến tại một điểm của đường thiết diện |
-| `IGazeTarget` | UI (nút, thanh trượt) | XR | Vật thể nhận ánh nhìn: vào, ra, tiến độ nhìn giữ, chọn, và "đang nhìn" cho điều khiển nhìn giữ để chạy (kéo p) |
-| `IGazePointer` | XR | UI | Tia nhìn hiện tại, thời gian nhìn giữ, sự kiện chọn; bật/tắt bộ lọc làm mượt |
-| `IStereoControl` | XR | UI | Bật/tắt stereo (tắt = IPD 0), kèm tối màn hình ngắn khi chuyển |
+Tất cả nằm trong `Assets/_Project/Core/`.
+
+| Interface | Ai cài đặt | Ý nghĩa |
+| --- | --- | --- |
+| `IGraphSection` | Graphing: `SliceRenderer` | Vẽ z = f(x, y), trả lỗi tiếng Việt; cắt theo trục x/y/z tại c và trả các đoạn 2D cho bảng 2D; tô màu theo độ cao (S3-09) và ẩn nửa mặt (S3-10) |
+| `IModelYaw` | XR: `GraphBoxManipulator` | Xoay ngang mô hình đến một góc |
+| `IGazeTarget` | UI: `GazeButton`, `GazeTarget` | Vật thể nhận ánh nhìn: vào, ra, tiến độ nhìn giữ, chọn, "đang nhìn" cho chế độ nhìn giữ để chạy |
+| `IGazePointer` | XR: `GazePointer` | Tia nhìn hiện tại, mục đang nhìn, tiến độ nhìn giữ; đăng ký và huỷ đăng ký mục |
+| `IInputModes` | XR: `GazePointer` | Chọn nguồn nhập: nhìn giữ, tay cầm hoặc cả hai |
+| `IStereoControl` | XR: `StereoControl` | Bật/tắt stereo (tắt = IPD 0), kèm tối màn hình ngắn khi chuyển |
+| `IDisplayLayout` | XR: `StereoControl` | Một màn hình (cầm điện thoại) hoặc hai mắt (kính) |
+| `IViewRecenter` | XR: `StereoHeadTracker` | Đặt lại hướng nhìn ngang, kèm tối màn hình ngắn |
+
+Trong UI, `ILabBackend` gom các lệnh của bảng điều khiển: `MainLabBackend` nối tới các interface trên, `MockLabBackend` là dữ liệu giả để thử riêng UI.
 
 UI chỉ tham chiếu `SliceVR.Core`, không gọi thẳng XR hay Graphing.
 

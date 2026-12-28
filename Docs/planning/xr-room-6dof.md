@@ -1,6 +1,6 @@
 # SliceVR — Kế hoạch thử nghiệm Room 6DoF trên Pixel 4 XL
 
-Ngày 28/12/2026. Nhánh local `feat/xr-room-6dof` tách từ [main tại 2e766bc](https://github.com/navihat/sliceVR/commit/2e766bc4b97a96f8a4ea5bb1f5599920bc97312c) sau khi hợp nhất [PR #8](https://github.com/navihat/sliceVR/pull/8). Đã khôi phục Room 0.2.0 trong sandbox Duy. Xem [hướng dẫn thử, hiệu chuẩn và trạng thái kiểm chứng](xr-room-runbook.md). Dấu tích P1–P3 thể hiện phần triển khai hoặc kiểm thử tự động. Các số đo trên kính và lộ trình thật vẫn để sau.
+Ngày 28/12/2026. Nhánh local `feat/xr-room-6dof` tách từ [main tại 2e766bc](https://github.com/navihat/sliceVR/commit/2e766bc4b97a96f8a4ea5bb1f5599920bc97312c) sau khi hợp nhất [PR #8](https://github.com/navihat/sliceVR/pull/8). Đã cập nhật Room 0.2.1 trong sandbox Duy. Xem [hướng dẫn thử, hiệu chuẩn và trạng thái kiểm chứng](xr-room-runbook.md). Dấu tích P1–P3 thể hiện phần triển khai hoặc kiểm thử tự động. Các số đo trên kính và lộ trình thật vẫn để sau.
 
 ## Quyết định đề xuất
 
@@ -67,7 +67,7 @@ Các mã dưới đây là công việc đề xuất cho Duy, chưa thay đổi 
 
 - [x] Tham chiếu [bản e9d3344](https://github.com/navihat/sliceVR/tree/e9d3344) và [commit gỡ ARCore](https://github.com/navihat/sliceVR/commit/d0eac1e992cf450c9614a5b9449a1a1b8aab5c9e). Chuyển có chọn lọc `RoomPose.java`, `RoomPreview.java`, manifest và phần dựng AAR sang `Tools/DuyAndroid`. Thử lại với thư viện 1.45.0 của bản cũ trước khi cân nhắc nâng phiên bản. Luôn dùng thư mục dựng riêng cho từng biến thể.
 - [x] Dùng [DuyDeviceBuild](../../Tools/DuyAndroid/DuyDeviceBuild.cs) với `Assets/Scenes/Sandbox/Duy.unity`. Đặt logic Android và đổi hệ trục trong `SliceVR.XR`, phần bảng thử trong `SliceVR.Sandbox`. Giữ một nơi cập nhật Rig là StereoHeadTracker. Nguồn Room chỉ cung cấp tư thế, thời gian, trạng thái và lý do mất mốc. Không thêm phụ thuộc XR → UI hoặc Graphing.
-- [x] Khi mở Room, kiểm tra dịch vụ AR và quyền camera. Khôi phục ảnh quét, đường bao mặt phẳng, một mốc trong phiên và hướng dẫn tiếng Việt. Dùng điều kiện cũ làm đối chứng gồm nhận mặt phẳng ít nhất 2 giây và ổn định 0,6 giây trong 3°. Phân biệt tần số ảnh xem trước tối đa 20 Hz với tốc độ camera.
+- [x] Khi mở Room, kiểm tra dịch vụ AR và quyền camera. Khôi phục ảnh quét, đường bao mặt phẳng, một mốc trong phiên và hướng dẫn tiếng Việt. Dùng điều kiện cũ làm đối chứng gồm nhận mặt phẳng ít nhất 2 giây và ổn định 0,6 giây trong 3°. Từ bản 0.2.1, cho phép vào khi camera và anchor theo dõi liên tục 3 giây dù chưa thấy đa giác, vẫn yêu cầu giữ ngang và ổn định. Phân biệt tần số ảnh xem trước tối đa 20 Hz với tốc độ camera.
 - [ ] Đọc [danh sách cấu hình ARCore](https://developers.google.com/ar/develop/java/camera-configs) trước khi khởi chạy phiên. Ghi kích thước ảnh, texture, dải FPS, [chế độ lấy nét](https://developers.google.com/ar/reference/java/com/google/ar/core/Config.FocusMode) và thời gian khung camera thực. So cấu hình mặc định với 60 FPS nếu có, giữ cấu hình tương thích khi không có. Chưa giả định Room cũ chạy 30 FPS. Thay từng yếu tố riêng.
 
 **Hoàn thành khi** APK Room và Main cài song song, chỉ Room yêu cầu camera. Duy 3DoF vẫn dựng được. Từ chối quyền, tạm dừng, tiếp tục hoặc máy thiếu ARCore đều có đường quay về 3DoF. Kiểm tra gói bằng `aapt dump badging` và xác nhận cảnh khởi động trên máy.
@@ -83,7 +83,7 @@ Các mã dưới đây là công việc đề xuất cho Duy, chưa thay đổi 
 
 - [x] Xây chuỗi trạng thái quét → theo dõi → mất ngắn → tìm lại → xác nhận. Mốc thử ban đầu là 300 ms khung camera không đổi, tối đa 0,5 giây giữ vị trí khi mất ngắn, 0,6 giây tín hiệu ổn định trước khi trở lại. Đây là tham số thử, chưa phải cấu hình nghiệm thu.
 - [x] Khi mất mốc, hủy lượt nhìn giữ, khóa lệnh mô hình từ cả gaze và tay cầm, báo dừng di chuyển. Chỉ bù góc bằng IMU nếu đã căn hai hệ tại mẫu hợp lệ cuối và góc liên tục. Nếu không, chuyển tối ngay sang hướng dẫn tìm mốc. Không suy diễn dịch chuyển hay tự kéo camera về vị trí cũ.
-- [x] Khi tìm lại, ghi độ nhảy vị trí và góc. Nếu gián đoạn, giữ màn hướng dẫn, để người dùng xác nhận bằng nhìn giữ ở lớp riêng và chuyển tối trước khi đặt lại gốc. Xử lý cả mất quyền, chuyển nền và hết phiên. Không tự khởi động lại bộ đếm chọn nút cũ.
+- [x] Khi tìm lại, ghi độ nhảy vị trí và góc. Nếu gián đoạn, giữ màn hướng dẫn, để người dùng xác nhận bằng nhìn giữ ở lớp riêng và chuyển tối rồi tiếp tục với gốc cũ khi anchor còn hợp lệ. Xử lý cả mất quyền, chuyển nền và hết phiên. Không tự khởi động lại bộ đếm chọn nút cũ.
 - [ ] Kiểm tra chuyển giữa Nhìn giữ, Kết hợp, Tay cầm, ngắt Y1, Tab và cần gạt. Ghi số lần bấm đơn bị lặp, bấm đôi bị gộp, hủy nhìn giữ và chọn nhầm. Mọi chức năng chính phải dùng được khi không nối tay cầm.
 
 **Hoàn thành khi** các test trạng thái, phép đổi trục và hình học đều qua, không phát lệnh khi mất mốc và không xuất hiện chuyển động camera ngoài ý muốn. Chạy lại toàn bộ EditMode từ bản sạch. Mốc 246/246 là kết quả trước thay đổi của PR #8.

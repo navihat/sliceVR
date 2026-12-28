@@ -13,6 +13,10 @@ namespace SliceVR.UI
     {
         public SliceAxisType Axis { get; set; }
         public float SliceValue { get; set; }
+
+        /// <summary>Pháp tuyến của mặt phẳng tự nhập; null khi cắt theo Axis.</summary>
+        public Vector3? PlaneNormal { get; set; }
+
         public string HorizontalAxisLabel { get; set; } = "y";
         public string VerticalAxisLabel { get; set; } = "z";
         public float MinHorizontal { get; set; } = -2f;
@@ -25,6 +29,23 @@ namespace SliceVR.UI
         /// Danh sách các đường gấp khúc 2D (mỗi phần tử là một đoạn liên tục).
         /// </summary>
         public List<Vector2[]> Segments { get; } = new List<Vector2[]>();
+
+        /// <summary>Phương trình mặt phẳng tự nhập, ví dụ "2x − y + 3z = 4".</summary>
+        public static string BuildPlaneText(Vector3 normal, float value)
+        {
+            var text = string.Empty;
+            for (var i = 0; i < 3; i++)
+            {
+                var size = Mathf.Abs(normal[i]);
+                if (size < 5e-4f) continue;
+                if (text.Length > 0) text += normal[i] < 0f ? " − " : " + ";
+                else if (normal[i] < 0f) text = "−";
+                if (Mathf.Abs(size - 1f) >= 5e-4f) text += size.ToString("0.###", CultureInfo.InvariantCulture);
+                text += "xyz"[i];
+            }
+
+            return text + " = " + value.ToString("0.###;−0.###;0", CultureInfo.InvariantCulture);
+        }
 
         public static string BuildFormulaText(FunctionPreset preset, SliceAxisType axis, float c, float p)
         {

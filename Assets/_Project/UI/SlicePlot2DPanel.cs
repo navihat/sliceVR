@@ -49,7 +49,7 @@ namespace SliceVR.UI
 
             if (_titleText != null)
             {
-                _titleText.text = data.Axis == SliceAxisType.Z
+                _titleText.text = data.Axis == SliceAxisType.Z && data.PlaneNormal == null
                     ? "Đường đồng mức 2D"
                     : "Thiết diện 2D";
             }

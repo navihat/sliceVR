@@ -39,7 +39,7 @@ namespace SliceVR.UI
                     "Chọn mặt Yên ngựa (z = x² − y²) rồi cắt để thấy thiết diện là 2 đường thẳng cắt nhau.",
                     "Chính xác! Khi cắt ngang tại z = 0, x² − y² = 0 cho hai đường y = ±x cắt nhau tại điểm yên ngựa.",
                     state => MatchesExpression(state, "x^2-y^2")
-                             && state.SliceAxis == SliceAxisType.Z
+                             && state.SliceAxis == SliceAxisType.Z && !state.IsCustomPlane
                              && Mathf.Abs(state.SliceValue) <= 0.05f),
 
                 new DiscoveryChallenge(
@@ -48,7 +48,7 @@ namespace SliceVR.UI
                     "Chọn mặt Paraboloid (z = x² + y²) rồi cắt ngang z = c để thiết diện thu gọn thành đúng 1 điểm.",
                     "Chuẩn rồi! Tại z = 0, phương trình x² + y² = 0 chỉ có nghiệm duy nhất (0, 0) — đáy cực tiểu của bát.",
                     state => MatchesExpression(state, "x^2+y^2")
-                             && state.SliceAxis == SliceAxisType.Z
+                             && state.SliceAxis == SliceAxisType.Z && !state.IsCustomPlane
                              && Mathf.Abs(state.SliceValue) <= 0.05f),
 
                 new DiscoveryChallenge(
@@ -57,7 +57,7 @@ namespace SliceVR.UI
                     "Trên Paraboloid (z = x² + y²), hãy dịch mặt cắt ngang z = c để mặt phẳng không giao mặt cong.",
                     "Đúng rồi! Vì z = x² + y² ≥ 0 nên với mọi c < 0, mặt phẳng ngang nằm hoàn toàn bên dưới mặt cong.",
                     state => MatchesExpression(state, "x^2+y^2")
-                             && state.SliceAxis == SliceAxisType.Z
+                             && state.SliceAxis == SliceAxisType.Z && !state.IsCustomPlane
                              && state.SliceValue <= -0.2f),
 
                 new DiscoveryChallenge(
@@ -67,6 +67,7 @@ namespace SliceVR.UI
                     "Tuyệt vời! Lát đứng x = 0 hoặc y = 0 đi qua đỉnh (0, 0) tạo đường z = |y| hoặc z = |x| dạng chữ V nhọn.",
                     state => MatchesExpression(state, "sqrt(x^2+y^2)")
                              && (state.SliceAxis == SliceAxisType.X || state.SliceAxis == SliceAxisType.Y)
+                             && !state.IsCustomPlane
                              && Mathf.Abs(state.SliceValue) <= 0.05f),
 
                 new DiscoveryChallenge(

@@ -7,7 +7,7 @@ namespace SliceVR.XR
 {
     /// <summary>
     /// Stereo tự dựng (phương án S1-02): hai camera con chia đôi màn hình, lệch nhau một khoảng IPD;
-    /// hướng của GameObject này lấy từ AttitudeSensor (chỉ 3DoF, không dịch chuyển vị trí).
+    /// mặc định dùng AttitudeSensor (3DoF). Riêng Duy Room đọc cả vị trí và góc từ một anchor.
     /// Chưa chỉnh méo thấu kính. Màn hình phải đặt Landscape Left.
     /// Trong Editor (không có cảm biến): giữ chuột phải và kéo để nhìn quanh.
     /// </summary>
@@ -50,6 +50,7 @@ namespace SliceVR.XR
         public event Action RoomCentered;
         public bool RoomBlocked { get; private set; }
         public bool RoomEnabled { get; private set; }
+        public bool RoomLive { get; private set; }
 #if UNITY_ANDROID
         private RoomTracking _room;
 #endif
@@ -130,7 +131,8 @@ namespace SliceVR.XR
                 _room.Poll(SensorToUnity * new Quaternion(q.x, q.y, -q.z, -q.w));
                 RoomBlocked = _room.Blocked;
                 if (_room.Transition && !IsRecentering) _fade.TryBegin(this, EnterRoom);
-                if (_room.Live) WriteRoomPose();
+                RoomLive = _room.Live;
+                if (RoomLive) WriteRoomPose();
                 return;
             }
 #endif
@@ -155,6 +157,7 @@ namespace SliceVR.XR
         {
             if (!_room.Commit(out bool reset)) return;
             RoomEnabled = !_room.UsingImu;
+            RoomLive = _room.Live;
             RoomBlocked = _room.Blocked;
             _recentered = RoomEnabled;
             if (RoomEnabled) WriteRoomPose();

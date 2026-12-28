@@ -173,5 +173,61 @@ namespace SliceVR.XR.Tests
             s.Commit(back);
             Assert.AreEqual(3.8f, space.ToRig(back).position.z);
         }
+
+        [TestCase(-1)]
+        [TestCase(1)]
+        public void ContinuousCameraOrbitDoesNotTriggerRecoveryOrRecenter(int direction)
+        {
+            var session = new RoomSession();
+            var space = new RoomPoseSpace();
+            var origin = new Pose(new Vector3(.2f, .1f, -.3f), Quaternion.Euler(0, 133, 0));
+            Assert.True(space.Center(origin));
+            session.Commit(origin);
+            Vector3 center = Vector3.forward * 1.9f;
+            var orbit = new RoomPoseSpace.Orbit();
+            for (int i = 0; i <= 720; i++)
+            {
+                var turn = Quaternion.Euler(0, direction * i * .5f, 0);
+                var pos = origin.position + origin.rotation * (center - turn * center);
+                var q = origin.rotation * turn;
+                var raw = new[] { pos.x, pos.y, -pos.z, -q.x, -q.y, q.z, q.w };
+                Assert.True(RoomPoseSpace.TryConvert(raw, out var sample));
+                Assert.False(session.Step(i / 30f, true, sample, false));
+                Assert.AreEqual(RoomSession.Phase.Live, session.State);
+                var rig = space.ToRig(sample);
+                var toCenter = center - rig.position;
+                Assert.That(toCenter.magnitude, Is.EqualTo(1.9f).Within(.0001f));
+                Assert.Greater(Vector3.Dot(toCenter.normalized, rig.rotation * Vector3.forward), .9999f);
+                orbit.Sample(-toCenter);
+                Assert.That(orbit.Degrees, Is.EqualTo(-direction * i * .5f).Within(.01f));
+            }
+        }
+
+        [Test]
+        public void OrbitRejectsStationarySpinBacktrackingAndCrossingTheCenter()
+        {
+            var orbit = new RoomPoseSpace.Orbit();
+            for (int i = 0; i <= 360; ++i)
+                orbit.Sample(Vector3.back * (1.9f + .3f * Mathf.Sin(i)));
+            Assert.AreEqual(0, orbit.Degrees);
+            for (int i = 0; i <= 200; ++i)
+                orbit.Sample(Quaternion.Euler(0, -i, 0) * Vector3.back);
+            Assert.That(orbit.Degrees, Is.EqualTo(200).Within(.01f));
+            for (int i = 200; i >= 0; --i)
+                orbit.Sample(Quaternion.Euler(0, -i, 0) * Vector3.back);
+            Assert.That(orbit.Degrees, Is.EqualTo(0).Within(.01f));
+            orbit.Sample(Vector3.right);
+            Assert.AreEqual(0, orbit.Degrees);
+            orbit.Sample(Vector3.right + .2f * Vector3.forward);
+            Assert.Greater(orbit.Degrees, 10);
+            orbit.Sample(Vector3.zero);
+            orbit.Sample(Vector3.forward);
+            Assert.AreEqual(0, orbit.Degrees);
+            orbit.Sample(Vector3.left * .2f + Vector3.forward);
+            Assert.Greater(orbit.Degrees, 10);
+            orbit.Reset();
+            orbit.Sample(Vector3.right);
+            Assert.AreEqual(0, orbit.Degrees);
+        }
     }
 }

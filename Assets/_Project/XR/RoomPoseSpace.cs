@@ -6,6 +6,36 @@ namespace SliceVR.XR
     // Hệ toạ độ của anchor không thay đổi khi căn lại. Chỉ thay gốc và hướng của Rig.
     public sealed class RoomPoseSpace
     {
+        // Góc tích lũy trên mặt phẳng sàn. Không lấy yaw của máy hay góc xoay đồ thị.
+        public sealed class Orbit
+        {
+            private bool _started;
+            private float _lastBearing;
+            public float Degrees { get; private set; }
+
+            public void Reset()
+            {
+                _started = false;
+                Degrees = 0;
+            }
+
+            public void Sample(Vector3 fromCenter)
+            {
+                float radiusSquared = fromCenter.x * fromCenter.x + fromCenter.z * fromCenter.z;
+                if (!float.IsFinite(radiusSquared) || radiusSquared < .25f)
+                {
+                    Reset();
+                    return;
+                }
+                float bearing = Mathf.Atan2(fromCenter.x, -fromCenter.z) * Mathf.Rad2Deg;
+                float delta = Mathf.DeltaAngle(_lastBearing, bearing);
+                if (_started && Mathf.Abs(delta) < 45f) Degrees += delta;
+                else Degrees = 0;
+                _lastBearing = bearing;
+                _started = true;
+            }
+        }
+
         [Serializable]
         public sealed class Profile
         {

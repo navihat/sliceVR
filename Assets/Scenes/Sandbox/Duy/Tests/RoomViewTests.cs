@@ -87,6 +87,33 @@ namespace SliceVR.Sandbox.Tests
             var labels = graph.GetComponentsInChildren<TextMesh>();
             Assert.GreaterOrEqual(labels.Length, 3);
             var center = new Vector3(start.x, 0, start.z);
+            var front = box.Find("Front mark");
+            var back = box.Find("Back mark");
+            var surface = graph.GetComponent<MeshFilter>().sharedMesh.vertices;
+            int side = Mathf.RoundToInt(Mathf.Sqrt(surface.Length));
+            var nearVertex = surface[side / 2];
+            var farVertex = surface[(side - 1) * side + side / 2];
+            Assert.Less(nearVertex.z, farVertex.z);
+            Assert.IsNotNull(front);
+            Assert.IsNotNull(back);
+            Assert.IsFalse(box.IsChildOf(rig));
+            Assert.IsFalse(graph.IsChildOf(menu.transform.parent));
+            ApplySample(Vector3.zero, Quaternion.identity);
+            var screenStart = new[] { eyes[0].WorldToViewportPoint(start), eyes[1].WorldToViewportPoint(start) };
+            foreach (var axis in new[] { Vector3.right, Vector3.left, Vector3.up, Vector3.down })
+            {
+                ApplySample(axis * .3f, Quaternion.identity);
+                int frame = Time.frameCount;
+                yield return new WaitUntil(() => Time.frameCount > frame);
+                Assert.AreEqual(start, graph.position);
+                for (int i = 0; i < eyes.Length; ++i)
+                {
+                    var delta = eyes[i].WorldToViewportPoint(graph.position) - screenStart[i];
+                    Assert.Less(Vector3.Dot(delta, axis), -.04f);
+                    Assert.Less(Mathf.Abs(delta.z), .0001f);
+                    Assert.That(ProjectedWidth(eyes[i]), Is.EqualTo(baseline[i]).Within(.0001f));
+                }
+            }
             foreach (int direction in new[] { 1, -1 })
             {
                 for (int i = 0; i <= 12; i++)
@@ -96,11 +123,31 @@ namespace SliceVR.Sandbox.Tests
                     int frame = Time.frameCount;
                     yield return new WaitUntil(() => Time.frameCount > frame);
                     Assert.AreEqual(start, graph.position);
+                    Assert.Less(Quaternion.Angle(Quaternion.identity, box.rotation), .01f);
+                    // Góc nhìn thực trong hệ tọa độ của hộp.
+                    Vector3 localEye = box.InverseTransformPoint(rig.position);
+                    float expected = -direction * i * 30;
+                    float around = Mathf.Atan2(localEye.x, -localEye.z) * Mathf.Rad2Deg;
+                    Assert.Less(Mathf.Abs(Mathf.DeltaAngle(expected, around)), .01f);
                     foreach (var eye in eyes)
                     {
                         var projection = eye.WorldToViewportPoint(graph.position);
                         Assert.That(projection.x, Is.InRange(.4f, .6f));
                         Assert.That(projection.z, Is.EqualTo(1.9f).Within(.001f));
+                        var a = eye.WorldToViewportPoint(front.position);
+                        var b = eye.WorldToViewportPoint(back.position);
+                        // Hai đỉnh mặt cong thật cũng phải đổi bên và đổi thứ tự chiều sâu như khung.
+                        var v1 = eye.WorldToViewportPoint(graph.TransformPoint(nearVertex));
+                        var v2 = eye.WorldToViewportPoint(graph.TransformPoint(farVertex));
+                        if (i % 3 == 0)
+                        {
+                            if (i % 6 == 0) Assert.Greater((v1.z - v2.z) * (a.z - b.z), 0f);
+                            else Assert.Greater((v1.x - v2.x) * (a.x - b.x), 0f);
+                        }
+                        if (i == 0 || i == 12) Assert.Less(a.z, b.z);
+                        if (i == 6) Assert.Greater(a.z, b.z);
+                        if (i == 3) Assert.Greater((a.x - b.x) * direction, .10f);
+                        if (i == 9) Assert.Less((a.x - b.x) * direction, -.10f);
                     }
                     foreach (var label in labels)
                         Assert.Greater(Vector3.Dot(label.transform.forward, rig.forward), .999f);

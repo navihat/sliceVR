@@ -87,8 +87,18 @@ public final class RoomPose {
         current = frame;
         Camera camera = frame.getCamera();
         long timestamp = frame.getTimestamp();
+        // STOPPED is terminal. Do not wait indefinitely or silently create a different origin.
+        if (camera.getTrackingState() == TrackingState.STOPPED ||
+                (anchor != null && anchor.getTrackingState() == TrackingState.STOPPED)) {
+            reason = "STOPPED";
+            return -1;
+        }
         if (timestamp == 0 || camera.getTrackingState() != TrackingState.TRACKING) {
             reason = camera.getTrackingFailureReason().name();
+            return 0;
+        }
+        if (timestamp < lastFrame) {
+            reason = "OUT_OF_ORDER";
             return 0;
         }
         if (timestamp != lastFrame) {

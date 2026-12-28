@@ -256,6 +256,11 @@ namespace SliceVR.XR
             {
                 if (!OpenCamera(now)) return;
                 _timestamp = _source.Call<long>("read");
+                if (_timestamp < 0)
+                {
+                    Fail("Mốc phòng đã hết hiệu lực. Mở lại Room để quét mới.");
+                    return;
+                }
                 if (_timestamp > 0)
                 {
                     var bytes = AndroidJNI.GetDirectByteBuffer(_buffer.GetRawObject());
@@ -355,6 +360,7 @@ namespace SliceVR.XR
         public bool Center()
         {
             if (!CanCenter || !_space.Center(_sample)) return false;
+            Debug.Log("[Room] Đã nhận lệnh căn lại gốc và hướng.");
             _trace?.Event("recenter");
             return true;
         }

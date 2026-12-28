@@ -21,8 +21,21 @@ namespace SliceVR.Graphing
         [Range(8, 128)]
         [SerializeField] private int _resolution = 64;
 
+        // Bản đồ nhiệt RdYlBu (ColorBrewer): xanh = thấp, vàng nhạt = 0, đỏ = cao; an toàn cho người mù màu.
+        private static readonly Color32[] HeightRamp =
+        {
+            new Color32(49, 54, 149, 255), new Color32(69, 117, 180, 255), new Color32(116, 173, 209, 255),
+            new Color32(171, 217, 233, 255), new Color32(224, 243, 248, 255), new Color32(255, 255, 191, 255),
+            new Color32(254, 224, 144, 255), new Color32(253, 174, 97, 255), new Color32(244, 109, 67, 255),
+            new Color32(215, 48, 39, 255), new Color32(165, 0, 38, 255)
+        };
+
+        private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
         private CompiledFunction _function;
         private Mesh _mesh;
+        private Texture2D _rampTexture;
 
         public float Range => _range;
         public float ZLimit => _zLimit;
@@ -47,7 +60,45 @@ namespace SliceVR.Graphing
             }
         }
 
+        private void OnDestroy()
+        {
+            if (_rampTexture) Destroy(_rampTexture);
+        }
+
         internal Mesh SurfaceMesh => _mesh;
+
+        /// <summary>
+        /// Tô màu mặt theo z trên thang cố định [-ZLimit, ZLimit]; tắt thì trả lại màu của material.
+        /// </summary>
+        public void SetHeightColoring(bool enabled)
+        {
+            var surface = GetComponent<MeshRenderer>();
+            if (!enabled)
+            {
+                surface.SetPropertyBlock(null);
+                return;
+            }
+
+            if (!_rampTexture)
+            {
+                _rampTexture = new Texture2D(HeightRamp.Length, 1, TextureFormat.RGBA32, false)
+                {
+                    name = "HeightRamp",
+                    wrapMode = TextureWrapMode.Clamp
+                };
+                _rampTexture.SetPixels32(HeightRamp);
+                _rampTexture.Apply();
+            }
+
+            var block = new MaterialPropertyBlock();
+            block.SetTexture(BaseMapId, _rampTexture);
+            block.SetColor(BaseColorId, Color.white);
+            surface.SetPropertyBlock(block);
+        }
+
+        // Đầu mút của z rơi vào tâm texel đầu và cuối để ra đúng màu đầu mút.
+        private float RampCoordinate(float z) =>
+            (Mathf.InverseLerp(-_zLimit, _zLimit, z) * (HeightRamp.Length - 1) + 0.5f) / HeightRamp.Length;
 
         /// <summary>Biên dịch và vẽ lại mặt. Trả về thông báo lỗi tiếng Việt, hoặc null nếu thành công.</summary>
         public string Draw(string expression) => Draw(expression, _range, _zLimit);
@@ -84,6 +135,7 @@ namespace SliceVR.Graphing
             var n = _resolution;
             var side = n + 1;
             var vertices = new Vector3[side * side];
+            var uv = new Vector2[vertices.Length];
             var valid = new bool[vertices.Length];
 
             for (var j = 0; j < side; j++)
@@ -95,7 +147,9 @@ namespace SliceVR.Graphing
                     var z = Height(x, y);
                     var index = j * side + i;
                     valid[index] = !float.IsNaN(z);
-                    vertices[index] = new Vector3(x, valid[index] ? z : 0f, y);
+                    if (!valid[index]) z = 0f;
+                    vertices[index] = new Vector3(x, z, y);
+                    uv[index] = new Vector2(RampCoordinate(z), 0.5f);
                 }
             }
 
@@ -116,6 +170,7 @@ namespace SliceVR.Graphing
 
             _mesh.Clear();
             _mesh.vertices = vertices;
+            _mesh.uv = uv;
             _mesh.SetTriangles(triangles, 0);
             _mesh.RecalculateNormals();
             _mesh.RecalculateBounds();

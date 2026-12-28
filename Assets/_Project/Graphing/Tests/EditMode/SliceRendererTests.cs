@@ -73,5 +73,49 @@ namespace SliceVR.Graphing.Tests
             _section.Cut(SectionAxis.Z, -1f, segments);
             Assert.IsEmpty(segments);
         }
+
+        [Test]
+        public void HeightColoring_MapsZLimitsToRampEnds()
+        {
+            // z = 2x chạm đúng ±zLimit ở hai biên x = ±2.
+            Assert.IsNull(_section.Draw("2*x", 2f, 4f));
+            var mesh = _graph.GetComponent<MeshFilter>().sharedMesh;
+            var vertices = mesh.vertices;
+            var uv = mesh.uv;
+            const float halfTexel = 0.5f / 11f;
+            for (var i = 0; i < vertices.Length; i++)
+            {
+                var expected = Mathf.Lerp(halfTexel, 1f - halfTexel, (vertices[i].y + 4f) / 8f);
+                Assert.AreEqual(expected, uv[i].x, 1e-5f);
+            }
+        }
+
+        [Test]
+        public void HeightColoring_OutsideDomain_HasFiniteUv()
+        {
+            Assert.IsNull(_section.Draw("sqrt(x)", 2f, 4f));
+            foreach (var uv in _graph.GetComponent<MeshFilter>().sharedMesh.uv)
+            {
+                Assert.That(uv.x, Is.InRange(0f, 1f));
+            }
+        }
+
+        [Test]
+        public void HeightColoring_TogglesMaterialOverride()
+        {
+            var renderer = _graph.GetComponent<MeshRenderer>();
+            Assert.IsFalse(renderer.HasPropertyBlock());
+
+            _section.SetHeightColoring(true);
+            var block = new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(block);
+            var ramp = block.GetTexture("_BaseMap");
+            Assert.IsNotNull(ramp);
+            Assert.AreEqual(Color.white, block.GetColor("_BaseColor"));
+
+            _section.SetHeightColoring(false);
+            Assert.IsFalse(renderer.HasPropertyBlock());
+            Object.DestroyImmediate(ramp);
+        }
     }
 }

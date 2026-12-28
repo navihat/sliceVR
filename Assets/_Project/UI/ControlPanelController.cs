@@ -192,20 +192,20 @@ namespace SliceVR.UI
 
         private void SetupMainControls()
         {
-            // Dùng hàng nút vật liệu đang chờ Graphing cho ba chế độ nhập.
+            // Nút ẩn nửa mặt chờ Graphing (S3-10); hàng này chứa ba chế độ nhập và nút tô màu.
             if (_hideHalfButton) _hideHalfButton.gameObject.SetActive(false);
-            if (_heightColorButton) _heightColorButton.gameObject.SetActive(false);
             var row2Y = _rotateLeftButton != null ? ((RectTransform)_rotateLeftButton.transform).anchoredPosition.y : 4f;
             var row3Y = _recenterButton != null ? ((RectTransform)_recenterButton.transform).anchoredPosition.y : -66f;
             _modes = _pointer as IInputModes;
             if (_modes != null)
             {
-                _combined = AddButton("Kết hợp", -43f, row2Y, 170f, () => ChangeMode(true, true),
+                _combined = AddButton("Kết hợp", -64.5f, row2Y, 127f, () => ChangeMode(true, true),
                     "Nhìn giữ hoặc dùng tay cầm để chọn.");
-                _gaze = AddButton("Nhìn giữ", 138f, row2Y, 170f, () => ChangeMode(true, false),
+                _gaze = AddButton("Nhìn giữ", 70.5f, row2Y, 127f, () => ChangeMode(true, false),
                     "Nhìn giữ 1,5 giây để chọn. Tay cầm tạm ngừng điều khiển.");
-                _controller = AddButton("Tay cầm", 319f, row2Y, 170f, () => ChangeMode(false, true),
+                _controller = AddButton("Tay cầm", 205.5f, row2Y, 127f, () => ChangeMode(false, true),
                     "Tab để chọn nút, gạt cần để di chuyển, bấm Chọn để xác nhận.");
+                if (_heightColorButton) Place(_heightColorButton, 340.5f, row2Y, 127f);
                 _modes.SourcesChanged += RefreshModes;
                 RefreshModes();
             }
@@ -644,7 +644,7 @@ namespace SliceVR.UI
             if (_heightColorButton != null)
             {
                 _heightColorButton.SetActiveHighlight(_state.HeightColoringEnabled);
-                _heightColorButton.SetLabel(_state.HeightColoringEnabled ? "Tô màu cao độ: BẬT" : "Tô màu cao độ: TẮT");
+                _heightColorButton.SetLabel("Tô màu\nđộ cao");
             }
 
             if (_challengeVisible && _challengePanel != null && _challengeTracker != null)

@@ -22,6 +22,7 @@ namespace SliceVR.XR
         private IViewRecenter _view;
         private IVRControlsSource _input;
         private bool _controllerConnected;
+        private IGazeTarget _interruptedTarget;
         private GazeSession Session => _session ??= new GazeSession(_dwellSeconds);
 
         public Ray CurrentRay { get; private set; }
@@ -77,6 +78,7 @@ namespace SliceVR.XR
 
         private void OnDisable()
         {
+            _interruptedTarget = null;
             _session?.Clear();
             HitDistance = 0;
             _filter.Reset();
@@ -90,6 +92,15 @@ namespace SliceVR.XR
         private void LateUpdate()
         {
             StickReservedForUi = true;
+            if (_view is StereoHeadTracker tracker && tracker.RoomBlocked)
+            {
+                _interruptedTarget ??= Session.Focus;
+                Session.Clear();
+                _filter.Reset();
+                CurrentRay = default;
+                HitDistance = 0;
+                return;
+            }
             var router = _input ?? VRControlsRouter.Instance;
             if (Time.timeScale == 0f ||
                 (router?.SettingsModalOpen == true && CalibrationInput == null))
@@ -125,6 +136,12 @@ namespace SliceVR.XR
             Session.ToleranceDegrees = _toleranceDegrees;
             float distance = 0;
             var hit = Mode == InteractionMode.ControllerOnly ? null : Session.HitTest(CurrentRay, _maxDistance, out distance);
+            // Sau khi tìm lại mốc, phải rời nút cũ trước khi có thể nhìn giữ lại.
+            if (_interruptedTarget != null)
+            {
+                if (ReferenceEquals(hit, _interruptedTarget)) hit = null;
+                else _interruptedTarget = null;
+            }
             HitDistance = distance;
             var input = CalibrationInput != null ? CalibrationInput() : router?.Current ?? default;
             if (_controllerConnected && !input.IsControllerConnected) Session.Clear();

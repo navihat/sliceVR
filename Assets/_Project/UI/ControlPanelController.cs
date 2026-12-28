@@ -46,6 +46,9 @@ namespace SliceVR.UI
         [SerializeField] private GazeButton _paramPDecreaseButton;
         [SerializeField] private GazeButton _paramPIncreaseButton;
         [SerializeField] private GazeButton _stereoToggleButton;
+        [SerializeField] private GazeButton _soundToggleButton;
+        [SerializeField] private GazeButton _challengeToggleButton;
+        [SerializeField] private DiscoveryChallengePanel _challengePanel;
 
         [Header("Nhãn hiển thị tiếng Việt")]
         [SerializeField] private TMP_Text _functionTitleText;
@@ -55,6 +58,8 @@ namespace SliceVR.UI
         [SerializeField] private TMP_Text _statusMessageText;
 
         private ControlPanelState _state;
+        private DiscoveryChallengeTracker _challengeTracker;
+        private bool _challengeVisible = true;
         private ILabBackend _backend;
         private SandboxGazeTester _sandboxGazeTester;
         private IGazePointer _pointer;
@@ -86,6 +91,7 @@ namespace SliceVR.UI
                 ? _catalog.Presets
                 : FunctionCatalog.CreateDefaultPresets();
             _state = new ControlPanelState(presets);
+            _challengeTracker = new DiscoveryChallengeTracker();
 
             var mainCam = Camera.main;
             if (mainCam != null)
@@ -128,6 +134,7 @@ namespace SliceVR.UI
         private void Start()
         {
             _started = true;
+            _challengePanel?.SetVisible(_challengeVisible && _backend != null);
             if (_backend is MainLabBackend)
             {
                 SetGraphControls(true);
@@ -186,29 +193,31 @@ namespace SliceVR.UI
         private void SetupMainControls()
         {
             // Dùng hàng nút vật liệu đang chờ Graphing cho ba chế độ nhập.
-            _hideHalfButton.gameObject.SetActive(false);
-            _heightColorButton.gameObject.SetActive(false);
+            if (_hideHalfButton) _hideHalfButton.gameObject.SetActive(false);
+            if (_heightColorButton) _heightColorButton.gameObject.SetActive(false);
+            var row2Y = _rotateLeftButton != null ? ((RectTransform)_rotateLeftButton.transform).anchoredPosition.y : 4f;
+            var row3Y = _recenterButton != null ? ((RectTransform)_recenterButton.transform).anchoredPosition.y : -66f;
             _modes = _pointer as IInputModes;
             if (_modes != null)
             {
-                _combined = AddButton("Kết hợp", -29, -56, 154, () => ChangeMode(true, true),
+                _combined = AddButton("Kết hợp", -43f, row2Y, 170f, () => ChangeMode(true, true),
                     "Nhìn giữ hoặc dùng tay cầm để chọn.");
-                _gaze = AddButton("Nhìn giữ", 138, -56, 157, () => ChangeMode(true, false),
+                _gaze = AddButton("Nhìn giữ", 138f, row2Y, 170f, () => ChangeMode(true, false),
                     "Nhìn giữ 1,5 giây để chọn. Tay cầm tạm ngừng điều khiển.");
-                _controller = AddButton("Tay cầm", 305, -56, 157, () => ChangeMode(false, true),
+                _controller = AddButton("Tay cầm", 319f, row2Y, 170f, () => ChangeMode(false, true),
                     "Tab để chọn nút, gạt cần để di chuyển, bấm Chọn để xác nhận.");
                 _modes.SourcesChanged += RefreshModes;
                 RefreshModes();
             }
             if (_stereo is IDisplayLayout)
             {
-                Place(_recenterButton, -292, -124, 181);
+                Place(_recenterButton, -327f, row3Y, 154f);
                 _recenterButton.SetLabel("Căn hướng");
-                Place(_stereoToggleButton, -90, -124, 200);
-                _layout = AddButton("1 màn hình", 102, -124, 164, ToggleLayout,
+                Place(_stereoToggleButton, -164f, row3Y, 154f);
+                _layout = AddButton("1 màn hình", 0f, row3Y, 154f, ToggleLayout,
                     "Xem toàn màn hình khi cầm điện thoại. Chọn Hai mắt để dùng kính.");
-                _statusMessageText.rectTransform.anchoredPosition = new Vector2(289, -124);
-                _statusMessageText.rectTransform.sizeDelta = new Vector2(186, 52);
+                if (_soundToggleButton) Place(_soundToggleButton, 164f, row3Y, 154f);
+                if (_challengeToggleButton) Place(_challengeToggleButton, 327f, row3Y, 154f);
             }
         }
 
@@ -275,7 +284,11 @@ namespace SliceVR.UI
                 _backend.SlicePlotUpdated -= HandleSlicePlotUpdated;
             }
 
-            if (_started && _backend == null) SetGraphControls(true);
+            if (_started && _backend == null)
+            {
+                SetGraphControls(true);
+                _challengePanel?.SetVisible(_challengeVisible);
+            }
             _backend = backend;
             if (isActiveAndEnabled)
             {
@@ -348,6 +361,18 @@ namespace SliceVR.UI
                 "Tăng tham số p thêm 0,5 để quan sát mặt cong biến dạng (chỉ dùng cho họ hàm có p).");
             BindButton(_stereoToggleButton, OnStereoToggled,
                 "Bật hoặc tắt chế độ nhìn lập thể Stereo (IPD = 0) để so sánh cảm nhận chiều sâu 3D.");
+            BindButton(_soundToggleButton, OnSoundToggled,
+                "Bật hoặc tắt âm nền phòng học và lời đọc 5 điều Bác Hồ dạy.");
+            BindButton(_challengeToggleButton, OnChallengeToggled,
+                "Bật hoặc tắt thẻ thử thách thao tác khám phá mặt cong.");
+
+            if (_challengePanel != null)
+            {
+                BindButton(_challengePanel.PrevButton, OnChallengePrevClicked,
+                    "Chuyển về thử thách khám phá trước đó.");
+                BindButton(_challengePanel.NextButton, OnChallengeNextClicked,
+                    "Chuyển sang thử thách khám phá tiếp theo.");
+            }
         }
 
         private void BindButton(GazeButton button, System.Action handler, string tooltip)
@@ -526,6 +551,33 @@ namespace SliceVR.UI
             RefreshView();
         }
 
+        public void OnSoundToggled()
+        {
+            var enabled = ClassroomAudioController.ToggleSound();
+            ShowStatus(enabled ? "Âm thanh: BẬT" : "Âm thanh: TẮT");
+            RefreshView();
+        }
+
+        public void OnChallengeToggled()
+        {
+            _challengeVisible = !_challengeVisible;
+            _challengePanel?.SetVisible(_challengeVisible);
+            ShowStatus(_challengeVisible ? "Thử thách khám phá: BẬT" : "Thử thách khám phá: TẮT");
+            RefreshView();
+        }
+
+        public void OnChallengePrevClicked()
+        {
+            _challengeTracker?.Previous();
+            RefreshView();
+        }
+
+        public void OnChallengeNextClicked()
+        {
+            _challengeTracker?.Next();
+            RefreshView();
+        }
+
         private void HandleSlicePlotUpdated(SlicePlotData data)
         {
             if (_slicePlotPanel != null && data != null)
@@ -553,6 +605,17 @@ namespace SliceVR.UI
                     _layout && _stereo is IDisplayLayout display
                         ? (_state.StereoEnabled ? $"Stereo {display.SpacingMm:0} mm" : "Stereo 0 mm")
                         : _state.StereoEnabled ? "Stereo: BẬT" : "Stereo: TẮT");
+            }
+            if (_soundToggleButton != null)
+            {
+                var soundOn = ClassroomAudioController.IsSoundEnabled;
+                _soundToggleButton.SetActiveHighlight(soundOn);
+                _soundToggleButton.SetLabel(soundOn ? "Âm thanh: BẬT" : "Âm thanh: TẮT");
+            }
+            if (_challengeToggleButton != null)
+            {
+                _challengeToggleButton.SetActiveHighlight(_challengeVisible);
+                _challengeToggleButton.SetLabel(_challengeVisible ? "Thử thách: BẬT" : "Thử thách: TẮT");
             }
             if (_backend == null) return;
             var preset = _state.CurrentPreset;
@@ -582,6 +645,17 @@ namespace SliceVR.UI
             {
                 _heightColorButton.SetActiveHighlight(_state.HeightColoringEnabled);
                 _heightColorButton.SetLabel(_state.HeightColoringEnabled ? "Tô màu cao độ: BẬT" : "Tô màu cao độ: TẮT");
+            }
+
+            if (_challengeVisible && _challengePanel != null && _challengeTracker != null)
+            {
+                if (_challengeTracker.Evaluate(_state))
+                {
+                    ClassroomAudioController.PlayChallengeSuccess();
+                    ShowStatus("Hoàn thành thử thách: " + _challengeTracker.CurrentChallenge.Title);
+                }
+
+                _challengePanel.Render(_challengeTracker);
             }
 
             var hasP = preset != null && preset.HasParameterP;

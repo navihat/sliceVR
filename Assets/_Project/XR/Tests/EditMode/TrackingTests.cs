@@ -8,6 +8,18 @@ namespace SliceVR.XR.Tests
 {
     public sealed class TrackingTests
     {
+        [TestCase(90, 0, 90)]
+        [TestCase(89.99f, 0, 90)]
+        [TestCase(90, 60, 60)]
+        [TestCase(60, 0, 60)]
+        [TestCase(119.98f, 0, 60)]
+        [TestCase(144, 0, 72)]
+        [TestCase(0, 0, 60)]
+        public void FrameTargetFollowsActualModeUnlessBenchmarkPinsIt(float hz, int target, int expected)
+        {
+            Assert.AreEqual(expected, StereoHeadTracker.TargetForRefresh(hz, target));
+        }
+
         [TestCase(0, false)]
         [TestCase(180, false)]
         [TestCase(-90, true)]

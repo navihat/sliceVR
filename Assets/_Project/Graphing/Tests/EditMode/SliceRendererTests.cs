@@ -117,5 +117,91 @@ namespace SliceVR.Graphing.Tests
             Assert.IsFalse(renderer.HasPropertyBlock());
             Object.DestroyImmediate(ramp);
         }
+
+        // c = 0,3 cắt ngang tam giác; c = 0,5 đi đúng qua đỉnh lưới (bước lưới 1/16).
+        [TestCase(SectionAxis.X, 0.3f, HiddenHalf.Above)]
+        [TestCase(SectionAxis.Y, 0.3f, HiddenHalf.Above)]
+        [TestCase(SectionAxis.Z, 0.3f, HiddenHalf.Above)]
+        [TestCase(SectionAxis.X, 0.5f, HiddenHalf.Above)]
+        [TestCase(SectionAxis.Y, 0.5f, HiddenHalf.Above)]
+        [TestCase(SectionAxis.Z, 0.5f, HiddenHalf.Above)]
+        [TestCase(SectionAxis.X, 0.3f, HiddenHalf.Below)]
+        [TestCase(SectionAxis.Y, 0.3f, HiddenHalf.Below)]
+        [TestCase(SectionAxis.Z, 0.3f, HiddenHalf.Below)]
+        [TestCase(SectionAxis.X, 0.5f, HiddenHalf.Below)]
+        [TestCase(SectionAxis.Y, 0.5f, HiddenHalf.Below)]
+        [TestCase(SectionAxis.Z, 0.5f, HiddenHalf.Below)]
+        public void HideHalf_KeepsOneSideAndEdgeMatchesSection(SectionAxis axis, float c, HiddenHalf hidden)
+        {
+            var segments = new List<Vector2[]>();
+            Assert.IsNull(_section.Draw("x^2 - y^2", 2f, 4f));
+            var filter = _graph.GetComponent<MeshFilter>();
+            var full = filter.sharedMesh;
+            var fullArea = Area(full);
+            _section.SetHiddenHalf(hidden);
+            _section.Cut(axis, c, segments);
+
+            var half = filter.sharedMesh;
+            Assert.AreNotSame(full, half);
+            var component = axis == SectionAxis.X ? 0 : axis == SectionAxis.Z ? 1 : 2;
+            var keptSign = hidden == HiddenHalf.Below ? 1 : -1;
+            var vertices = half.vertices;
+            var onPlane = new List<Vector3>();
+            foreach (var index in half.triangles)
+            {
+                var distance = (vertices[index][component] - c) * keptSign;
+                Assert.GreaterOrEqual(distance, -1e-5f);
+                if (distance < 1e-5f) onPlane.Add(vertices[index]);
+            }
+
+            // Mọi đầu mút của thiết diện đều nằm trên mép cắt.
+            Assert.IsNotEmpty(segments);
+            foreach (var point in segments.SelectMany(segment => segment))
+            {
+                var expected = axis == SectionAxis.X ? new Vector3(c, point.y, point.x)
+                    : axis == SectionAxis.Y ? new Vector3(point.x, point.y, c)
+                    : new Vector3(point.x, c, point.y);
+                Assert.IsTrue(onPlane.Any(v => (v - expected).sqrMagnitude < 1e-10f), "Hở mép tại " + expected);
+            }
+
+            // Hai nửa ghép lại đủ diện tích: không hở, không chồng tam giác.
+            var other = new List<int>();
+            var v3 = new List<Vector3>(full.vertices);
+            SectionGeometry.Clip(new List<int>(full.triangles), v3, new List<Vector3>(full.normals),
+                new List<Vector2>(full.uv), component, c, keptSign > 0, other);
+            var otherArea = Area(v3, other);
+            Assert.AreEqual(fullArea, Area(half) + otherArea, fullArea * 1e-4f);
+        }
+
+        [Test]
+        public void HideHalf_Off_RestoresFullSurface()
+        {
+            var segments = new List<Vector2[]>();
+            Assert.IsNull(_section.Draw("x^2 + y^2", 2f, 4f));
+            var filter = _graph.GetComponent<MeshFilter>();
+            var full = filter.sharedMesh;
+            var triangleCount = full.triangles.Length;
+            _section.Cut(SectionAxis.X, 0.3f, segments);
+            _section.SetHiddenHalf(HiddenHalf.Above);
+            Assert.Less(filter.sharedMesh.triangles.Length, triangleCount);
+            _section.Cut(SectionAxis.Y, -0.3f, segments);
+            _section.SetHiddenHalf(HiddenHalf.None);
+
+            Assert.AreSame(full, filter.sharedMesh);
+            Assert.AreEqual(triangleCount, full.triangles.Length);
+        }
+
+        private static float Area(Mesh mesh) => Area(mesh.vertices, mesh.triangles);
+
+        private static float Area(IReadOnlyList<Vector3> vertices, IReadOnlyList<int> triangles)
+        {
+            var area = 0f;
+            for (var i = 0; i < triangles.Count; i += 3)
+            {
+                var a = vertices[triangles[i]];
+                area += Vector3.Cross(vertices[triangles[i + 1]] - a, vertices[triangles[i + 2]] - a).magnitude / 2f;
+            }
+            return area;
+        }
     }
 }

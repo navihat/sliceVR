@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SliceVR.Core;
 using UnityEngine;
 
 namespace SliceVR.UI
@@ -17,7 +18,7 @@ namespace SliceVR.UI
         public float SliceValue { get; private set; }
         public float ParameterP { get; private set; }
         public float ModelYawDegrees { get; private set; }
-        public bool HideHalfSurface { get; private set; }
+        public HiddenHalf HiddenHalf { get; private set; }
         public bool HeightColoringEnabled { get; private set; }
         public bool StereoEnabled { get; private set; } = true;
 
@@ -84,10 +85,12 @@ namespace SliceVR.UI
 
         internal void SyncModelYaw(float degrees) => ModelYawDegrees = degrees;
 
-        public bool ToggleHideHalfSurface()
+        /// <summary>Hiện cả mặt → ẩn phía &gt; c → ẩn phía &lt; c → hiện cả mặt.</summary>
+        public HiddenHalf CycleHiddenHalf()
         {
-            HideHalfSurface = !HideHalfSurface;
-            return HideHalfSurface;
+            HiddenHalf = HiddenHalf == HiddenHalf.None ? HiddenHalf.Above
+                : HiddenHalf == HiddenHalf.Above ? HiddenHalf.Below : HiddenHalf.None;
+            return HiddenHalf;
         }
 
         public bool ToggleHeightColoring()

@@ -23,9 +23,12 @@ namespace SliceVR.Core
         /// <summary>Tô màu mặt theo độ cao z.</summary>
         void SetHeightColoring(bool enabled);
 
-        /// <summary>Ẩn nửa mặt ở phía tọa độ lớn hơn giá trị cắt.</summary>
-        void SetHideHalf(bool hidden);
+        /// <summary>Ẩn nửa mặt ở một phía lát cắt, theo trục đang cắt.</summary>
+        void SetHiddenHalf(HiddenHalf hidden);
     }
 
     public enum SectionAxis { X, Y, Z }
+
+    /// <summary>Phía bị ẩn: Above là tọa độ &gt; c, Below là tọa độ &lt; c.</summary>
+    public enum HiddenHalf { None, Above, Below }
 }

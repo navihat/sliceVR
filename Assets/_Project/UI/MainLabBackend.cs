@@ -76,7 +76,7 @@ namespace SliceVR.UI
         public void SetModelRotationYaw(float degrees) => _model.SetModelRotationYaw(degrees);
         public void RecenterView() => _view?.TryRecenter();
         public void SetStereoEnabled(bool enabled) => _stereo?.SetStereo(enabled);
-        public void SetHideHalfSurface(bool hideHalf) => _graph.SetHideHalf(hideHalf);
+        public void SetHiddenHalf(HiddenHalf hidden) => _graph.SetHiddenHalf(hidden);
         public void SetHeightColoring(bool enabled) => _graph.SetHeightColoring(enabled);
     }
 }

@@ -39,12 +39,12 @@ Việc ★ chưa xong khi nghiệm thu ngày 27/12 thì chuyển hạn sang T2 2
 
 | # | Việc | Xong khi | Công | Hạn | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
-| S3-06 ★ | Asmdef `Core` và interface dùng chung; API đổi hàm, trục, c, xoay mô hình từng nấc 45°; tắt lát cắt tự chạy | Hùng và Duy gọi được từ script; compile không lỗi | 0,75 | T6 25/12 tối | 🔄 |
-| S3-07 ★ | Lát z = c (đường đồng mức, marching squares) | Test: z = x² + y², c = 1 ra đường tròn bán kính 1, sai số < 0,05 | 1 | T7 26/12 | ⬜ |
-| S3-08 ★ | Dữ liệu bảng 2D: danh sách điểm và chuỗi công thức (ví dụ x = 1 → z = 1 − y²) | Test công thức cho các hàm mẫu × 3 trục | 0,25 | T7 26/12 | ⬜ |
-| S3-09 ★ | Tô màu theo độ cao, bảng màu an toàn cho người mù màu | Trên kính vẫn thấy rõ đường thiết diện | 0,5 | CN 27/12 trưa | ⬜ |
-| S3-10 | **Điểm nhấn:** ẩn nửa mặt cong ở một phía lát cắt (cắt trong shader) | Bật/tắt được với cả 3 trục, mép cắt trùng đường thiết diện | 0,5 | CN 27/12 | ⬜ |
-| S3-11 ◇ | Đổi p từng nấc cho z = x² + p·y² | Thấy bát → máng → yên ngựa | 0,5 | CN 27/12 | ⬜ |
+| S3-06 ★ | Asmdef `Core` và interface dùng chung; API đổi hàm, trục, c, xoay mô hình từng nấc 45°; tắt lát cắt tự chạy | Hùng và Duy gọi được từ script; compile không lỗi | 0,75 | T6 25/12 tối | ✅ |
+| S3-07 ★ | Lát z = c (đường đồng mức, marching squares) | Test: z = x² + y², c = 1 ra đường tròn bán kính 1, sai số < 0,05 | 1 | T7 26/12 | ✅ |
+| S3-08 ★ | Dữ liệu bảng 2D: danh sách điểm và chuỗi công thức (ví dụ x = 1 → z = 1 − y²) | Test công thức cho các hàm mẫu × 3 trục | 0,25 | T7 26/12 | ✅ |
+| S3-09 ★ | Tô màu theo độ cao, bảng màu an toàn cho người mù màu | Trên kính vẫn thấy rõ đường thiết diện | 0,5 | CN 27/12 trưa | ✅ |
+| S3-10 | **Điểm nhấn:** ẩn nửa mặt cong ở một phía lát cắt (chia lại lưới trong C#; nút chọn vòng: hiện cả mặt → ẩn phía > c → ẩn phía < c) | Bật/tắt được với cả 3 trục, mép cắt trùng đường thiết diện | 0,5 | CN 27/12 | ✅ |
+| S3-11 ◇ | Đổi p từng nấc cho z = x² + p·y² | Thấy bát → máng → yên ngựa | 0,5 | CN 27/12 | ✅ |
 
 ### Hùng — UI, cảnh, kịch bản thử
 

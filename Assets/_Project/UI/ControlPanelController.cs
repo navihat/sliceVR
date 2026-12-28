@@ -192,8 +192,8 @@ namespace SliceVR.UI
 
         private void SetupMainControls()
         {
-            // Nút ẩn nửa mặt chờ Graphing (S3-10); hàng này chứa ba chế độ nhập và nút tô màu.
-            if (_hideHalfButton) _hideHalfButton.gameObject.SetActive(false);
+            // Hàng 2 dành cho ba chế độ nhập và nút tô màu. Nút ẩn nửa mặt chuyển xuống hàng 3.
+            if (_hideHalfButton) _hideHalfButton.gameObject.SetActive(_stereo is IDisplayLayout);
             var row2Y = _rotateLeftButton != null ? ((RectTransform)_rotateLeftButton.transform).anchoredPosition.y : 4f;
             var row3Y = _recenterButton != null ? ((RectTransform)_recenterButton.transform).anchoredPosition.y : -66f;
             _modes = _pointer as IInputModes;
@@ -211,13 +211,14 @@ namespace SliceVR.UI
             }
             if (_stereo is IDisplayLayout)
             {
-                Place(_recenterButton, -327f, row3Y, 154f);
+                Place(_recenterButton, -340.5f, row3Y, 127f);
                 _recenterButton.SetLabel("Căn hướng");
-                Place(_stereoToggleButton, -164f, row3Y, 154f);
-                _layout = AddButton("1 màn hình", 0f, row3Y, 154f, ToggleLayout,
+                Place(_stereoToggleButton, -204.3f, row3Y, 127f);
+                _layout = AddButton("1 màn hình", -68.1f, row3Y, 127f, ToggleLayout,
                     "Xem toàn màn hình khi cầm điện thoại. Chọn Hai mắt để dùng kính.");
-                if (_soundToggleButton) Place(_soundToggleButton, 164f, row3Y, 154f);
-                if (_challengeToggleButton) Place(_challengeToggleButton, 327f, row3Y, 154f);
+                if (_hideHalfButton) Place(_hideHalfButton, 68.1f, row3Y, 127f);
+                if (_soundToggleButton) Place(_soundToggleButton, 204.3f, row3Y, 127f);
+                if (_challengeToggleButton) Place(_challengeToggleButton, 340.5f, row3Y, 127f);
             }
         }
 
@@ -351,8 +352,8 @@ namespace SliceVR.UI
                 "Xoay mô hình mặt cong sang phải một nấc 45° để quan sát mặt cắt từ góc khác.");
             BindButton(_recenterButton, OnRecenterClicked,
                 "Đưa góc nhìn và toàn bộ cụm bảng điều khiển về đúng vị trí ban đầu khi vào phòng.");
-            BindButton(_hideHalfButton, OnHideHalfToggled,
-                "Ẩn hoặc hiện nửa mặt cong ở một phía mặt phẳng cắt để nhìn rõ thiết diện bên trong.");
+            BindButton(_hideHalfButton, OnHiddenHalfCycled,
+                "Chọn lần lượt: ẩn phía lớn hơn c, ẩn phía nhỏ hơn c, hiện cả mặt, để nhìn rõ thiết diện.");
             BindButton(_heightColorButton, OnHeightColorToggled,
                 "Bật hoặc tắt tô màu mặt cong theo độ cao z để phân biệt nhanh vùng cao và vùng thấp.");
             BindButton(_paramPDecreaseButton, () => OnParameterPStepped(-1),
@@ -432,7 +433,7 @@ namespace SliceVR.UI
             _backend.SetSliceAxis(_state.SliceAxis);
             _backend.SetSliceValue(_state.SliceValue);
             _backend.SetModelRotationYaw(_state.ModelYawDegrees);
-            _backend.SetHideHalfSurface(_state.HideHalfSurface);
+            _backend.SetHiddenHalf(_state.HiddenHalf);
             _backend.SetHeightColoring(_state.HeightColoringEnabled);
             _backend.SetStereoEnabled(_state.StereoEnabled);
 
@@ -516,12 +517,21 @@ namespace SliceVR.UI
             ShowStatus("Đã đặt lại góc nhìn và bảng về vị trí ban đầu.");
         }
 
-        private void OnHideHalfToggled()
+        private void OnHiddenHalfCycled()
         {
-            var hide = _state.ToggleHideHalfSurface();
-            _backend?.SetHideHalfSurface(hide);
-            ShowStatus(hide ? "Đang ẩn nửa mặt cong ở một phía lát cắt." : "Đang hiện toàn bộ mặt cong.");
+            var hidden = _state.CycleHiddenHalf();
+            _backend?.SetHiddenHalf(hidden);
+            ShowStatus(hidden == HiddenHalf.None
+                ? "Đang hiện toàn bộ mặt cong."
+                : "Đang ẩn phần mặt cong có " + HiddenSideText() + ".");
             RefreshView();
+        }
+
+        private string HiddenSideText()
+        {
+            var axisName = _state.SliceAxis == SliceAxisType.X ? "x"
+                : _state.SliceAxis == SliceAxisType.Y ? "y" : "z";
+            return axisName + (_state.HiddenHalf == HiddenHalf.Above ? " > c" : " < c");
         }
 
         private void OnHeightColorToggled()
@@ -610,12 +620,12 @@ namespace SliceVR.UI
             {
                 var soundOn = ClassroomAudioController.IsSoundEnabled;
                 _soundToggleButton.SetActiveHighlight(soundOn);
-                _soundToggleButton.SetLabel(soundOn ? "Âm thanh: BẬT" : "Âm thanh: TẮT");
+                _soundToggleButton.SetLabel(soundOn ? "Âm thanh\nBẬT" : "Âm thanh\nTẮT");
             }
             if (_challengeToggleButton != null)
             {
                 _challengeToggleButton.SetActiveHighlight(_challengeVisible);
-                _challengeToggleButton.SetLabel(_challengeVisible ? "Thử thách: BẬT" : "Thử thách: TẮT");
+                _challengeToggleButton.SetLabel(_challengeVisible ? "Thử thách\nBẬT" : "Thử thách\nTẮT");
             }
             if (_backend == null) return;
             var preset = _state.CurrentPreset;
@@ -637,8 +647,8 @@ namespace SliceVR.UI
 
             if (_hideHalfButton != null)
             {
-                _hideHalfButton.SetActiveHighlight(_state.HideHalfSurface);
-                _hideHalfButton.SetLabel(_state.HideHalfSurface ? "Ẩn nửa mặt: BẬT" : "Ẩn nửa mặt: TẮT");
+                _hideHalfButton.SetActiveHighlight(_state.HiddenHalf != HiddenHalf.None);
+                _hideHalfButton.SetLabel(_state.HiddenHalf == HiddenHalf.None ? "Hiện\ncả mặt" : "Đang ẩn\n" + HiddenSideText());
             }
 
             if (_heightColorButton != null)

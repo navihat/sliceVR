@@ -1,6 +1,6 @@
 # SliceVR — Kế hoạch thử nghiệm Room 6DoF trên Pixel 4 XL
 
-Ngày 28/12/2026. Nhánh local `feat/xr-room-6dof` tách từ [main tại 2e766bc](https://github.com/navihat/sliceVR/commit/2e766bc4b97a96f8a4ea5bb1f5599920bc97312c) sau khi hợp nhất [PR #8](https://github.com/navihat/sliceVR/pull/8). Đã cập nhật Room 0.2.1 trong sandbox Duy. Xem [hướng dẫn thử, hiệu chuẩn và trạng thái kiểm chứng](xr-room-runbook.md). Dấu tích P1–P3 thể hiện phần triển khai hoặc kiểm thử tự động. Các số đo trên kính và lộ trình thật vẫn để sau.
+Ngày 28/12/2026. Nhánh local `feat/xr-room-6dof` tách từ [main tại 2e766bc](https://github.com/navihat/sliceVR/commit/2e766bc4b97a96f8a4ea5bb1f5599920bc97312c) sau khi hợp nhất [PR #8](https://github.com/navihat/sliceVR/pull/8). Đã chuẩn bị Room 0.2.2 trong sandbox Duy. Xem [hướng dẫn thử, hiệu chuẩn và trạng thái kiểm chứng](xr-room-runbook.md). Dấu tích P1–P3 thể hiện phần triển khai hoặc kiểm thử tự động. Các số đo trên kính và lộ trình thật vẫn để sau.
 
 ## Quyết định đề xuất
 

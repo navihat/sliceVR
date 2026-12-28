@@ -1,6 +1,29 @@
-# SliceVR Room 0.2.1 · kiểm tra 6DoF trên Pixel 4 XL
+# SliceVR Room 0.2.2 · kiểm tra 6DoF trên Pixel 4 XL
 
 Phạm vi thử nghiệm của Duy, nhánh `feat/xr-room-6dof`. Xem [kế hoạch và tiêu chí R1–R4](xr-room-6dof.md). Bản học phần vẫn dùng Main 3DoF.
+
+## Kiểm tra vòng 360° trên 0.2.2
+
+**Chưa cài 0.2.2 trên Pixel.** Lượt thử 0.2.1 được mô tả là chỉ thấy đồ thị to và nhỏ khi tiến lùi. Khi kiểm tra, thiết bị đã rời ADB. Không có bản ghi tư thế theo trục của lượt đó nên chưa thể quy lỗi cho camera, mốc, chuyển hệ trục hoặc hình chiếu.
+
+Bản dựng 0.2.2-room, mã 9 tại fb2be32. APK `Builds/Android/SliceVR-Room-v0.2.2.apk` có 31.568.038 byte, arm64-v8a, cùng chữ ký với Room cũ. SHA-256 là `8aec279f807a3fee616f7d0ed972a7835e0fe6c3b16fb553c5cc1c67f89df581`. Unity báo 0 lỗi và 4 cảnh báo. Manifest sau khi ghép còn CAMERA, INTERNET và quyền nội bộ của ứng dụng. Đã loại quyền đọc trạng thái điện thoại và đọc/ghi bộ nhớ ngoài. Script dựng sẽ báo lỗi nếu ba quyền này xuất hiện trở lại.
+
+**Cách đọc màn hình**. Ngang, Cao, Tiến là ba thành phần vị trí Rig theo cm so với gốc lúc bắt đầu hoặc căn lại, theo thứ tự phải, lên, trước. Trước, Phải, Sau, Trái xác định phía đứng so với tâm hộp theo hệ phòng. Vòng là độ lớn góc tích lũy từ vị trí trên mặt phẳng XZ, đi ngược lại sẽ trừ góc. Góc xoay trên bảng của Hùng là góc xoay do người dùng chỉnh cho mô hình.
+
+| Thao tác cầm tay | Dấu hiệu mong đợi | Nếu kết quả khác |
+| --- | --- | --- |
+| Đặt máy ngang, nhìn rõ vật có chi tiết. Khi vào 6DoF, ẩn bảng và giữ hướng cố định, dịch máy sang phải 30 cm. | Ngang gần +30 cm. Hộp lệch trái ở cả hai mắt. Khoảng cách chỉ tăng khoảng 2 cm từ mốc ban đầu. | Nếu Ngang đứng yên, xem trạng thái ARCore và dữ liệu X. Nếu Ngang tăng, đối chiếu cả góc máy và tâm ảnh trong log. |
+| Giữ nguyên hướng, nâng máy lên 30 cm. | Cao gần +30 cm. Đồ thị lệch xuống. | Đối chiếu trục Y. |
+| Đi theo cung, luôn chĩa máy về tâm hộp. | Tâm có thể ở giữa ảnh. Hai vạch trên mép trên thay đổi vị trí tương đối. Nhìn từ phía trước, cam gần hơn. Tới cạnh bên hai vạch tách ngang, tới phía sau xanh gần hơn. | Chọn hàm Sóng sin–cos hoặc dịch mặt cắt khỏi 0 để dễ phân biệt trước và sau. Mặt yên ngựa mặc định có đối xứng 180°. |
+| Giữ máy ở nguyên một vị trí rồi chỉ xoay hướng. | Hộp ra khỏi tầm nhìn và Vòng không tăng đáng kể. | Kiểm tra dịch chuyển tâm camera, độ trôi và số lần đổi gốc. |
+
+Không cần đi hết vòng nếu thiếu khoảng trống. Ở bán kính ban đầu 1,90 m, đường tròn đủ vòng có đường kính 3,80 m. Nếu mất theo dõi, căn lại, đi sát trục giữa dưới 0,50 m hoặc nhảy góc từ 45° trong một mẫu, bộ đếm không nối góc qua chỗ gián đoạn. Mất theo dõi không tự đặt lại vị trí hộp. Khi ARCore báo mốc dừng vĩnh viễn, mở lại Room để quét mới.
+
+**Kết quả tự động** gồm 268/268 bài Unity và 15/15 bài Python. Hai lượt mô phỏng 721 mẫu mỗi lượt, bước 0,5° ở 30 Hz, kiểm tra cả hai chiều qua mốc ±180°. Kiểm tra cảnh Duy dùng gốc lệch 76°, chiếu hai mắt ở bước 30°, kiểm tra cả đỉnh lưới, hai mốc trên khung và vị trí bảng. Mô phỏng đi qua bước đổi hệ và tính tư thế, đặt tư thế tổng hợp vào Rig.
+
+Kiểm tra riêng trên JVM dùng `Pose` của ARCore 1.45.0 với 1.442 mẫu, mốc tịnh tiến và xoay sẵn, đệm trực tiếp 7 số float. Sai số số học vị trí lớn nhất khoảng 0,000000715 m. Đây là kiểm tra phép ghép, nghịch đảo và thứ tự các thành phần trên dữ liệu tổng hợp. Chưa kiểm tra phiên camera thật, truyền mẫu qua JNI sang Unity hoặc linh kiện quang học trên 0.2.2.
+
+**Bằng chứng cần đọc trước khi khởi động lại ứng dụng**. Log mặc định ghi lần vượt ±15 cm đầu tiên trên từng trục sau mỗi lần đặt gốc, góc yaw, tâm ảnh tính theo tỉ lệ mỗi mắt, độ sâu, trạng thái hộp có giữ mốc hay không và lệnh căn lại. Đọc bằng `adb logcat -d -s Unity | Select-String '\[Room\]'`. Chỉ bật CSV theo mục cuối khi cần phân tích toàn lượt.
 
 ## Sửa lỗi 0.2.1
 
@@ -38,7 +61,7 @@ SHA-256 của APK Room đã cài là `18dd9c0cd23963a0cadeef147dd347e1e1e0f51ab9
 1. Cầm điện thoại ngang Landscape Left ở trước mặt, để hở camera sau. Chọn vùng trống, đủ sáng, có bề mặt nhiều chi tiết. Chỉ di chuyển khi nhìn được lối đi. Đeo kính thì ngồi tại chỗ.
 2. Mở **SliceVR Room**. Cho phép dùng camera nếu Android hỏi. Dịch máy sang hai bên hướng về vật có chi tiết, rồi dựng máy ngang và giữ yên. Nếu thấy đường bao mặt phẳng, chờ 2 giây tính từ khi nhận. Nếu chưa thấy đường bao, chỉ vào khi ARCore theo dõi cả camera và anchor liên tục ít nhất 3 giây. Cả hai đường đều cần máy gần ngang, hướng ổn định trong 3° và vị trí trong 4 cm ít nhất 0,6 giây. Ảnh xem trước chỉ dùng khi quét và tìm lại mốc, giới hạn 20 Hz.
 3. Hộp đặt ở (0, 0,08, 1,90) m so với gốc lúc vào. Tiến một bước nhỏ rồi lùi lại. Hộp phải lớn lên rồi nhỏ lại, bảng giữ khoảng cách với mắt. Thử đi ngang trước. Nếu không đủ chỗ, dừng ở đây.
-4. Chọn **Ẩn bảng** hoặc giữ Tab 1 giây. Đi theo cung tròn, giữ máy hướng về hộp. Sau 90° sẽ thấy cạnh bên, sau 180° thấy phía sau. Đi tiếp tới chỗ ban đầu. Xoay tại chỗ chỉ đổi hướng nhìn. Không yêu cầu người thử đi vòng nếu bị vướng dây USB. Không căn lại giữa lượt.
+4. Chọn **Ẩn bảng** hoặc giữ Tab 1 giây. Đi theo cung tròn, giữ máy hướng về hộp. Sau 90° hai vạch nằm hai bên, sau 180° vạch xanh gần hơn vạch cam. Đi tiếp tới chỗ ban đầu. Xoay tại chỗ chỉ đổi hướng nhìn. Không yêu cầu người thử đi vòng nếu bị vướng dây USB. Không căn lại giữa lượt.
 5. Từ phía sau, ngẩng khoảng 29° và nhìn giữ **Hiện bảng** 1,5 giây. Bảng sẽ đặt lại hướng ngang tại vị trí người xem. Sau đó quay nhìn các nút như bình thường. Thử gán nút, chọn hàm, đổi lát cắt và mở lại bảng. Trục và hộp thuộc mốc phòng. Các nhãn chữ xoay theo hướng đọc.
 6. **Căn lại** đặt lại cả gốc vị trí và hướng nhìn khi màn hình tối. Có thể dùng nút trên bảng, nút tay cầm đã gán hoặc chạm đúp trong chế độ Kết hợp. Sau khi căn lại, hộp trở về trước mặt, lượt đo cũ kết thúc.
 
@@ -57,7 +80,7 @@ Dùng PowerShell 7 tại gốc repo. Yêu cầu Unity 6000.6.4f1 có Android, AP
 ./Tools/DuyAndroid/Build-Duy.ps1
 ```
 
-Trong hai bản Duy, chỉ Room có `SLICEVR_ROOM`, `SLICEVR_P0` và plugin camera. APK Room có tên gói `vn.slicevr.duy.room`, mã 8. Bản Duy đối chứng dùng `vn.slicevr.duy.lab`. Cả hai chạy `Assets/Scenes/Sandbox/Duy.unity` với LabControlRig được gắn trong quá trình dựng. Dùng `adb install -r` với đường dẫn APK Room in ở cuối lệnh, kiểm tra đúng thiết bị và chữ ký trước khi cập nhật.
+Trong hai bản Duy, chỉ Room có `SLICEVR_ROOM`, `SLICEVR_P0` và plugin camera. APK Room có tên gói `vn.slicevr.duy.room`, mã 9. Bản Duy đối chứng dùng `vn.slicevr.duy.lab`. Cả hai chạy `Assets/Scenes/Sandbox/Duy.unity` với LabControlRig được gắn trong quá trình dựng. Dùng `adb install -r` với đường dẫn APK Room in ở cuối lệnh, kiểm tra đúng thiết bị và chữ ký trước khi cập nhật.
 
 ## Hiệu chuẩn sau
 
@@ -97,6 +120,6 @@ python -B Tools/DuyAndroid/measure_fps.py $output --room --serial (adb get-seria
 
 - ADB tùy chọn `--ei slicevrCameraHz 60` yêu cầu camera sau 60 FPS nếu có. Để trống cho cấu hình mặc định. `slicevrHz` và `slicevrFps` điều khiển màn hình và nhịp Unity riêng. Luôn xem cấu hình thực trong tệp txt. Tốc độ suy ra từ khung camera hợp lệ khác nhau có thể bị giới hạn bởi nhịp đọc của Unity.
 - Với R1 dùng `max_excursion_cm` và số tương ứng có tiền tố `raw_` trước bù. Với R2 thêm `--axis x --marks 3 5 7 9 11`, thay bằng thời điểm thật theo giây Unity tại 0, 30, 60, 30, 0 cm. R3 dùng `fde_cm` và xác nhận đã trở về đúng hướng. Dùng `--start` và `--end` để chọn riêng từng lượt.
-- Kiểm tra đi vòng dùng góc tích lũy từ tọa độ XZ quanh tâm hộp. Cờ `orbit` cần ít nhất 350°, có nhìn về hộp từ phía sau, bán kính tối thiểu 0,5 m, bước góc dưới 45°. Kiểm tra riêng sai số khép vòng. Không ghép hai lượt qua mất mốc hoặc căn lại.
+- Kiểm tra đi vòng dùng góc tích lũy từ tọa độ XZ quanh tâm hộp. Cờ `orbit` cần ít nhất 350°, nhìn về hộp từ cả bốn phía, có mẫu hướng về hộp trong vùng phía sau, bán kính tối thiểu 0,5 m, bước góc dưới 45°. Kiểm tra riêng sai số khép vòng. Không ghép hai lượt qua mất mốc hoặc căn lại.
 - R4 ghi trạng thái, lý do, độ nhảy, thời gian mất và phục hồi, pin và nhiệt theo phút. Đánh dấu từng tình huống theo thời gian Unity. So số lần bấm thực với dòng input, select và cancel_dwell. Lưu riêng lựa chọn dự định để nhận diện bấm nhầm. Công cụ không tự suy diễn ý định.
 - Tệp ghi có chi phí I/O. Đo FPS riêng bằng SurfaceFlinger cả khi tắt ghi. Bài đo đeo kính, mốc thước, nhiệt 10 phút và độ trễ cần thực hiện riêng theo kế hoạch. Dữ liệu thô, APK, hồ sơ đo và video để ngoài Git.

@@ -1,14 +1,44 @@
-"""Analyze an opt-in Room trace. Time arguments refer to the Unity session clock."""
+"""Analyze a Room trace. Time arguments refer to the Unity session clock."""
 import argparse
 import csv
 import json
 import math
+import sys
 from pathlib import Path
 from statistics import median
 
 
+def complete_lines(stream):
+    # RoomTrace luôn kết thúc mẫu bằng xuống dòng. Khi kéo tệp đang ghi,
+    # byte cuối có thể nằm giữa một tọa độ, kể cả cột cuối.
+    for line in stream:
+        if line.endswith(("\n", "\r")):
+            yield line
+        else:
+            print("Bỏ qua dòng cuối chưa ghi xong.", file=sys.stderr)
+
+
 def point(row, prefix=""):
     return tuple(float(row[prefix + axis]) for axis in "xyz")
+
+
+def box_cm(row):
+    # Đến 0.2.6 mọi lượt đều đặt hộp ở 1,90 m.
+    value = float(row.get("box_cm", 190))
+    if not 80 <= value <= 190:
+        raise ValueError("Khoảng cách đặt hộp không hợp lệ.")
+    return value
+
+
+def viewed_side(row):
+    x, y, z = point(row)
+    z -= box_cm(row) / 100
+    fx, fy, fz = point(row, "f")
+    if math.hypot(x, z) < .5 or (-x*fx + (.08-y)*fy - z*fz) <= .8*math.hypot(x, .08-y, z):
+        return None
+    if abs(x) > abs(z):
+        return "right" if x > 0 else "left"
+    return "back" if z > 0 else "front"
 
 
 def analyze(rows, axis=None, marks=None):
@@ -42,6 +72,15 @@ def analyze(rows, axis=None, marks=None):
     report = dict(seconds=elapsed, losses=n_loss, lost_percent=100*loss/elapsed,
                   recovered_s=recovery, still_lost=tail_lost,
                   camera_median_hz=1/median(camera_dt) if camera_dt else None)
+    placements = {box_cm(row) for row in live}
+    report["placements_cm"] = sorted(placements)
+    # Tiến độ xem trong khoảng được chọn vẫn có nghĩa qua gián đoạn. Không nối góc.
+    sides = {viewed_side(row) for row in live} - {None}
+    report["viewed_sides"] = sorted(sides)
+    if len(placements) != 1:
+        report["invalid_geometry"] = "Đã đổi khoảng cách đặt hộp. Tách lượt theo box_cm trước khi tính góc."
+        return report
+    center_z = next(iter(placements)) / 100
     if n_loss or len({r["epoch"] for r in live}) != 1:
         report["invalid_geometry"] = "Mất mốc hoặc đổi gốc. Tách lượt trước khi đánh giá."
         return report
@@ -87,26 +126,22 @@ def analyze(rows, axis=None, marks=None):
     min_radius = math.inf
     rear = False
     facing = 0
-    sides = set()
     for row, (x, y, z) in zip(live, positions):
-        # Hộp ở (0, .08, 1.90) trong hệ của Rig ngay sau khi căn.
-        radius = math.hypot(x, z-1.9)
+        radius = math.hypot(x, z-center_z)
         min_radius = min(min_radius, radius)
-        bearings.append(math.atan2(x, 1.9-z))
+        bearings.append(math.atan2(x, center_z-z))
         fx, fy, fz = point(row, "f")
         distance = math.hypot(radius, .08-y)
-        if (-x*fx+(.08-y)*fy+(1.9-z)*fz) > .8*distance:
+        if (-x*fx+(.08-y)*fy+(center_z-z)*fz) > .8*distance:
             facing += 1
-            if radius >= .5:
-                sides.add(("front", "right", "back", "left")[round(bearings[-1]/(math.pi/2)) % 4])
-        if z > 1.9 and abs(x) < .5*radius and (-x*fx+(1.9-z)*fz) > .8*radius:
+        if z > center_z and abs(x) < .5*radius and (-x*fx+(center_z-z)*fz) > .8*radius:
             rear = True
     steps = [math.remainder(b-a, math.tau) for a, b in zip(bearings, bearings[1:])]
     degrees = math.degrees(sum(steps))
     first, last = (point(r, "q") + (float(r["qw"]),) for r in (live[0], live[-1]))
     dot = sum(a*b for a, b in zip(first, last))/(math.hypot(*first)*math.hypot(*last))
     report.update(return_angle_deg=math.degrees(2*math.acos(min(1., abs(dot)))),
-                  facing_box_percent=100*facing/len(live), viewed_sides=sorted(sides),
+                  facing_box_percent=100*facing/len(live),
                   winding_deg=degrees, min_radius_m=min_radius, viewed_rear=rear,
                   orbit=abs(degrees) >= 350 and rear and min_radius >= .5
                   and len(sides) == 4 and max(map(abs, steps)) < math.pi/4)
@@ -121,9 +156,10 @@ if __name__ == "__main__":
     parser.add_argument("--axis", choices="xyz")
     parser.add_argument("--marks", type=float, nargs=5)
     args = parser.parse_args()
-    with args.csv.open(encoding="utf-8-sig", newline="") as stream:
-        selected = [r for r in csv.DictReader(stream) if args.start <= float(r["time"]) <= args.end]
     try:
+        with args.csv.open(encoding="utf-8-sig", newline="") as stream:
+            selected = [r for r in csv.DictReader(complete_lines(stream))
+                        if args.start <= float(r["time"]) <= args.end]
         result = analyze(selected, args.axis, args.marks)
     except ValueError as error:
         parser.error(str(error))

@@ -1,7 +1,9 @@
 import math
+import io
+from contextlib import redirect_stderr
 import unittest
 
-from analyze_room import analyze
+from analyze_room import analyze, complete_lines
 
 
 def trajectory(turn=1, spin=False):
@@ -15,6 +17,36 @@ def trajectory(turn=1, spin=False):
 
 
 class RoomTests(unittest.TestCase):
+    def test_incomplete_last_camera_row_is_reported(self):
+        with redirect_stderr(io.StringIO()) as warning:
+            self.assertEqual(list(complete_lines(io.StringIO("t,x\n1,2\n2,3."))), ["t,x\n", "1,2\n"])
+        self.assertIn("dòng cuối", warning.getvalue())
+
+    def test_small_room_orbit(self):
+        for cm in (80, 120, 190):
+            rows = list(trajectory())
+            for row in rows:
+                row.update(box_cm=str(cm), x=row["x"]*cm/190, z=row["z"]*cm/190)
+            result = analyze(rows)
+            self.assertTrue(result["orbit"])
+            self.assertAlmostEqual(result["min_radius_m"], cm/100)
+            self.assertAlmostEqual(result["winding_deg"], 360)
+
+    def test_all_sides_do_not_prove_orbit_after_move_or_loss(self):
+        for change in (dict(box_cm=100), dict(valid="0", state="Hold")):
+            rows = list(trajectory())
+            rows[4].update(**change)
+            result = analyze(rows)
+            self.assertIn("invalid_geometry", result)
+            self.assertNotIn("winding_deg", result)
+            self.assertEqual(len(result["viewed_sides"]), 4)
+
+    def test_unknown_placement_cannot_be_assumed_default(self):
+        rows = list(trajectory())
+        rows[-1]["box_cm"] = "0"
+        with self.assertRaises(ValueError):
+            analyze(rows)
+
     def test_full_circle(self):
         for turn in [-1, 1]:
             result = analyze(list(trajectory(turn)))

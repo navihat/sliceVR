@@ -1,0 +1,109 @@
+using NUnit.Framework;
+using UnityEngine;
+
+namespace SliceVR.XR.Tests
+{
+    public sealed class RoomSessionTests
+    {
+        private static Pose At(float x, float pitch = 0) =>
+            new Pose(Vector3.right * x, Quaternion.Euler(pitch, 0, 0));
+
+        [TestCase(1)]
+        [TestCase(-1)]
+        public void ReflectsCameraPoseAcrossXY(int sign)
+        {
+            var q = Quaternion.Euler(27, -130, 61);
+            var s = Matrix4x4.Scale(new Vector3(1, 1, -1));
+            var target = s * Matrix4x4.Rotate(q) * s;
+            Assert.True(RoomPoseSpace.TryConvert(new[] { 1, 2, 3, sign*q.x, sign*q.y, sign*q.z, sign*q.w }, out var pose));
+            Assert.AreEqual(new Vector3(1, 2, -3), pose.position);
+            foreach (var axis in new[] { Vector3.forward, Vector3.up, Vector3.right })
+                Assert.Less(Vector3.Distance(target.MultiplyVector(axis), pose.rotation * axis), .00001f);
+        }
+
+        [Test]
+        public void RejectsNonFiniteOrUnusableRotation()
+        {
+            Assert.False(RoomPoseSpace.TryConvert(null, out _));
+            Assert.False(RoomPoseSpace.TryConvert(new float[7], out _));
+            Assert.False(RoomPoseSpace.TryConvert(new[] { float.NaN, 0, 0, 0, 0, 0, 1 }, out _));
+            Assert.False(RoomPoseSpace.TryConvert(new[] { 1f, 0, 0, 0, 0, 0, 20 }, out _));
+        }
+
+        [Test]
+        public void FixedEyePivotTranslationAndRecenter()
+        {
+            var profile = new RoomPoseSpace.Profile
+            {
+                version = 1, mount = "Shinecon-LandscapeLeft", eyeToCameraMm = new Vector3(-37, 18, 64),
+                lensSpacingMm = 63, uncertaintyMm = 1
+            };
+            var space = new RoomPoseSpace(profile);
+            var pivot = new Vector3(2, 1, -3);
+            Pose Sample(Quaternion q) => new Pose(pivot + q * (profile.eyeToCameraMm * .001f), q);
+            Assert.True(space.Center(Sample(Quaternion.identity)));
+            for (int i = -180; i <= 180; i += 15)
+                Assert.Less(space.ToRig(Sample(Quaternion.Euler(i/4f, i, i/8f))).position.magnitude, .00001f);
+            pivot += Vector3.forward * .6f;
+            var moved = Sample(Quaternion.Euler(10, 112, -14));
+            Assert.Less(Vector3.Distance(space.ToRig(moved).position, Vector3.forward * .6f), .00001f);
+            Assert.True(space.Center(moved));
+            Assert.Less(space.ToRig(moved).position.magnitude, .00001f);
+            Assert.Less(Quaternion.Angle(Quaternion.identity, space.ToRig(moved).rotation), .05f);
+            profile.version = 2;
+            Assert.False(profile.Valid);
+            Assert.AreEqual(moved.position, new RoomPoseSpace(profile).Eye(moved));
+        }
+
+        [Test]
+        public void ScanRequiresPlaneAndStableOrientation()
+        {
+            var s = new RoomSession();
+            Assert.False(s.Step(0, true, At(0), false));
+            Assert.False(s.Step(3, true, At(0), true));
+            Assert.False(s.Step(4.9f, true, At(0), false));
+            Assert.False(s.Step(5, true, At(0, 10), false));
+            Assert.True(s.Step(5.7f, true, At(0, 10), false));
+            Assert.False(s.Step(5.8f, false, default, false));
+            Assert.False(s.PlaneFound);
+        }
+
+        [Test]
+        public void ShortLossNeedsStableRecoveryWithoutMovingOrigin()
+        {
+            var s = new RoomSession();
+            s.Commit(At(0));
+            Assert.False(s.Step(1, false, default, false));
+            Assert.AreEqual(RoomSession.Phase.Hold, s.State);
+            Assert.False(s.Step(1.1f, true, At(.01f), false));
+            Assert.False(s.Step(1.5f, true, At(.01f), false));
+            Assert.True(s.Step(1.8f, true, At(.01f), false));
+            Assert.AreEqual(RoomSession.Phase.Locate, s.State);
+            s.Commit(At(.01f));
+            Assert.AreEqual(RoomSession.Phase.Live, s.State);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void JumpOrPauseRequiresDwellThenLevel(bool pause)
+        {
+            var s = new RoomSession();
+            s.Commit(At(0));
+            if (pause) s.Interrupt(0);
+            float x = pause ? 0 : .5f;
+            Assert.False(s.Step(1, true, At(x), false));
+            Assert.False(s.Step(1.7f, true, At(x), false));
+            Assert.AreEqual(RoomSession.Phase.Confirm, s.State);
+            Assert.False(s.Step(3, true, At(x, -21), false));
+            Assert.False(s.Step(4, true, At(x), false));
+            Assert.False(s.Step(5, true, At(x, -22), false));
+            Assert.False(s.Step(6.6f, true, At(x, -22), false));
+            Assert.AreEqual(RoomSession.Phase.Level, s.State);
+            Assert.False(s.Step(7, true, At(x), false));
+            Assert.True(s.Step(7.7f, true, At(x), false));
+            s.Fallback();
+            Assert.False(s.Step(8, true, At(x), true));
+            Assert.AreEqual(RoomSession.Phase.Fallback, s.State);
+        }
+    }
+}

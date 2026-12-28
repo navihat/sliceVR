@@ -56,7 +56,7 @@ namespace SliceVR.XR.Tests
         }
 
         [Test]
-        public void ScanRequiresPlaneAndStableOrientation()
+        public void VisiblePlaneRequiresStableOrientation()
         {
             var s = new RoomSession();
             Assert.False(s.Step(0, true, At(0), false));
@@ -101,7 +101,10 @@ namespace SliceVR.XR.Tests
             Assert.AreEqual(RoomSession.Phase.Level, s.State);
             Assert.False(s.Step(7, true, At(x), false));
             Assert.True(s.Step(7.7f, true, At(x), false));
-            s.Fallback();
+            Assert.False(s.TryFallback(false, true));
+            s.Interrupt(8);
+            Assert.False(s.TryFallback(true, false));
+            Assert.True(s.TryFallback(true, true));
             Assert.False(s.Step(8, true, At(x), true));
             Assert.AreEqual(RoomSession.Phase.Fallback, s.State);
         }
@@ -121,6 +124,54 @@ namespace SliceVR.XR.Tests
             s.Step(3, true, At(0), false);
             Assert.False(s.Step(4, true, At(0), false));
             Assert.AreEqual(RoomSession.Phase.Confirm, s.State);
+        }
+
+        [Test]
+        public void ScanningFloorCannotCloseCameraAndDoesNotRequireAPolygon()
+        {
+            var s = new RoomSession();
+            for (int i = 0; i < 150; ++i)
+            {
+                Assert.False(s.Step(i / 30f, true, At(0, 60), false));
+                Assert.False(s.TryFallback(false, true));
+            }
+            Assert.True(s.NeedsOrigin);
+            Assert.False(s.Step(5, true, At(0), false));
+            Assert.False(s.Step(5.5f, true, At(.1f), false));
+            Assert.True(s.Step(6.2f, true, At(.1f), false));
+            Assert.False(s.PlaneFound);
+        }
+
+        [Test]
+        public void AnchorMustTrackContinuouslyBeforeEnteringWithoutPlane()
+        {
+            var s = new RoomSession();
+            Assert.False(s.Step(0, true, At(0), false));
+            Assert.False(s.Step(2.9f, false, default, false));
+            Assert.False(s.Step(3, true, At(0), false));
+            Assert.False(s.Step(5.9f, true, At(0), false));
+            Assert.True(s.Step(6.1f, true, At(0), false));
+        }
+
+        [Test]
+        public void RecoveryBehindBoxPreservesOrigin()
+        {
+            var s = new RoomSession();
+            var space = new RoomPoseSpace();
+            Assert.True(space.Center(At(0)));
+            s.Commit(At(0));
+            s.Interrupt(0);
+            var back = new Pose(Vector3.forward * 3.8f, Quaternion.Euler(0, 180, 0));
+            var lookUp = new Pose(back.position, Quaternion.Euler(-20, 180, 0));
+            s.Step(1, true, back, false);
+            s.Step(1.7f, true, back, false);
+            s.Step(2, true, lookUp, false);
+            s.Step(3.6f, true, lookUp, false);
+            s.Step(4, true, back, false);
+            Assert.True(s.Step(4.7f, true, back, false));
+            Assert.False(s.NeedsOrigin);
+            s.Commit(back);
+            Assert.AreEqual(3.8f, space.ToRig(back).position.z);
         }
     }
 }

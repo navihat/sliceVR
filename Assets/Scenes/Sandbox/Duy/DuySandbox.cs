@@ -4,6 +4,7 @@ using SliceVR.XR;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace SliceVR.Sandbox
 {
@@ -28,6 +29,10 @@ namespace SliceVR.Sandbox
         private GameObject _graphContainer;
         private Transform _uiOrigin;
         private TextMesh[] _axisLabels;
+        private Text[] _roomStatus;
+        private float _nextStatus;
+        private bool _moved;
+        private bool _visitedBack;
         private bool _measurementBusy;
         private StereoHeadTracker _tracker;
         private VRParkShortcutBridge _shortcuts;
@@ -165,12 +170,68 @@ namespace SliceVR.Sandbox
             _axisLabels = _graph.GetComponentsInChildren<TextMesh>(true);
             _exhibit.RoomView = true;
             _tracker.RoomCentered += CenterPanels;
+            var overlay = new GameObject("Room mode", typeof(RectTransform), typeof(Canvas));
+            overlay.transform.SetParent(transform, false);
+            var canvas = overlay.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 31980;
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _roomStatus = new Text[2];
+            for (int i = 0; i < 2; i++)
+            {
+                var text = _roomStatus[i] = new GameObject("Tracking", typeof(RectTransform)).AddComponent<Text>();
+                text.rectTransform.SetParent(overlay.transform, false);
+                text.rectTransform.anchorMin = new Vector2(.5f * i + .05f, .925f);
+                text.rectTransform.anchorMax = new Vector2(.5f * i + .45f, .98f);
+                text.rectTransform.offsetMin = text.rectTransform.offsetMax = Vector2.zero;
+                text.font = font;
+                text.fontStyle = FontStyle.Bold;
+                text.alignment = TextAnchor.MiddleCenter;
+                text.resizeTextForBestFit = true;
+                text.resizeTextMaxSize = 40;
+                text.raycastTarget = false;
+                text.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
+            }
+        }
+
+        // Dùng vị trí thật của Rig và hộp sau khi cập nhật, không dùng số đo thô từ camera.
+        private void ShowRoomStatus()
+        {
+            if (_roomStatus == null || Time.unscaledTime < _nextStatus) return;
+            _nextStatus = Time.unscaledTime + .2f;
+            bool single = _stereo.SingleScreen;
+            _roomStatus[0].rectTransform.anchorMax = new Vector2(single ? .95f : .45f, .98f);
+            _roomStatus[1].enabled = !single;
+            bool live = _tracker.RoomEnabled;
+            var offset = transform.position - _graphContainer.transform.position;
+            bool rear = offset.z > 0;
+            string message = live
+                ? $"6DoF   ·   Cách hộp {offset.magnitude:F2} m   ·   {(rear ? "Sau" : "Trước")}"
+                : "3DoF   ·   Chỉ xoay, không theo dõi vị trí";
+            foreach (var text in _roomStatus)
+            {
+                text.color = live ? new Color32(102, 255, 205, 255) : new Color32(255, 185, 85, 255);
+                text.text = message;
+            }
+            if (!live) return;
+            if (!_moved && transform.localPosition.magnitude > .15f)
+            {
+                _moved = true;
+                Debug.Log("[Room] Rig đã dịch chuyển trên 15 cm.");
+            }
+            if (!_visitedBack && rear && Vector3.Dot(transform.forward, -offset.normalized) > .8f)
+            {
+                _visitedBack = true;
+                Debug.Log("[Room] Đã nhìn về hộp từ phía sau.");
+            }
         }
 
         private void CenterPanels()
         {
             _uiOrigin.rotation = Quaternion.identity;
             _exhibit.RoomView = _tracker.RoomEnabled;
+            _moved = _visitedBack = false;
+            _nextStatus = 0;
             Physics.SyncTransforms();
         }
 
@@ -314,6 +375,14 @@ namespace SliceVR.Sandbox
         private void LateUpdate()
         {
             if (!_panel) return;
+            // Khóa lệnh khi đang chờ nhả nút, nhưng bảng vẫn theo tâm mắt và nhãn vẫn đọc được.
+            if (_axisLabels != null)
+            {
+                ShowRoomStatus();
+                foreach (var label in _axisLabels)
+                    if (label) label.transform.rotation = transform.rotation;
+                if (_tracker.RoomBlocked) _uiOrigin.position = transform.position;
+            }
             if (_tracker.RoomBlocked)
             {
                 ResetTouches();
@@ -324,9 +393,6 @@ namespace SliceVR.Sandbox
                 }
                 return;
             }
-            if (_axisLabels != null)
-                foreach (var label in _axisLabels)
-                    if (label) label.transform.rotation = transform.rotation;
             // Sau Update của StereoHeadTracker, trước LateUpdate của GazePointer.
             // Cập nhật cả khi bảng ẩn hoặc đang gán nút để tránh nhảy vị trí khi mở lại.
             if (!_uiOrigin.position.Equals(transform.position))

@@ -9,29 +9,35 @@ namespace SliceVR.XR
         private sealed class Scan
         {
             private float _detectedAt = -1;
+            private float _trackingAt = -1;
             private float _stableAt = -1;
-            private Quaternion _direction;
+            private Pose _reference;
             public bool Detected => _detectedAt >= 0;
 
-            public bool Ready(float now, bool tracking, Quaternion orientation, bool planeVisible)
+            public bool Ready(float now, bool tracking, Pose pose, bool planeVisible)
             {
                 if (!tracking)
                 {
-                    _detectedAt = _stableAt = -1;
+                    _trackingAt = _detectedAt = _stableAt = -1;
                     return false;
                 }
+                if (_trackingAt < 0) _trackingAt = now;
                 if (!Detected && planeVisible) _detectedAt = now;
-                if (!Detected || Mathf.Abs((orientation * Vector3.forward).y) > .35f)
+                // Hộp ở trước mắt, không gắn vào sàn. Anchor theo dõi được ngay cả khi
+                // đường viền của mặt phẳng nằm ngoài ảnh xem trước.
+                if (Mathf.Abs((pose.rotation * Vector3.forward).y) > .35f)
                 {
                     _stableAt = -1;
                     return false;
                 }
-                if (_stableAt < 0 || Quaternion.Angle(_direction, orientation) > 3)
+                if (_stableAt < 0 || Quaternion.Angle(_reference.rotation, pose.rotation) > 3 ||
+                    Vector3.Distance(_reference.position, pose.position) > .04f)
                 {
                     _stableAt = now;
-                    _direction = orientation;
+                    _reference = pose;
                 }
-                return now - _detectedAt >= 2f && now - _stableAt >= .6f;
+                bool mapped = Detected ? now - _detectedAt >= 2f : now - _trackingAt >= 3f;
+                return mapped && now - _stableAt >= .6f;
             }
         }
 
@@ -45,19 +51,26 @@ namespace SliceVR.XR
 
         public Phase State { get; private set; }
         public bool PlaneFound => _scan.Detected;
+        public bool NeedsOrigin => State == Phase.Scan;
         public float JumpMeters { get; private set; }
         public float JumpDegrees { get; private set; }
 
         public void Interrupt(float now)
         {
-            _scan.Ready(now, false, Quaternion.identity, false);
+            _scan.Ready(now, false, Pose.identity, false);
             _steadyAt = _heldAt = -1;
             if (State == Phase.Scan || State == Phase.Fallback) return;
             State = Phase.Locate;
             _interrupted = true;
         }
 
-        public void Fallback() => State = Phase.Fallback;
+        // Chỉ cho phép rời 6DoF khi không có camera/dịch vụ. Cúi quét sàn là thao tác AR bình thường.
+        public bool TryFallback(bool unavailable, bool confirmed)
+        {
+            if (!unavailable || !confirmed || State == Phase.Live) return false;
+            State = Phase.Fallback;
+            return true;
+        }
 
         private bool Steady(float now, Pose sample)
         {
@@ -75,7 +88,7 @@ namespace SliceVR.XR
         {
             if (State == Phase.Fallback) return false;
             if (State == Phase.Scan)
-                return _scan.Ready(now, valid, sample.rotation, plane);
+                return _scan.Ready(now, valid, sample, plane);
             if (State == Phase.Live)
             {
                 if (valid && Vector3.Distance(_last.position, sample.position) < .25f &&

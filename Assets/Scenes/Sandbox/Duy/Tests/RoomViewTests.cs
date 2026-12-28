@@ -34,6 +34,20 @@ namespace SliceVR.Sandbox.Tests
             Assert.AreEqual(2, eyes.Length);
             rig.rotation = Quaternion.identity;
 
+            // Thử luôn phép đổi tọa độ Android và bù gốc bất kỳ trước khi chiếu qua hai mắt.
+            var space = new RoomPoseSpace();
+            var origin = new Pose(new Vector3(.1f, -.04f, .2f), Quaternion.Euler(0, 76, 0));
+            Assert.True(space.Center(origin));
+            void ApplySample(Vector3 position, Quaternion rotation)
+            {
+                var p = origin.position + origin.rotation * position;
+                var q = origin.rotation * rotation;
+                var raw = new[] { p.x, p.y, -p.z, -q.x, -q.y, q.z, q.w };
+                Assert.True(RoomPoseSpace.TryConvert(raw, out var sample));
+                var view = space.ToRig(sample);
+                rig.SetLocalPositionAndRotation(view.position, view.rotation);
+            }
+
             float ProjectedWidth(Camera eye)
             {
                 return eye.WorldToViewportPoint(graph.position + Vector3.right * .2f).x
@@ -43,7 +57,7 @@ namespace SliceVR.Sandbox.Tests
             var baseline = new[] { ProjectedWidth(eyes[0]), ProjectedWidth(eyes[1]) };
             foreach (float z in new[] { .4f, -.4f })
             {
-                rig.position = Vector3.forward * z;
+                ApplySample(Vector3.forward * z, Quaternion.identity);
                 // EditMode có thể chạy nhiều bước của coroutine trước LateUpdate trong cùng một frame.
                 int frame = Time.frameCount;
                 yield return new WaitUntil(() => Time.frameCount > frame);
@@ -78,7 +92,7 @@ namespace SliceVR.Sandbox.Tests
                 for (int i = 0; i <= 12; i++)
                 {
                     var yaw = Quaternion.Euler(0, direction * i * 30, 0);
-                    rig.SetPositionAndRotation(center - yaw * Vector3.forward * 1.9f, yaw);
+                    ApplySample(center - yaw * Vector3.forward * 1.9f, yaw);
                     int frame = Time.frameCount;
                     yield return new WaitUntil(() => Time.frameCount > frame);
                     Assert.AreEqual(start, graph.position);
@@ -91,7 +105,8 @@ namespace SliceVR.Sandbox.Tests
                     foreach (var label in labels)
                         Assert.Greater(Vector3.Dot(label.transform.forward, rig.forward), .999f);
                     if (i != 6 && i != 12) continue;
-                    menu.SetHidden(true);
+                    // Gọi từ sau khi bảng cũ vẫn đang mở và sau khi chủ động ẩn.
+                    if (direction == 1) menu.SetHidden(true);
                     rig.rotation = yaw * Quaternion.Euler(-29, 0, 0);
                     yield return new WaitForSecondsRealtime(.15f);
                     var show = menu.transform.Find("Hiện bảng").GetComponent<GazeTarget>();
@@ -99,7 +114,8 @@ namespace SliceVR.Sandbox.Tests
                     Assert.IsTrue(show.TryHit(new Ray(rig.position, rig.forward), 4, out _));
                     // Dùng chính đường nhìn giữ trên Rig, tránh gọi thẳng UnityEvent của nút.
                     float deadline = Time.realtimeSinceStartup + 4f;
-                    while (menu.Hidden && Time.realtimeSinceStartup < deadline) yield return null;
+                    while (show.isActiveAndEnabled && Time.realtimeSinceStartup < deadline) yield return null;
+                    Assert.False(show.isActiveAndEnabled);
                     Assert.False(menu.Hidden);
                     Assert.Less(Vector3.Distance(yaw * labOffset, button.transform.position - rig.position), .0001f);
                     Assert.IsTrue(tools.Calibration.TryHit(new Ray(rig.position, yaw * toolsOffset), 4, out _));

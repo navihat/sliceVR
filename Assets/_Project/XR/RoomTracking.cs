@@ -17,6 +17,12 @@ namespace SliceVR.XR
         private SliceVR.Core.IGazeTarget _focus;
         private bool _controller;
         private bool _downArmed;
+        private bool _permissionMissing;
+        private bool CameraUnavailable => _failed || _permissionMissing;
+        private StereoControl _display;
+        private bool _single;
+        private float _nextDiagnostic;
+        private string _lastDiagnostic;
         private bool _selected;
         private float _progress;
         private float _nextPermissionCheck;
@@ -56,12 +62,13 @@ namespace SliceVR.XR
         private bool _failed;
         private bool _requested;
         private const string PermissionHint = "Cần quyền camera để định vị.\nCho phép camera trong cài đặt ứng dụng.";
-        private const string SearchHint = "Đang quét mặt phẳng\nLia chậm qua sàn, mặt bàn hoặc tường có chi tiết.";
+        private const string SearchHint = "Đang định vị 6DoF\nDịch máy chậm sang hai bên, hướng tới vật có chi tiết.";
         private const string FoundHint = "Đã nhận mặt phẳng\nNhìn thẳng và giữ yên để vào VR.";
         private const string LostHint = "Mất định vị · Dừng lại\nHướng camera về vùng đã quét.";
 
         private void Awake()
         {
+            _display = GetComponent<StereoControl>();
             _cover = new GameObject("Room tracking status", typeof(RectTransform), typeof(Canvas));
             _cover.transform.SetParent(transform, false);
             var canvas = _cover.GetComponent<Canvas>();
@@ -147,7 +154,7 @@ namespace SliceVR.XR
             return count > 0;
         }
 
-        private const string ExitHint = "\nNhìn ngang rồi cúi 60° trong 2 s để dùng 3DoF";
+        private const string ExitHint = "\nNhìn ngang rồi cúi 60° trong 2 s để dùng 3DoF (chỉ xoay)";
         private void Show(string message)
         {
             if (!_cover.activeSelf) _cover.SetActive(true);
@@ -181,7 +188,8 @@ namespace SliceVR.XR
         {
             if (_source != null && now < _nextPermissionCheck) return true;
             _nextPermissionCheck = now + 1f;
-            if (!Permission.HasUserAuthorizedPermission(Permission.Camera))
+            _permissionMissing = !Permission.HasUserAuthorizedPermission(Permission.Camera);
+            if (_permissionMissing)
             {
                 if (_source != null)
                 {
@@ -223,16 +231,25 @@ namespace SliceVR.XR
                 if (now < _gridUntil) return;
                 Destroy(_grid);
             }
-            if (_cover.activeSelf)
+            if (_display && _display.SingleScreen != _single)
+            {
+                _single = _display.SingleScreen;
+                _views[1].gameObject.SetActive(!_single);
+                _eyes[1].gameObject.SetActive(!_single);
+                _views[0].rectTransform.anchorMin = _views[0].rectTransform.anchorMax =
+                    new Vector2(_single ? .5f : .25f, .60f);
+                _eyes[0].rectTransform.anchorMax = new Vector2(_single ? .965f : .465f, .19f);
+            }
+            if (_cover.activeSelf && CameraUnavailable)
             {
                 float tilt = (imu * Vector3.forward).y;
                 if (Quaternion.Dot(imu, imu) > .5f && Mathf.Abs(tilt) < .35f) _downArmed = true;
                 bool down = _downArmed && tilt < -.76f && tilt > -.98f;
                 if (!down) _downSince = -1;
                 else if (_downSince < 0) _downSince = now;
-                if ((_downSince >= 0 && now - _downSince >= 2) ||
-                    (_failed && Touchscreen.current?.primaryTouch.press.wasPressedThisFrame == true))
-                    _fallback = true;
+                bool confirmed = (_downSince >= 0 && now - _downSince >= 2) ||
+                    (_failed && Touchscreen.current?.primaryTouch.press.wasPressedThisFrame == true);
+                _fallback = confirmed && (_failed || !Permission.HasUserAuthorizedPermission(Permission.Camera));
             }
             if (_failed || _fallback) return;
             try
@@ -248,6 +265,13 @@ namespace SliceVR.XR
                 bool preview = _session.State != RoomSession.Phase.Live;
                 bool plane = preview && RefreshPreview(now);
                 bool detected = _session.PlaneFound;
+                if (_session.NeedsOrigin && now >= _nextDiagnostic)
+                {
+                    _nextDiagnostic = now + 1f;
+                    string status = _valid ? "TRACKING" : _timestamp > 0 ? "INVALID_POSE" : _source.Call<string>("reason");
+                    if (_lastDiagnostic != status) Debug.Log($"[Room] Scan {status}");
+                    _lastDiagnostic = status;
+                }
                 _ready = _session.Step(now, _valid, _sample, plane);
                 if (!detected && _session.PlaneFound) Debug.Log("[Room] Đã nhận mặt phẳng");
                 var state = _session.State;
@@ -279,17 +303,19 @@ namespace SliceVR.XR
                 switch (state)
                 {
                     case RoomSession.Phase.Scan:
-                        Show(_session.PlaneFound ? FoundHint :
-                            (_calibrated ? SearchHint + ExitHint : SearchHint + "\nChưa bù tâm mắt" + ExitHint));
+                        Show(_session.PlaneFound ? FoundHint : _valid
+                            ? "Đã có mốc 6DoF · Chưa thấy mặt phẳng\nNhìn ngang và giữ yên để vào."
+                            : _lastDiagnostic == "INSUFFICIENT_LIGHT" ? "Thiếu sáng · Hướng máy về vùng sáng hơn."
+                            : SearchHint);
                         break;
                     case RoomSession.Phase.Confirm:
-                        Show("Mốc đổi · Dừng lại và ngẩng 15–35°\nGiữ 1,5 s để đặt lại gốc." + ExitHint);
+                        Show("Đã tìm lại mốc · Dừng và ngẩng 15–35°\nGiữ 1,5 s để tiếp tục tại vị trí mới.");
                         break;
                     case RoomSession.Phase.Level:
-                        Show("Nhìn ngang và giữ yên để đặt lại gốc." + ExitHint);
+                        Show("Nhìn ngang và giữ yên để tiếp tục.");
                         break;
                     default:
-                        Show(_valid ? "Đã tìm lại mốc · Giữ yên" : LostHint + ExitHint);
+                        Show(_valid ? "Đã tìm lại mốc · Giữ yên" : LostHint);
                         break;
                 }
             }
@@ -339,7 +365,10 @@ namespace SliceVR.XR
             if (_paused) return false;
             if (_fallback)
             {
-                _session.Fallback();
+                _fallback = false;
+                bool unavailable = _failed || !Permission.HasUserAuthorizedPermission(Permission.Camera);
+                if (!_session.TryFallback(unavailable, true)) return false;
+                Debug.LogWarning("[Room] 3DoF · Không có camera hoặc dịch vụ AR, chỉ theo dõi góc.");
                 _trace?.Event("fallback");
                 CloseCamera();
                 reset = true;
@@ -347,9 +376,12 @@ namespace SliceVR.XR
             else
             {
                 if (!_ready || !_valid) return false;
-                reset = _session.State != RoomSession.Phase.Locate;
+                // Java giữ nguyên anchor suốt phiên. Kể cả sau xác nhận, giữ nguyên gốc
+                // để đồ thị không tự nhảy về trước mắt khi đang đi vòng.
+                reset = _session.NeedsOrigin;
                 if (reset && !_space.Center(_sample)) return false;
                 _session.Commit(_sample);
+                Debug.Log(reset ? "[Room] 6DoF · Đã đặt gốc" : "[Room] 6DoF · Giữ gốc sau tìm lại mốc");
                 _trace?.Event(reset ? "origin" : "resume");
             }
             _ready = _fallback = false;
@@ -379,7 +411,7 @@ namespace SliceVR.XR
             {
                 _views[0].enabled = _views[1].enabled = false;
                 _session.Interrupt(Time.unscaledTime);
-                _ready = _valid = _fallback = false;
+                _ready = _valid = _downArmed = _fallback = false;
                 _downSince = -1;
                 if (!_failed) Show(LostHint + ExitHint);
             }

@@ -20,6 +20,11 @@ namespace SliceVR.XR
         private float _leftFov;
         private float _rightFov;
         private bool _ready;
+        private bool _customProjection;
+        private Vector2Int _size;
+        private Rect _leftRect, _rightRect;
+        private Vector2 _fov;
+        private OpticalProfile _profile;
 
         public bool StereoEnabled { get; private set; } = true;
         public bool SingleScreen { get; private set; }
@@ -43,8 +48,50 @@ namespace SliceVR.XR
             _rightFov = _rightEye.fieldOfView;
             SpacingMm = _useMeasuredProfile ? _lensSpacingMm : Mathf.Abs(_rightStart.x - _leftStart.x) * 1000f;
             _fade = ViewFade.ForRig(gameObject);
+            // Dùng đúng cấu hình đã thử. Bỏ qua PlayerPrefs từ các APK hiệu chuẩn.
+            _profile = StereoOptics.DefaultFor(SystemInfo.deviceModel);
+            Debug.Log($"[G10] {SystemInfo.deviceModel} L={_profile.Lens} W={_profile.Width} " +
+                $"X={_profile.X} Y={_profile.Y} enabled={_profile.Enabled}", this);
             _ready = true;
             ApplyProfile();
+        }
+
+        public Vector2 OpticalCenter(bool rightEye)
+        {
+            if (SingleScreen) return new Vector2(.5f, .5f);
+            return StereoOptics.Center(_profile, rightEye, _size,
+                rightEye ? _rightEye.rect : _leftEye.rect);
+        }
+
+        private void LateUpdate()
+        {
+            if (!_ready) return;
+            if (_size.x != Screen.width || _size.y != Screen.height ||
+                _leftRect != _leftEye.rect || _rightRect != _rightEye.rect ||
+                _fov.x != _leftEye.fieldOfView || _fov.y != _rightEye.fieldOfView)
+                RefreshProjection();
+        }
+
+        private void ResetProjection()
+        {
+            if (!_customProjection) return;
+            _leftEye.ResetProjectionMatrix();
+            _rightEye.ResetProjectionMatrix();
+            _customProjection = false;
+        }
+
+        private void RefreshProjection()
+        {
+            ResetProjection();
+            _size = new Vector2Int(Screen.width, Screen.height);
+            _leftRect = _leftEye.rect;
+            _rightRect = _rightEye.rect;
+            _fov = new Vector2(_leftEye.fieldOfView, _rightEye.fieldOfView);
+            if (SingleScreen || !_profile.Enabled || _size.x <= _size.y) return;
+            // Hai ảnh mono vẫn đi qua hai thấu kính, chỉ bỏ bù khi xem một màn hình.
+            _leftEye.projectionMatrix = StereoOptics.Project(_leftEye.projectionMatrix, _leftRect, OpticalCenter(false));
+            _rightEye.projectionMatrix = StereoOptics.Project(_rightEye.projectionMatrix, _rightRect, OpticalCenter(true));
+            _customProjection = true;
         }
 
         public void Bind(Camera left, Camera right)
@@ -70,6 +117,7 @@ namespace SliceVR.XR
             _leftEye.transform.localPosition = new Vector3(-dx, _leftStart.y, _leftStart.z);
             _rightEye.transform.localPosition = new Vector3(dx, _rightStart.y, _rightStart.z);
             StereoEnabled = stereo;
+            RefreshProjection();
             Debug.Log($"[Display] eyes={(SingleScreen ? 1 : 2)} IPD={dx * 2000f:F1} mm", this);
         }
 
@@ -95,6 +143,7 @@ namespace SliceVR.XR
         {
             if (_fade) _fade.Cancel(this);
             if (!_ready || !_leftEye || !_rightEye) return;
+            ResetProjection();
             SingleScreen = false;
             _leftEye.rect = new Rect(0, 0, .5f, 1);
             _rightEye.enabled = true;

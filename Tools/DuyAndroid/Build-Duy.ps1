@@ -5,17 +5,14 @@ param(
     [string] $Staging
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/BuildSources.ps1"
 $source = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
 $android = "$Editor/Data/PlaybackEngines/AndroidPlayer"
-$jdk = "$android/OpenJDK/bin"
 $templates = "$android/Tools/GradleTemplates"
 if (!$Staging) {
     $Staging = Join-Path $env:TEMP ("SliceVR-Duy-" + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $Staging | Out-Null
-    git -C $source archive --format=tar --output="$Staging/source.tar" HEAD Assets Packages ProjectSettings
-    if ($LASTEXITCODE) { throw 'Không xuất được bản nền.' }
-    tar -xf "$Staging/source.tar" -C $Staging
-    if ($LASTEXITCODE) { throw 'Không giải nén được bản nền.' }
+    Export-SliceProject $source $Staging
     git -C $source rev-parse HEAD | Set-Content "$Staging/base.txt"
 } else {
     $Staging = (Resolve-Path -LiteralPath $Staging).Path
@@ -27,12 +24,7 @@ if (!$Staging) {
 }
 if ((Get-Item "$Staging/Assets/Plugins/NCalc.dll").Length -lt 500) { throw 'Thiếu dữ liệu Git LFS.' }
 if (Test-Path "$Staging/Assets/Scenes/Editor/MainDeviceBuild.cs") { throw 'Không dùng lại thư mục dựng Main.' }
-foreach ($module in '_Project/XR','Scenes/Sandbox/Duy') {
-    Get-ChildItem -LiteralPath "$source/Assets/$module" -Recurse -File -Filter '*.cs' | ForEach-Object {
-        $path = [IO.Path]::GetRelativePath($source,$_.FullName)
-        Copy-Item -LiteralPath $_.FullName -Destination "$Staging/$path" -Force
-    }
-}
+Copy-SliceSources $source $Staging | Out-Null
 Write-Output "Staging $Staging"
 $plugins = "$Staging/Assets/Plugins/Android"
 $work = "$Staging/DeviceBuild"
@@ -44,31 +36,8 @@ if ($Room) {
     $id = 'vn.slicevr.duy.room'
     $name = 'SliceVR-Room'
     $version = '0.2.7-room'
-    $aar = Get-ChildItem -LiteralPath "$env:USERPROFILE/.gradle/caches/modules-2/files-2.1/com.google.ar/core/1.45.0" -Recurse -Filter core-1.45.0.aar | Select-Object -First 1
-    if (!$aar) { throw 'Cần ARCore 1.45.0 trong bộ nhớ đệm Gradle.' }
-    $java = New-Item -ItemType Directory -Path "$work/RoomJava" -Force
-    Push-Location -LiteralPath $java.FullName
-    try {
-        & "$jdk/jar.exe" xf $aar.FullName classes.jar
-        if ($LASTEXITCODE) { throw 'Không đọc được ARCore.' }
-        & "$jdk/javac.exe" -encoding UTF-8 -classpath "classes.jar;$android/SDK/platforms/android-36/android.jar" -d . "$PSScriptRoot/RoomPose.java" "$PSScriptRoot/RoomPreview.java" "$PSScriptRoot/PixelProbe.java"
-        if ($LASTEXITCODE) { throw 'Lỗi biên dịch Java.' }
-        New-Item -ItemType Directory -Path plugin -Force | Out-Null
-        Copy-Item -LiteralPath "$PSScriptRoot/RoomManifest.xml" -Destination plugin/AndroidManifest.xml -Force
-        & "$jdk/jar.exe" cf plugin/classes.jar vn
-        if ($LASTEXITCODE) { throw 'Không tạo được JAR.' }
-        & "$jdk/jar.exe" cf "$plugins/DuyRoom.aar" -C plugin .
-        if ($LASTEXITCODE) { throw 'Không tạo được AAR.' }
-    } finally { Pop-Location }
-    $main = Get-Content -LiteralPath "$templates/mainTemplate.gradle" -Raw
-    $main.Replace('**DEPS**',"    implementation 'com.google.ar:core:1.45.0'`n**DEPS**") |
-        Set-Content -LiteralPath "$plugins/mainTemplate.gradle" -Encoding utf8NoBOM
-    $res = "$work/RoomRes".Replace('\','/')
-    New-Item -ItemType Directory -Path "$res/values" -Force | Out-Null
-    '<resources><string name="app_name">SliceVR Room</string></resources>' |
-        Set-Content -LiteralPath "$res/values/strings.xml" -Encoding utf8NoBOM
-    $launcher += "`nandroid.sourceSets.release.res.srcDir '$res'`n"
-    $launcher = $launcher.Replace('**MINSDK**','27')
+    . "$PSScriptRoot/RoomAndroid.ps1"
+    $launcher = Add-RoomAndroidPlugin $android $plugins $work $launcher 'SliceVR Room'
 } else {
     if (Test-Path -LiteralPath "$plugins/DuyRoom.aar") { throw 'Dùng bản sao khác cho bản 3DoF.' }
     $id = 'vn.slicevr.duy.lab'

@@ -41,7 +41,7 @@ Trôi trung bình 0,409°/phút (đầu–cuối) là của ba lượt liên ti�
 
 ### Cách hoạt động
 
-- ARCore đặt một mốc trong phòng. Tư thế camera được đổi sang hệ trục Unity rồi đưa vào `StereoHeadTracker`. Mã chính: [RoomTracking.cs](../../Assets/_Project/XR/RoomTracking.cs), [RoomSession.cs](../../Assets/_Project/XR/RoomSession.cs), [RoomPoseSpace.cs](../../Assets/_Project/XR/RoomPoseSpace.cs).
+- ARCore đặt một mốc trong phòng. Tư thế camera được đổi sang hệ trục Unity rồi đưa vào `StereoHeadTracker`. Mã chính: [RoomTracking.cs](../../Assets/_Project/XR/RoomTracking/RoomTracking.cs), [RoomSession.cs](../../Assets/_Project/XR/RoomTracking/RoomSession.cs), [RoomPoseSpace.cs](../../Assets/_Project/XR/RoomTracking/RoomPoseSpace.cs).
 - Hộp đồ thị đứng yên trong phòng, cách gốc 0,8–1,9 m (mặc định 1,9 m).
 - Khi mất mốc: khóa tương tác, hiện hướng dẫn, chờ ổn định 0,6 giây rồi trở lại qua chuyển tối với gốc cũ. Chỉ **Căn lại** mới đổi gốc giữa phiên.
 - Thiếu quyền camera hoặc dịch vụ AR: có đường chuyển về 3DoF, chưa kiểm chứng trên máy.
@@ -63,13 +63,24 @@ Trôi trung bình 0,409°/phút (đầu–cuối) là của ba lượt liên ti�
 
 Mục tiêu đề xuất, nhóm chưa duyệt: dịch tâm mắt khi quay tại chỗ ≤ 2 cm, sai số dịch theo thước ≤ 2 cm, sai số khép vòng 1 m ≤ 5 cm, không chọn nhầm khi mất mốc.
 
+## Thử Main 6DoF (29/12)
+
+Chạy `./Tools/DuyAndroid/Build-Main.ps1 -Room -Test` để tạo `Builds/Android/01-Main/v1.1.3/SliceVR-Main-v1.1.3-6DoF.apk`. Gói `vn.slicevr.main.room` cài song song với Main 3DoF và Room sandbox. Script lấy scene và prefab từ commit hiện tại, chép mã C# của Core, XR, UI và Sandbox/Duy đang có trên máy vào bản sao tạm và chỉ đóng gói `Assets/Scenes/Main.unity`. Biến biên dịch `SLICEVR_MAIN_ROOM` bật `RoomTracking` trên Rig ngay khi khởi động. Mặc định bản này tắt ghi CSV. Xem [căn kính G10](shinecon-g10-calibration.md).
+
+1. Cầm điện thoại ngang, mở **SliceVR G10 6DoF**, cho phép camera. Cần máy hỗ trợ ARCore và đã cài Dịch vụ Google Play cho AR.
+2. Hướng camera sau về vùng đủ sáng có nhiều chi tiết. Dịch máy chậm sang hai bên, sau đó giữ ngang và yên đến khi thấy lớp học.
+3. Giữ nguyên hướng máy, dịch ngang khoảng 20 cm. Kiểm tra hộp đồ thị dịch tương đối so với bảng đen ở xa. Chỉ xoay máy chưa đủ để xác nhận 6DoF.
+4. Thử nhìn giữ chọn hàm, đổi lát cắt và căn hướng. Khi mất mốc, dừng lại và hướng camera về vùng đã quét. Khi tìm lại mốc, ứng dụng giữ gốc cũ. Nếu camera hoặc dịch vụ AR không dùng được, làm theo hướng dẫn trên màn hình để chuyển sang 3DoF.
+
+Các số đo Room ở trên thuộc sandbox. Cần đo lại trên Main với phòng học và UI đầy đủ.
+
 ## Dựng và đo lại
 
 Cần PowerShell 7, Unity 6000.6.4f1 có Android, SDK 36, Git LFS và Python 3.9 trở lên. Bản Room cần thêm ARCore 1.45.0 đã lưu trong Gradle.
 
 ```powershell
 ./Tools/DuyAndroid/Build-Main.ps1 -Test      # Main 3DoF
-./Tools/DuyAndroid/Build-Duy.ps1 -Room       # Room 6DoF
+./Tools/DuyAndroid/Build-Duy.ps1 -Room       # Room 6DoF trong sandbox Duy
 
 # Đo Main: timing | drift | jitter-static | jitter
 adb shell am start -S -W -n vn.slicevr.main.xrtest/com.unity3d.player.UnityPlayerGameActivity --es slicevrTrial drift
@@ -77,7 +88,7 @@ python -B Tools/DuyAndroid/measure_fps.py Builds/Android/Main-fps.csv --adb adb 
 adb pull /sdcard/Android/data/vn.slicevr.main.xrtest/files/DuyTracking Builds/DuyTracking/Pixel-export
 python -B Tools/DuyAndroid/analyze_tracking.py Builds/DuyTracking/Pixel-export
 
-# Room tự ghi CSV mỗi phiên
+# Room sandbox tự ghi CSV mỗi phiên
 adb pull /sdcard/Android/data/vn.slicevr.duy.room/files/Room Builds/Room
 python -B Tools/DuyAndroid/analyze_room.py <file.csv>
 ```

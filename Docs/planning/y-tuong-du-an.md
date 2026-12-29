@@ -63,7 +63,7 @@ Phần VR mang lại so với màn hình: cảm nhận chiều sâu bằng stere
 5. **Kéo p liên tục:** chế độ "nhìn giữ để chạy" (còn nhìn thì p còn đổi), khác với "nhìn giữ để chọn". Chỉ mặt cong đổi, camera không đổi nên không vi phạm quy tắc 9. Khoảng p cố định, `ZLimit` cố định để mặt không tràn khung.
 6. **Tiếp tuyến của đường thiết diện:** độ dốc tại điểm được chọn là đạo hàm riêng (lát x = c cho ∂f/∂y, lát y = c cho ∂f/∂x), tính bằng sai phân trung tâm. Tại điểm không khả vi (đỉnh mặt nón) hiện "không có tiếp tuyến". Không áp dụng cho lát z = c.
 
-7. **Tô màu theo độ cao:** bản đồ nhiệt theo z trên thang cố định từ −`ZLimit` đến `ZLimit`: xanh dương = thấp, vàng nhạt = 0, đỏ = cao (dải RdYlBu, an toàn cho người mù màu, không dùng cầu vồng). Đổi p thì cùng một màu vẫn là cùng một độ cao. Chưa có thanh chú giải. Mặc định tắt; bật bằng nút "Tô màu độ cao". Đường thiết diện trên mô hình màu đen để nổi rõ cả khi bật và tắt màu.
+7. **Tô màu theo độ cao:** bản đồ nhiệt theo z, thang từ điểm thấp nhất đến cao nhất của mặt đang vẽ: xanh dương = thấp, vàng = giữa, đỏ = cao (dải màu đậm, xanh và đỏ vẫn phân biệt được với người mù màu). Đổi hàm hoặc đổi p thì thang màu đổi theo mặt mới. Chưa có thanh chú giải. Mặc định bật; tắt bằng nút "Tô màu độ cao". Đường thiết diện trên mô hình màu đen để nổi rõ cả khi bật và tắt màu.
 
 Thứ tự ưu tiên: 3 → 4 → 5 → 6 → 7. Nếu trượt tiến độ thì cắt từ cuối lên.
 

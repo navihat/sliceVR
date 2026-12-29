@@ -52,7 +52,7 @@ namespace SliceVR.UI
         public event Action<GazeButton> HoverEntered;
         public event Action<GazeButton> HoverExited;
 
-        public bool IsInteractable => _interactable && isActiveAndEnabled && (_allowWhileModalOpen || !ClassroomNoticeInteractable.IsAnyPopupOpen);
+        public bool IsInteractable => _interactable && isActiveAndEnabled && !UIPanelMover.IsAnyPanelMoving && (_allowWhileModalOpen || !ClassroomNoticeInteractable.IsAnyPopupOpen);
         public bool IsHovered => _isHovered;
         public bool IsActiveHighlight => _isActiveHighlight;
         public string TooltipDescription => _tooltipDescription;

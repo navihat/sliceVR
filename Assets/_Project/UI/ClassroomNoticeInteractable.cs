@@ -29,6 +29,9 @@ namespace SliceVR.UI
         [SerializeField] private float _openAnimationSeconds = 0.22f;
         [Tooltip("Tầm bắn tia tối thiểu để người dùng ở giữa phòng vẫn nhìn trúng bảng trên tường")]
         [SerializeField] private float _minRaycastDistance = 10.5f;
+        [SerializeField] private int _tabOrder = 900;
+
+        private static ClassroomNoticeInteractable _activePopup;
 
         private IGazePointer _pointer;
         private bool _isHovered;
@@ -36,17 +39,17 @@ namespace SliceVR.UI
         private bool _wasVoicePlaying;
         private float _openElapsed;
 
-        public static bool IsAnyPopupOpen { get; private set; }
+        public static bool IsAnyPopupOpen => _activePopup != null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticPopupState()
         {
-            IsAnyPopupOpen = false;
+            _activePopup = null;
         }
 
         public bool IsInteractable => isActiveAndEnabled && _hitCollider != null && _hitCollider.enabled;
         public bool IsAvailable => this && IsInteractable;
-        public int TabOrder => 900;
+        public int TabOrder => _tabOrder;
         public GazeMode Mode => GazeMode.Select;
         public bool IsPopupOpen => _popupRoot != null && _popupRoot.activeSelf;
 
@@ -57,7 +60,9 @@ namespace SliceVR.UI
             GameObject popupRoot,
             GazeButton closeButton,
             AudioSource voiceSource = null,
-            AudioClip voiceClip = null)
+            AudioClip voiceClip = null,
+            int tabOrder = 900,
+            float openScale = -1f)
         {
             _hitCollider = hitCollider;
             _progressFill = progressFill;
@@ -66,6 +71,11 @@ namespace SliceVR.UI
             _closeButton = closeButton;
             _voiceSource = voiceSource;
             _voiceClip = voiceClip;
+            _tabOrder = tabOrder;
+            if (openScale > 0f)
+            {
+                _openScale = openScale;
+            }
         }
 
         private void Awake()
@@ -118,7 +128,7 @@ namespace SliceVR.UI
                 _pointer.Register(this);
                 if (_closeButton != null)
                 {
-                    _closeButton.BindGaze(_pointer, 901);
+                    _closeButton.BindGaze(_pointer, _tabOrder + 1);
                 }
             }
         }
@@ -155,9 +165,9 @@ namespace SliceVR.UI
                 _closeButton.Clicked -= ClosePopup;
             }
 
-            if (IsPopupOpen)
+            if (ReferenceEquals(_activePopup, this))
             {
-                IsAnyPopupOpen = false;
+                _activePopup = null;
             }
         }
 
@@ -302,27 +312,37 @@ namespace SliceVR.UI
                 _popupRoot.transform.rotation = Quaternion.LookRotation(flatForward, Vector3.up);
             }
 
-            IsAnyPopupOpen = true;
+            if (_activePopup != null && !ReferenceEquals(_activePopup, this))
+            {
+                _activePopup.ClosePopup();
+            }
+
+            _activePopup = this;
             _popupRoot.SetActive(true);
             _openElapsed = 0f;
             _isOpening = true;
             _popupRoot.transform.localScale = Vector3.one * 0.15f;
 
-            ClassroomAudioController.SetPopupVoiceActive(true);
             PlayPopupVoiceIfAllowed();
         }
 
         public void ClosePopup()
         {
             _isOpening = false;
-            IsAnyPopupOpen = false;
+            if (ReferenceEquals(_activePopup, this))
+            {
+                _activePopup = null;
+            }
             if (_popupRoot != null)
             {
                 _popupRoot.transform.localScale = Vector3.one * _openScale;
                 _popupRoot.SetActive(false);
             }
 
-            StopPopupVoice();
+            if (_voiceClip != null || _wasVoicePlaying)
+            {
+                StopPopupVoice();
+            }
         }
 
         private void HandleSoundEnabledChanged(bool enabled)

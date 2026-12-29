@@ -11,14 +11,16 @@ namespace SliceVR.UI
     public class UIAttentionFader : MonoBehaviour
     {
         [SerializeField] private CanvasGroup[] _canvasGroups;
-        [Tooltip("Góc quay đầu ngang (độ) vẫn giữ UI sáng rõ 100% — đủ bao trọn 2 cánh ±48°")]
-        [SerializeField, Range(30f, 90f)] private float _fullVisibleAngle = 62f;
+        [Tooltip("Góc quay đầu ngang (độ) vẫn giữ UI sáng rõ 100% — đủ bao trọn 2 cánh ±58°")]
+        [SerializeField, Range(30f, 90f)] private float _fullVisibleAngle = 74f;
         [Tooltip("Góc quay đầu ngang (độ) để UI mờ dịu xuống mức tối thiểu")]
-        [SerializeField, Range(60f, 150f)] private float _fullDimAngle = 92f;
+        [SerializeField, Range(60f, 150f)] private float _fullDimAngle = 104f;
         [Tooltip("Độ mờ (alpha) khi người dùng đang ngắm phòng hoặc mở pop-up 3D")]
         [SerializeField, Range(0.05f, 1f)] private float _dimmedAlpha = 0.25f;
         [SerializeField, Range(0.5f, 10f)] private float _fadeSpeed = 3.2f;
         [SerializeField] private bool _dimWhileNoticePopupOpen = true;
+        [Tooltip("Khoảng cách Z cục bộ tới tâm cụm bảng để tính hướng nhìn theo vị trí bảng thực tế sau khi kéo")]
+        [SerializeField] private float _panelAnchorLocalZ = 1.85f;
 
         private Transform _headTransform;
         private float _currentAlpha = 1f;
@@ -28,6 +30,19 @@ namespace SliceVR.UI
         public void Configure(CanvasGroup[] canvasGroups)
         {
             _canvasGroups = canvasGroups;
+        }
+
+        public static Vector3 ComputePanelDirectionFlat(Vector3 headPosition, Vector3 panelWorldCenter, Vector3 fallbackForward)
+        {
+            var delta = panelWorldCenter - headPosition;
+            delta.y = 0f;
+            if (delta.sqrMagnitude > 0.04f)
+            {
+                return delta.normalized;
+            }
+
+            var fallback = new Vector3(fallbackForward.x, 0f, fallbackForward.z);
+            return fallback.sqrMagnitude > 1e-4f ? fallback.normalized : Vector3.forward;
         }
 
         public static float ComputeTargetAlpha(
@@ -82,7 +97,11 @@ namespace SliceVR.UI
         {
             var targetAlpha = 1f;
 
-            if (_dimWhileNoticePopupOpen && ClassroomNoticeInteractable.IsAnyPopupOpen)
+            if (UIPanelMover.IsAnyPanelMoving)
+            {
+                targetAlpha = 1f;
+            }
+            else if (_dimWhileNoticePopupOpen && ClassroomNoticeInteractable.IsAnyPopupOpen)
             {
                 targetAlpha = Mathf.Clamp01(_dimmedAlpha);
             }
@@ -99,14 +118,14 @@ namespace SliceVR.UI
 
                 if (_headTransform != null)
                 {
-                    var rigForward = transform.forward;
-                    var rigFlat = new Vector3(rigForward.x, 0f, rigForward.z);
+                    var panelCenter = transform.TransformPoint(new Vector3(0f, 0f, _panelAnchorLocalZ));
+                    var panelDirFlat = ComputePanelDirectionFlat(_headTransform.position, panelCenter, transform.forward);
                     var headForward = _headTransform.forward;
                     var headFlat = new Vector3(headForward.x, 0f, headForward.z);
 
-                    if (rigFlat.sqrMagnitude > 1e-4f && headFlat.sqrMagnitude > 1e-4f)
+                    if (headFlat.sqrMagnitude > 1e-4f)
                     {
-                        var yawAngle = Vector3.Angle(rigFlat, headFlat);
+                        var yawAngle = Vector3.Angle(panelDirFlat, headFlat);
                         targetAlpha = ComputeTargetAlpha(yawAngle, _fullVisibleAngle, _fullDimAngle, _dimmedAlpha);
                     }
                 }

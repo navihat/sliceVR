@@ -54,5 +54,18 @@ namespace SliceVR.UI.Tests
                 Object.DestroyImmediate(root);
             }
         }
+
+        [Test]
+        public void ComputePanelDirectionFlat_TracksMovedPanelWorldPosition()
+        {
+            var dir = UIAttentionFader.ComputePanelDirectionFlat(
+                new Vector3(0f, 0f, 0f),
+                new Vector3(2f, 0.5f, 0f),
+                Vector3.forward);
+
+            Assert.That(dir.x, Is.EqualTo(1f).Within(1e-4f));
+            Assert.That(dir.y, Is.EqualTo(0f).Within(1e-4f));
+            Assert.That(dir.z, Is.EqualTo(0f).Within(1e-4f));
+        }
     }
 }

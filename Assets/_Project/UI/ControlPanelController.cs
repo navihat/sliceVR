@@ -50,6 +50,23 @@ namespace SliceVR.UI
         [SerializeField] private GazeButton _challengeToggleButton;
         [SerializeField] private DiscoveryChallengePanel _challengePanel;
 
+        [Header("Bảng Cài đặt ẩn (Icon bánh răng)")]
+        [SerializeField] private GameObject _mainControlsView;
+        [SerializeField] private GameObject _settingsPanelRoot;
+        [SerializeField] private GazeButton _settingsToggleButton;
+        [SerializeField] private GazeButton _settingsCloseButton;
+        [SerializeField] private Transform _displaySectionBody;
+        [SerializeField] private Transform _inputModeSectionBody;
+        [SerializeField] private GameObject _inputModeFallbackNote;
+
+        [Header("Di chuyển bảng trong phòng (S3-32)")]
+        [SerializeField] private UIPanelMover _panelMover;
+        [SerializeField] private GazeButton _movePanelButton;
+        [SerializeField] private GazeButton _moveCloserButton;
+        [SerializeField] private GazeButton _moveFartherButton;
+        [SerializeField] private GazeButton _resetPanelPosButton;
+        [SerializeField] private TMP_Text _panelDistanceText;
+
         [Header("Nhãn hiển thị tiếng Việt")]
         [SerializeField] private TMP_Text _functionTitleText;
         [SerializeField] private TMP_Text _sliceValueText;
@@ -72,9 +89,28 @@ namespace SliceVR.UI
         private int _nextTabOrder;
         private GazeButton _hoveredButton;
         private bool _started;
+        private bool _settingsOpen;
+        private int _lastMovePercent = -1;
 
         public ControlPanelState State => _state;
+        public bool IsSettingsOpen => _settingsOpen;
         public System.Action RecenterRequest { private get; set; }
+
+        public void ToggleSettingsPanel() => SetSettingsOpen(!_settingsOpen);
+
+        public void SetSettingsOpen(bool open)
+        {
+            _settingsOpen = open;
+            if (_mainControlsView != null) _mainControlsView.SetActive(true);
+            if (_settingsPanelRoot != null) _settingsPanelRoot.SetActive(open);
+            if (_settingsToggleButton != null) _settingsToggleButton.SetActiveHighlight(open);
+            if (_started)
+            {
+                ShowStatus(open
+                    ? "Đã mở bảng Cài đặt ở góc phải phía trên biểu tượng bánh răng."
+                    : "Đã đóng bảng Cài đặt.");
+            }
+        }
 
         public void SetRecenterAvailable(bool available)
         {
@@ -121,7 +157,9 @@ namespace SliceVR.UI
                 _backend = new MainLabBackend(graph, model, _stereo, _view);
             }
 
+            if (_panelMover == null) TryGetComponent(out _panelMover);
             WireButtons();
+            SetSettingsOpen(false);
         }
 
         private void OnEnable()
@@ -130,6 +168,12 @@ namespace SliceVR.UI
             if (_backend != null)
             {
                 _backend.SlicePlotUpdated += HandleSlicePlotUpdated;
+            }
+            if (_panelMover != null)
+            {
+                _panelMover.MoveStateChanged += HandleMoveStateChanged;
+                _panelMover.SettleProgressChanged += HandleMoveProgressChanged;
+                _panelMover.DistanceChanged += HandlePanelDistanceChanged;
             }
         }
 
@@ -141,6 +185,11 @@ namespace SliceVR.UI
             {
                 SetGraphControls(true);
                 SetupMainControls();
+            }
+            else if (_backend is MockLabBackend)
+            {
+                SetupCustomFunction();
+                SetupCustomPlane(null);
             }
             if (_backend == null)
             {
@@ -190,38 +239,58 @@ namespace SliceVR.UI
             {
                 _backend.SlicePlotUpdated -= HandleSlicePlotUpdated;
             }
+            if (_panelMover != null)
+            {
+                _panelMover.MoveStateChanged -= HandleMoveStateChanged;
+                _panelMover.SettleProgressChanged -= HandleMoveProgressChanged;
+                _panelMover.DistanceChanged -= HandlePanelDistanceChanged;
+            }
         }
 
         private void SetupMainControls()
         {
-            // Hàng 2 dành cho ba chế độ nhập và nút tô màu. Nút ẩn nửa mặt chuyển xuống hàng 3.
-            if (_hideHalfButton) _hideHalfButton.gameObject.SetActive(_stereo is IDisplayLayout);
-            var row2Y = _rotateLeftButton != null ? ((RectTransform)_rotateLeftButton.transform).anchoredPosition.y : 4f;
-            var row3Y = _recenterButton != null ? ((RectTransform)_recenterButton.transform).anchoredPosition.y : -66f;
             _modes = _pointer as IInputModes;
             if (_modes != null)
             {
-                _combined = AddButton("Kết hợp", -64.5f, row2Y, 127f, () => ChangeMode(true, true),
-                    "Nhìn giữ hoặc dùng tay cầm để chọn.");
-                _gaze = AddButton("Nhìn giữ", 70.5f, row2Y, 127f, () => ChangeMode(true, false),
-                    "Nhìn giữ 1,5 giây để chọn. Tay cầm tạm ngừng điều khiển.");
-                _controller = AddButton("Tay cầm", 205.5f, row2Y, 127f, () => ChangeMode(false, true),
-                    "Tab để chọn nút, gạt cần để di chuyển, bấm Chọn để xác nhận.");
-                if (_heightColorButton) Place(_heightColorButton, 340.5f, row2Y, 127f);
+                var modeParent = _inputModeSectionBody != null
+                    ? _inputModeSectionBody
+                    : (_rotateLeftButton != null ? _rotateLeftButton.transform.parent : transform);
+                if (_inputModeFallbackNote != null) _inputModeFallbackNote.SetActive(false);
+
+                var modeTemplate = _recenterButton != null ? _recenterButton : _rotateLeftButton;
+                _combined = AddButton("Kết hợp", -162f, -16f, 154f, () => ChangeMode(true, true),
+                    "Nhìn giữ hoặc dùng tay cầm để chọn.", modeTemplate, modeParent);
+                Place(_combined, -162f, -16f, 154f, 52f);
+                _gaze = AddButton("Nhìn giữ", 0f, -16f, 154f, () => ChangeMode(true, false),
+                    "Nhìn giữ 1,5 giây để chọn. Tay cầm tạm ngừng điều khiển.", modeTemplate, modeParent);
+                Place(_gaze, 0f, -16f, 154f, 52f);
+                _controller = AddButton("Tay cầm", 162f, -16f, 154f, () => ChangeMode(false, true),
+                    "Tab để chọn nút, gạt cần để di chuyển, bấm Chọn để xác nhận.", modeTemplate, modeParent);
+                Place(_controller, 162f, -16f, 154f, 52f);
                 _modes.SourcesChanged += RefreshModes;
                 RefreshModes();
             }
+
             if (_stereo is IDisplayLayout)
             {
-                Place(_recenterButton, -340.5f, row3Y, 127f);
-                _recenterButton.SetLabel("Căn hướng");
-                Place(_stereoToggleButton, -204.3f, row3Y, 127f);
-                _layout = AddButton("1 màn hình", -68.1f, row3Y, 127f, ToggleLayout,
-                    "Xem toàn màn hình khi cầm điện thoại. Chọn Hai mắt để dùng kính.");
-                if (_hideHalfButton) Place(_hideHalfButton, 68.1f, row3Y, 127f);
-                if (_soundToggleButton) Place(_soundToggleButton, 204.3f, row3Y, 127f);
-                if (_challengeToggleButton) Place(_challengeToggleButton, 340.5f, row3Y, 127f);
+                var displayParent = _displaySectionBody != null
+                    ? _displaySectionBody
+                    : (_recenterButton != null ? _recenterButton.transform.parent : transform);
+                if (_recenterButton != null)
+                {
+                    Place(_recenterButton, -124f, 12f, 236f, 46f);
+                    _recenterButton.SetLabel("Căn hướng");
+                }
+                if (_stereoToggleButton != null)
+                {
+                    Place(_stereoToggleButton, 124f, 12f, 236f, 46f);
+                }
+                var layoutTemplate = _stereoToggleButton != null ? _stereoToggleButton : _rotateLeftButton;
+                _layout = AddButton("1 màn hình", 0f, -42f, 484f, ToggleLayout,
+                    "Xem toàn màn hình khi cầm điện thoại. Chọn Hai mắt để dùng kính.", layoutTemplate, displayParent);
+                Place(_layout, 0f, -42f, 484f, 46f);
             }
+
             SetupCustomFunction();
             SetupCustomPlane((MainLabBackend)_backend);
         }
@@ -231,22 +300,24 @@ namespace SliceVR.UI
         {
             if (!_axisXButton || !_axisYButton || !_axisZButton || _keypad == null) return;
             var y = ((RectTransform)_axisXButton.transform).anchoredPosition.y;
-            Place(_axisXButton, -341f, y, 126f);
-            Place(_axisYButton, -205f, y, 126f);
-            Place(_axisZButton, -69f, y, 126f);
+            Place(_axisXButton, -344f, y, 132f, 56f);
+            Place(_axisYButton, -204f, y, 132f, 56f);
+            Place(_axisZButton, -64f, y, 132f, 56f);
             _planeKeypad = new ExpressionKeypad(_functionButtons[0].transform.parent, _rotateLeftButton, _functionTitleText,
                 AddButton, ExpressionKeypad.PlaneKeys, string.Empty, "Cắt", "Cắt mặt cong bằng mặt phẳng vừa nhập.",
                 equation => OnPlaneSubmitted(backend, equation));
-            _customPlaneButton = AddButton("Nhập\nmặt phẳng", 67f, y, 126f, () =>
+            _customPlaneButton = AddButton("Nhập\nmặt phẳng", 76f, y, 132f, () =>
                 {
                     _planeKeypad.Open();
                     ShowStatus("Nhìn sang bảng bên trái để nhập phương trình, ví dụ x + z = 1.");
                 },
                 "Nhập phương trình mặt phẳng cắt bất kỳ, ví dụ x + z = 1. Bàn phím hiện ở bảng bên trái.", _axisXButton);
+            Place(_customPlaneButton, 76f, y, 132f, 56f);
         }
 
         private string OnPlaneSubmitted(MainLabBackend backend, string equation)
         {
+            if (backend == null) return "Chế độ thử UI: nút chỉ để xem giao diện, chưa gắn tính năng cắt thật.";
             var error = backend.ParsePlane(equation, out var normal, out var value);
             if (error != null) return error;
             if (!_state.SelectPlane(normal, value)) return "Mặt phẳng này không đi qua miền đang vẽ.";
@@ -274,6 +345,7 @@ namespace SliceVR.UI
 
         private string OnCustomFunctionSubmitted(string expression)
         {
+            if (_backend is not MainLabBackend) return "Chế độ thử UI: nút chỉ để xem giao diện, chưa gắn tính năng vẽ thật.";
             var function = new FunctionPreset("Hàm tự nhập", "z = " + expression, expression, string.Empty);
             var error = _backend.SetFunction(function, function.PDefault);
             if (error != null) return error;
@@ -300,12 +372,12 @@ namespace SliceVR.UI
             return button;
         }
 
-        private static void Place(GazeButton button, float x, float y, float width)
+        private static void Place(GazeButton button, float x, float y, float width, float height = 54f)
         {
             var rect = (RectTransform)button.transform;
             rect.anchoredPosition = new Vector2(x, y);
-            rect.sizeDelta = new Vector2(width, 54);
-            button.GetComponent<BoxCollider>().size = new Vector3(width, 54, 4);
+            rect.sizeDelta = new Vector2(width, height);
+            button.GetComponent<BoxCollider>().size = new Vector3(width, height, 4);
         }
 
         private void ChangeMode(bool gaze, bool controller)
@@ -434,6 +506,18 @@ namespace SliceVR.UI
                 "Bật hoặc tắt âm nền phòng học và lời đọc 5 điều Bác Hồ dạy.");
             BindButton(_challengeToggleButton, OnChallengeToggled,
                 "Bật hoặc tắt thẻ thử thách thao tác khám phá mặt cong.");
+            BindButton(_settingsToggleButton, ToggleSettingsPanel,
+                "Mở bảng Cài đặt hệ thống (góc nhìn, Stereo, phương thức điều khiển, âm thanh, thử thách).");
+            BindButton(_settingsCloseButton, () => SetSettingsOpen(false),
+                "Đóng bảng Cài đặt và quay lại thanh điều khiển đồ thị.");
+            BindButton(_movePanelButton, OnMovePanelClicked,
+                "Nhìn giữ để cầm bảng đi theo hướng nhìn; giữ yên đầu 1,5 giây hoặc bấm Chọn để đặt xuống.");
+            BindButton(_moveCloserButton, () => OnPanelDistanceStepped(-1),
+                "Kéo cụm bảng lại gần hơn 0,3 m (tối thiểu 1,2 m).");
+            BindButton(_moveFartherButton, () => OnPanelDistanceStepped(1),
+                "Đẩy cụm bảng ra xa hơn 0,3 m (tối đa 3,5 m trong tầm nhìn giữ 4 m).");
+            BindButton(_resetPanelPosButton, OnResetPanelPositionClicked,
+                "Trả cụm bảng về đúng vị trí và khoảng cách 2,0 m ban đầu.");
 
             if (_challengePanel != null)
             {
@@ -581,9 +665,96 @@ namespace SliceVR.UI
         private void OnViewCentered()
         {
             if (!this) return;
+            _panelMover?.ResetToInitialPose();
             if (_viewFollower) _viewFollower.ResetToInitialPose();
             ShowStatus("Đã đặt lại góc nhìn và bảng về vị trí ban đầu.");
+            RefreshPanelPositionControls();
         }
+
+        public void OnMovePanelClicked()
+        {
+            if (_panelMover == null) return;
+            _lastMovePercent = -1;
+            _panelMover.BeginMove();
+        }
+
+        public void OnPanelDistanceStepped(int direction)
+        {
+            if (_panelMover == null) return;
+            if (_panelMover.StepDistance(direction))
+            {
+                ShowStatus("Khoảng cách bảng: " + FormatDistance(_panelMover.CurrentDistance));
+            }
+            else
+            {
+                ShowStatus(direction < 0
+                    ? "Bảng đã ở khoảng cách gần nhất (1,2 m)."
+                    : "Bảng đã ở khoảng cách xa nhất (3,5 m).");
+            }
+
+            RefreshPanelPositionControls();
+        }
+
+        public void OnResetPanelPositionClicked()
+        {
+            _panelMover?.ResetToInitialPose();
+            _viewFollower?.ResetToInitialPose();
+            ShowStatus("Đã đưa bảng về vị trí ban đầu (2,0 m).");
+            RefreshPanelPositionControls();
+        }
+
+        private void HandleMoveStateChanged(bool moving)
+        {
+            _lastMovePercent = -1;
+            if (moving)
+            {
+                ShowStatus("Đang kéo bảng — quay đầu chọn vị trí, giữ yên 1,5 giây hoặc bấm Chọn để đặt xuống.");
+            }
+            else if (_panelMover != null)
+            {
+                ShowStatus("Đã đặt bảng tại vị trí mới (" + FormatDistance(_panelMover.CurrentDistance) + ").");
+            }
+
+            RefreshPanelPositionControls();
+        }
+
+        private void HandleMoveProgressChanged(float progress)
+        {
+            if (progress < 0.15f) return;
+            var pct = Mathf.RoundToInt(progress * 10f) * 10;
+            if (pct == _lastMovePercent) return;
+            _lastMovePercent = pct;
+            ShowStatus("Giữ yên đầu để đặt bảng... " + pct + "% (hoặc bấm Chọn)");
+        }
+
+        private void HandlePanelDistanceChanged(float distance)
+        {
+            RefreshPanelPositionControls();
+        }
+
+        private void RefreshPanelPositionControls()
+        {
+            if (_panelMover == null) return;
+            if (_panelDistanceText != null)
+            {
+                _panelDistanceText.text = FormatDistance(_panelMover.CurrentDistance);
+            }
+            if (_movePanelButton != null)
+            {
+                _movePanelButton.SetActiveHighlight(_panelMover.IsMoving);
+            }
+            if (_moveCloserButton != null)
+            {
+                _moveCloserButton.SetInteractable(_panelMover.CanMoveCloser);
+            }
+            if (_moveFartherButton != null)
+            {
+                _moveFartherButton.SetInteractable(_panelMover.CanMoveFarther);
+            }
+        }
+
+        private static string FormatDistance(float meters) =>
+            meters.ToString("0.0", CultureInfo.InvariantCulture).Replace('.', ',') + " m";
 
         private void OnHiddenHalfCycled()
         {
@@ -675,6 +846,7 @@ namespace SliceVR.UI
 
         private void RefreshView()
         {
+            RefreshPanelPositionControls();
             if (_rotationText) _rotationText.SetText("Góc xoay: {0}°", _state.ModelYawDegrees);
             if (_stereoToggleButton != null)
             {
@@ -689,12 +861,12 @@ namespace SliceVR.UI
             {
                 var soundOn = ClassroomAudioController.IsSoundEnabled;
                 _soundToggleButton.SetActiveHighlight(soundOn);
-                _soundToggleButton.SetLabel(soundOn ? "Âm thanh\nBẬT" : "Âm thanh\nTẮT");
+                _soundToggleButton.SetLabel(soundOn ? "Âm thanh: BẬT" : "Âm thanh: TẮT");
             }
             if (_challengeToggleButton != null)
             {
                 _challengeToggleButton.SetActiveHighlight(_challengeVisible);
-                _challengeToggleButton.SetLabel(_challengeVisible ? "Thử thách\nBẬT" : "Thử thách\nTẮT");
+                _challengeToggleButton.SetLabel(_challengeVisible ? "Thử thách: BẬT" : "Thử thách: TẮT");
             }
             if (_backend == null) return;
             var preset = _state.CurrentPreset;

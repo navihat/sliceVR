@@ -794,8 +794,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 925, y: -196}
-  m_SizeDelta: {x: 340, y: 34}
+  m_AnchoredPosition: {x: 755, y: -152}
+  m_SizeDelta: {x: 660, y: 44}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4783228690082650103
 CanvasRenderer:
@@ -852,8 +852,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 24
-  m_fontSizeBase: 24
+  m_fontSize: 30
+  m_fontSizeBase: 30
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -1856,7 +1856,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.82, b: 0.28, a: 1}
+  m_Color: {r: 1, g: 0.84, b: 0.26, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -2191,6 +2191,7 @@ MonoBehaviour:
   _openScale: 0.78
   _openAnimationSeconds: 0.22
   _minRaycastDistance: 10.5
+  _tabOrder: 900
 --- !u!1 &5225325400984914773
 GameObject:
   m_ObjectHideFlags: 0
@@ -2916,8 +2917,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 30
-  m_fontSizeBase: 30
+  m_fontSize: 34
+  m_fontSizeBase: 34
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -2995,8 +2996,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 925, y: -278}
-  m_SizeDelta: {x: 340, y: 128}
+  m_AnchoredPosition: {x: 755, y: -258}
+  m_SizeDelta: {x: 660, y: 160}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &248288776528595835
 CanvasRenderer:
@@ -3026,7 +3027,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u2022 Tr\u01B0\u01A1ng V\u0103n Th\xE1i\n\u2022 \xC2u M\u1EA1nh H\xF9ng\n\u2022 \u0110\xE0o Kh\xE1nh Duy"
+  m_text: "\u2022 Tr\u01B0\u01A1ng V\u0103n Th\xE1i - 20231627\n\u2022 \xC2u M\u1EA1nh H\xF9ng - 20231593\n\u2022 \u0110\xE0o Kh\xE1nh Duy - 20231583"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -3036,7 +3037,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.95, g: 0.96, b: 0.94, a: 1}
+  m_fontColor: {r: 0.97, g: 0.98, b: 0.96, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -3053,13 +3054,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 21
-  m_fontSizeBase: 21
+  m_fontSize: 29
+  m_fontSizeBase: 29
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 0
+  m_fontStyle: 1
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
   m_textAlignment: 65535
@@ -3634,7 +3635,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.94, g: 0.97, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -3938,7 +3939,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.08, g: 0.34, b: 0.58, a: 0.64}
+  m_Color: {r: 0.1, g: 0.21, b: 0.35, a: 0.92}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -3997,6 +3998,8 @@ MonoBehaviour:
   _allowWhileModalOpen: 1
   _repeatWhileHeld: 0
   _repeatIntervalSeconds: 0.65
+  _hoverScale: 1.035
+  _visualLerpSpeed: 14
   _onClicked:
     m_PersistentCalls:
       m_Calls: []

@@ -16,7 +16,7 @@ namespace SliceVR.UI
         [SerializeField] private AudioSource _ambienceSource;
         [SerializeField] private AudioClip _ambienceClip;
         [Tooltip("Âm lượng nền phòng học khi bình thường")]
-        [SerializeField, Range(0f, 1f)] private float _ambienceVolume = 0.24f;
+        [SerializeField, Range(0f, 1f)] private float _ambienceVolume = 0.10f;
         [Tooltip("Âm lượng nền phòng học khi pop-up 5 điều Bác Hồ dạy đang phát giọng đọc")]
         [SerializeField, Range(0f, 1f)] private float _duckedVolume = 0.02f;
         [Tooltip("Tốc độ giảm/tăng mượt âm lượng nền khi chuyển trạng thái giọng đọc")]
@@ -95,7 +95,7 @@ namespace SliceVR.UI
             PopupVoiceStateChanged?.Invoke(_isPopupVoiceActive);
         }
 
-        public void Configure(AudioSource ambienceSource, AudioClip ambienceClip, float ambienceVolume = 0.24f)
+        public void Configure(AudioSource ambienceSource, AudioClip ambienceClip, float ambienceVolume = 0.10f)
         {
             _ambienceSource = ambienceSource;
             _ambienceClip = ambienceClip;

@@ -23,12 +23,12 @@ namespace SliceVR.UI.Editor
         private const string LabRoomPrefabPath = PrefabFolder + "/LabRoom.prefab";
         private const string SandboxScenePath = SandboxFolder + "/HungTest.unity";
 
-        private static readonly Color PanelBgColor = new Color(0.05f, 0.11f, 0.20f, 0.80f);
-        private static readonly Color SectionBgColor = new Color(0.03f, 0.08f, 0.15f, 0.68f);
-        private static readonly Color PlotBgColor = new Color(0.02f, 0.06f, 0.13f, 0.92f);
-        private static readonly Color TooltipBgColor = new Color(0.04f, 0.11f, 0.21f, 0.90f);
+        private static readonly Color PanelBgColor = new Color(0.04f, 0.09f, 0.17f, 0.93f);
+        private static readonly Color SectionBgColor = new Color(0.02f, 0.06f, 0.12f, 0.84f);
+        private static readonly Color PlotBgColor = new Color(0.02f, 0.06f, 0.13f, 0.95f);
+        private static readonly Color TooltipBgColor = new Color(0.03f, 0.09f, 0.18f, 0.96f);
         private static readonly Color HeaderTextColor = new Color(0.96f, 0.98f, 1.00f, 1.00f);
-        private static readonly Color MutedTextColor = new Color(0.68f, 0.80f, 0.92f, 1.00f);
+        private static readonly Color MutedTextColor = new Color(0.82f, 0.90f, 0.98f, 1.00f);
         private static readonly Color AccentTextColor = new Color(1.00f, 0.82f, 0.30f, 1.00f);
         private static readonly Color CyanAccentColor = new Color(0.24f, 0.82f, 1.00f, 1.00f);
         private static readonly Color SubtleBorderColor = new Color(0.46f, 0.74f, 0.96f, 0.26f);
@@ -43,8 +43,9 @@ namespace SliceVR.UI.Editor
             ApplyOceanThemeToConfig(config);
             EnsureFolder(MaterialFolder);
             var ringSprite = CreateRingSprite(MaterialFolder + "/RadialRingSprite.png");
-            var glassPanelSprite = CreateGlassSprite(MaterialFolder + "/LiquidGlassPanel.png", 256, 36f, 2.5f, true);
-            var glassButtonSprite = CreateGlassSprite(MaterialFolder + "/LiquidGlassButton.png", 128, 20f, 1.8f, false);
+            var glassPanelSprite = CreateGlassSprite(MaterialFolder + "/LiquidGlassPanel.png", 256, 18f, 2.5f, true);
+            var glassButtonSprite = CreateGlassSprite(MaterialFolder + "/LiquidGlassButton.png", 128, 10f, 1.8f, false);
+            var gearIconSprite = CreateGearIconSprite(MaterialFolder + "/SettingsGearIcon.png");
             var catalog = LoadOrCreateAsset<FunctionCatalog>(CatalogPath);
             if (catalog.Presets == null || catalog.Presets.Count == 0)
             {
@@ -78,12 +79,13 @@ namespace SliceVR.UI.Editor
             var viewFollower = root.AddComponent<UIViewFollower>();
             var attentionFader = root.AddComponent<UIAttentionFader>();
             var controller = root.AddComponent<ControlPanelController>();
+            var panelMover = root.AddComponent<UIPanelMover>();
 
             var distance = config.PanelDistanceMeters;
 
-            // 1. Cánh trái (-48°): Chọn hàm & thẻ tham số p (kính tối xanh sapphire sắc nét trên tường xanh ngọc)
-            var leftCanvas = CreateWorldCanvas("FunctionPanelCanvas", root.transform, new Vector2(480f, 650f), 0.002f);
-            PlaceOnArc(leftCanvas.transform, distance, -48f, 0.05f);
+            // 1. Cánh trái (-57°): Chọn hàm & tham số p — mở rộng để không che Sổ ghi đầu bài trên bàn giáo viên (-41°..-36°)
+            var leftCanvas = CreateWorldCanvas("FunctionPanelCanvas", root.transform, new Vector2(480f, 650f), 0.0019f);
+            PlaceOnArc(leftCanvas.transform, distance, -57f, 0.05f);
 
             var leftBg = AddPanelBackground(leftCanvas.transform, PanelBgColor, glassPanelSprite);
             CreateSolidRect("HeaderAccentBar", leftBg.transform, new Vector2(0f, 307f), new Vector2(96f, 4f), CyanAccentColor);
@@ -107,73 +109,146 @@ namespace SliceVR.UI.Editor
             var paramPText = CreateLabel("ParameterPText", paramCard.transform, "p = 1.00", 22, FontStyles.Bold,
                 AccentTextColor, new Vector2(105f, 36f), new Vector2(180f, 32f), TextAlignmentOptions.Right);
             var paramPDec = CreateGazeButton("ParamPDecreaseButton", paramCard.transform, config, glassButtonSprite, ringSprite,
-                "◀  Giảm p", new Vector2(-105f, -22f), new Vector2(198f, 52f), 19);
+                "Giảm p", new Vector2(-105f, -22f), new Vector2(198f, 52f), 19);
             paramPDec.SetBehaviorOptions(false, true, 0.65f);
             var paramPInc = CreateGazeButton("ParamPIncreaseButton", paramCard.transform, config, glassButtonSprite, ringSprite,
-                "Tăng p  ▶", new Vector2(105f, -22f), new Vector2(198f, 52f), 19);
+                "Tăng p", new Vector2(105f, -22f), new Vector2(198f, 52f), 19);
             paramPInc.SetBehaviorOptions(false, true, 0.65f);
 
-            // 2. Bảng dưới giữa (0°): bục điều khiển nghiêng gần mắt, chia dải header + 3 hàng nút cân xứng + thanh trạng thái
-            var centerCanvas = CreateWorldCanvas("ControlBarCanvas", root.transform, new Vector2(860f, 368f), 0.00145f);
-            centerCanvas.transform.localPosition = new Vector3(0f, -0.56f, 1.45f);
+            // 2. Bảng dưới giữa (0°): chỉ giữ điều khiển đồ thị ở màn chính; gom cài đặt hệ thống vào bảng ẩn sau icon bánh răng
+            var centerCanvas = CreateWorldCanvas("ControlBarCanvas", root.transform, new Vector2(860f, 328f), 0.00145f);
+            centerCanvas.transform.localPosition = new Vector3(0f, -0.57f, 1.45f);
             centerCanvas.transform.localRotation = Quaternion.Euler(22f, 0f, 0f);
 
-            var centerBg = AddPanelBackground(centerCanvas.transform, PanelBgColor, glassPanelSprite);
+            var mainControlsView = new GameObject("MainControlsView", typeof(RectTransform));
+            mainControlsView.transform.SetParent(centerCanvas.transform, false);
+            var mainViewRect = mainControlsView.GetComponent<RectTransform>();
+            mainViewRect.anchoredPosition = Vector2.zero;
+            mainViewRect.sizeDelta = new Vector2(860f, 328f);
+            var centerBg = AddPanelBackground(mainControlsView.transform, PanelBgColor, glassPanelSprite);
 
+            // Header gọn + nút bánh răng Cài đặt góc trên phải
             var headerStrip = CreateGlassCard("HeaderStrip", centerBg.transform, SectionBgColor, glassButtonSprite,
-                new Vector2(0f, 144f), new Vector2(820f, 54f));
-            var fnTitleText = CreateLabel("FunctionTitleText", headerStrip.transform, "Yên ngựa — z = x² − y²", 23,
-                FontStyles.Bold, HeaderTextColor, new Vector2(-168f, 0f), new Vector2(450f, 38f), TextAlignmentOptions.Left);
+                new Vector2(-40f, 122f), new Vector2(740f, 54f));
+            var fnTitleText = CreateLabel("FunctionTitleText", headerStrip.transform, "Yên ngựa — z = x² − y²", 22,
+                FontStyles.Bold, HeaderTextColor, new Vector2(-152f, 0f), new Vector2(406f, 38f), TextAlignmentOptions.Left);
             var sliceValText = CreateLabel("SliceValueText", headerStrip.transform, "x = 0.00", 21,
-                FontStyles.Bold, AccentTextColor, new Vector2(145f, 0f), new Vector2(156f, 34f), TextAlignmentOptions.Right);
-            var rotText = CreateLabel("RotationText", headerStrip.transform, "Góc xoay: 0°", 18,
-                FontStyles.Normal, MutedTextColor, new Vector2(315f, 0f), new Vector2(160f, 34f), TextAlignmentOptions.Right);
+                FontStyles.Bold, AccentTextColor, new Vector2(126f, 0f), new Vector2(136f, 34f), TextAlignmentOptions.Right);
+            var rotText = CreateLabel("RotationText", headerStrip.transform, "Góc xoay: 0°", 19,
+                FontStyles.Bold, HeaderTextColor, new Vector2(276f, 0f), new Vector2(152f, 34f), TextAlignmentOptions.Right);
 
-            // Hàng 1: Chọn trục cắt + bước c
+            var settingsToggleBtn = CreateGearToggleButton("SettingsToggleButton", centerBg.transform, config,
+                glassButtonSprite, gearIconSprite, ringSprite, new Vector2(376f, 122f), new Vector2(68f, 54f));
+
+            // Mục 1: Mặt phẳng cắt & giá trị c
+            CreateLabel("CutSectionLabel", centerBg.transform, "MẶT PHẲNG CẮT & GIÁ TRỊ c", 17,
+                FontStyles.Bold, CyanAccentColor, new Vector2(-200f, 77f), new Vector2(420f, 24f), TextAlignmentOptions.Left);
             var axisXBtn = CreateGazeButton("AxisXButton", centerBg.transform, config, glassButtonSprite, ringSprite,
-                "Cắt x = c", new Vector2(-321f, 74f), new Vector2(166f, 54f), 20);
+                "Cắt x = c", new Vector2(-344f, 35f), new Vector2(132f, 56f), 20);
             var axisYBtn = CreateGazeButton("AxisYButton", centerBg.transform, config, glassButtonSprite, ringSprite,
-                "Cắt y = c", new Vector2(-145f, 74f), new Vector2(166f, 54f), 20);
+                "Cắt y = c", new Vector2(-204f, 35f), new Vector2(132f, 56f), 20);
             var axisZBtn = CreateGazeButton("AxisZButton", centerBg.transform, config, glassButtonSprite, ringSprite,
-                "Cắt z = c", new Vector2(31f, 74f), new Vector2(166f, 54f), 20);
-            CreateSolidRect("Row1Divider", centerBg.transform, new Vector2(140f, 74f), new Vector2(2f, 36f), SubtleBorderColor);
+                "Cắt z = c", new Vector2(-64f, 35f), new Vector2(132f, 56f), 20);
+            CreateSolidRect("Row1Divider", centerBg.transform, new Vector2(154f, 35f), new Vector2(2f, 38f), SubtleBorderColor);
             var sliceDecBtn = CreateGazeButton("SliceDecreaseButton", centerBg.transform, config, glassButtonSprite, ringSprite,
-                "◀ c", new Vector2(223f, 74f), new Vector2(112f, 54f), 20);
+                "c −", new Vector2(224f, 35f), new Vector2(116f, 56f), 21);
             sliceDecBtn.SetBehaviorOptions(false, true, 0.65f);
             var sliceIncBtn = CreateGazeButton("SliceIncreaseButton", centerBg.transform, config, glassButtonSprite, ringSprite,
-                "c ▶", new Vector2(348f, 74f), new Vector2(112f, 54f), 20);
+                "c +", new Vector2(352f, 35f), new Vector2(116f, 56f), 21);
             sliceIncBtn.SetBehaviorOptions(false, true, 0.65f);
 
-            // Hàng 2: Xoay & chế độ hiển thị
+            // Mục 2: Xoay & hiển thị mặt cong (chỉ 4 nút lớn, rõ nét)
+            CreateLabel("SurfaceSectionLabel", centerBg.transform, "XOAY & HIỂN THỊ MẶT CONG", 17,
+                FontStyles.Bold, CyanAccentColor, new Vector2(-200f, -11f), new Vector2(420f, 24f), TextAlignmentOptions.Left);
             var rotLeftBtn = CreateGazeButton("RotateLeftButton", centerBg.transform, config, glassButtonSprite, ringSprite,
-                "⟲ 45°", new Vector2(-340f, 4f), new Vector2(128f, 54f), 20);
+                "Trái 45°", new Vector2(-322f, -53f), new Vector2(176f, 58f), 21);
             var rotRightBtn = CreateGazeButton("RotateRightButton", centerBg.transform, config, glassButtonSprite, ringSprite,
-                "⟳ 45°", new Vector2(-202f, 4f), new Vector2(128f, 54f), 20);
+                "Phải 45°", new Vector2(-134f, -53f), new Vector2(176f, 58f), 21);
             var hideHalfBtn = CreateGazeButton("HideHalfButton", centerBg.transform, config, glassButtonSprite, ringSprite,
-                "Ẩn nửa mặt: TẮT", new Vector2(0f, 4f), new Vector2(256f, 54f), 19);
+                "Hiện cả mặt", new Vector2(82f, -53f), new Vector2(232f, 58f), 21);
             var heightColorBtn = CreateGazeButton("HeightColorButton", centerBg.transform, config, glassButtonSprite, ringSprite,
-                "Tô màu cao độ: BẬT", new Vector2(271f, 4f), new Vector2(266f, 54f), 18);
-
-            // Hàng 3: Tiện ích (4 cột cân xứng hai biên ±403px)
-            var recenterBtn = CreateGazeButton("RecenterButton", centerBg.transform, config, glassButtonSprite, ringSprite,
-                "Đặt lại góc", new Vector2(-306f, -66f), new Vector2(194f, 52f), 18);
-            var stereoBtn = CreateGazeButton("StereoToggleButton", centerBg.transform, config, glassButtonSprite, ringSprite,
-                "Stereo: BẬT", new Vector2(-102f, -66f), new Vector2(194f, 52f), 18);
-            var soundBtn = CreateGazeButton("SoundToggleButton", centerBg.transform, config, glassButtonSprite, ringSprite,
-                "Âm thanh: BẬT", new Vector2(102f, -66f), new Vector2(194f, 52f), 18);
-            var challengeBtn = CreateGazeButton("ChallengeToggleButton", centerBg.transform, config, glassButtonSprite, ringSprite,
-                "Thử thách: BẬT", new Vector2(306f, -66f), new Vector2(194f, 52f), 18);
+                "Tô màu độ cao", new Vector2(308f, -53f), new Vector2(204f, 58f), 21);
 
             // Thanh trạng thái gọn ở đáy
             var statusFooter = CreateGlassCard("StatusFooter", centerBg.transform, SectionBgColor, glassButtonSprite,
-                new Vector2(0f, -136f), new Vector2(820f, 44f));
+                new Vector2(0f, -124f), new Vector2(820f, 44f));
             var statusText = CreateLabel("StatusMessageText", statusFooter.transform,
-                "Nhìn giữ 1,5 giây vào nút để chọn.", 17, FontStyles.Italic, MutedTextColor,
+                "Nhìn giữ 1,5 giây vào nút để chọn.", 19, FontStyles.Normal, HeaderTextColor,
                 Vector2.zero, new Vector2(790f, 34f));
+
+            // Bảng Cài đặt tách thành Canvas độc lập ở khoảng trống phải trên icon bánh răng (chữ to ≥ 0,95° trong VR)
+            var settingsCanvas = CreateWorldCanvas("SettingsPanelCanvas", root.transform, new Vector2(540f, 600f), 0.00118f);
+            PlaceOnArc(settingsCanvas.transform, 1.62f, 21.3f, 0.00f);
+            var settingsBg = AddPanelBackground(settingsCanvas.transform, PanelBgColor, glassPanelSprite);
+
+            var settingsIconGo = new GameObject("SettingsHeaderIcon", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            settingsIconGo.transform.SetParent(settingsBg.transform, false);
+            var settingsIconRect = settingsIconGo.GetComponent<RectTransform>();
+            settingsIconRect.anchoredPosition = new Vector2(-236f, 266f);
+            settingsIconRect.sizeDelta = new Vector2(28f, 28f);
+            var settingsIconImg = settingsIconGo.GetComponent<UnityEngine.UI.Image>();
+            settingsIconImg.sprite = gearIconSprite;
+            settingsIconImg.color = CyanAccentColor;
+            settingsIconImg.raycastTarget = false;
+
+            CreateLabel("SettingsHeaderTitle", settingsBg.transform, "CÀI ĐẶT", 27, FontStyles.Bold,
+                HeaderTextColor, new Vector2(-124f, 266f), new Vector2(180f, 42f), TextAlignmentOptions.Left);
+            var settingsCloseBtn = CreateGazeButton("SettingsCloseButton", settingsBg.transform, config, glassButtonSprite, ringSprite,
+                "Đóng", new Vector2(194f, 266f), new Vector2(124f, 42f), 23);
+            CreateSolidRect("SettingsHeaderDivider", settingsBg.transform, new Vector2(0f, 240f), new Vector2(508f, 2.5f), SubtleBorderColor);
+
+            // Mục 1: Vị trí bảng trong phòng (2 hàng rộng rãi cho VR)
+            var positionCard = CreateGlassCard("PanelPositionSectionCard", settingsBg.transform, SectionBgColor, glassButtonSprite,
+                new Vector2(0f, 162f), new Vector2(512f, 146f));
+            CreateLabel("PositionSectionTitle", positionCard.transform, "VỊ TRÍ BẢNG", 20, FontStyles.Bold,
+                CyanAccentColor, new Vector2(-86f, 54f), new Vector2(300f, 26f), TextAlignmentOptions.Left);
+            var panelDistanceText = CreateLabel("PanelDistanceText", positionCard.transform, "2,0 m", 21, FontStyles.Bold,
+                AccentTextColor, new Vector2(184f, 54f), new Vector2(116f, 26f), TextAlignmentOptions.Right);
+            var movePanelBtn = CreateGazeButton("MovePanelButton", positionCard.transform, config, glassButtonSprite, ringSprite,
+                "Di chuyển", new Vector2(-124f, 12f), new Vector2(236f, 46f), 23);
+            var resetPanelPosBtn = CreateGazeButton("ResetPanelPosButton", positionCard.transform, config, glassButtonSprite, ringSprite,
+                "Về chỗ cũ", new Vector2(124f, 12f), new Vector2(236f, 46f), 23);
+            var moveCloserBtn = CreateGazeButton("MoveCloserButton", positionCard.transform, config, glassButtonSprite, ringSprite,
+                "Gần −", new Vector2(-124f, -42f), new Vector2(236f, 46f), 23);
+            moveCloserBtn.SetBehaviorOptions(false, true, 0.55f);
+            var moveFartherBtn = CreateGazeButton("MoveFartherButton", positionCard.transform, config, glassButtonSprite, ringSprite,
+                "Xa +", new Vector2(124f, -42f), new Vector2(236f, 46f), 23);
+            moveFartherBtn.SetBehaviorOptions(false, true, 0.55f);
+
+            // Mục 2: Hiển thị & góc nhìn
+            var displayCard = CreateGlassCard("DisplaySectionCard", settingsBg.transform, SectionBgColor, glassButtonSprite,
+                new Vector2(0f, 6f), new Vector2(512f, 146f));
+            CreateLabel("DisplaySectionTitle", displayCard.transform, "HIỂN THỊ & GÓC NHÌN", 20, FontStyles.Bold,
+                CyanAccentColor, new Vector2(-86f, 54f), new Vector2(320f, 26f), TextAlignmentOptions.Left);
+            var recenterBtn = CreateGazeButton("RecenterButton", displayCard.transform, config, glassButtonSprite, ringSprite,
+                "Đặt lại góc", new Vector2(-124f, -12f), new Vector2(236f, 58f), 22);
+            var stereoBtn = CreateGazeButton("StereoToggleButton", displayCard.transform, config, glassButtonSprite, ringSprite,
+                "Stereo: BẬT", new Vector2(124f, -12f), new Vector2(236f, 58f), 22);
+
+            // Mục 3: Điều khiển (VR tự thêm 3 nút Kết hợp / Nhìn giữ / Tay cầm vào đây)
+            var inputModeCard = CreateGlassCard("InputModeSectionCard", settingsBg.transform, SectionBgColor, glassButtonSprite,
+                new Vector2(0f, -128f), new Vector2(512f, 102f));
+            CreateLabel("InputModeSectionTitle", inputModeCard.transform, "ĐIỀU KHIỂN", 20, FontStyles.Bold,
+                CyanAccentColor, new Vector2(-86f, 32f), new Vector2(300f, 26f), TextAlignmentOptions.Left);
+            var inputModeFallbackNote = CreateLabel("InputModeFallbackNote", inputModeCard.transform,
+                "Chế độ PC: xoay chuột & nhìn giữ 1,5s (VR hiện khi có kính).",
+                20, FontStyles.Normal, MutedTextColor, new Vector2(0f, -16f), new Vector2(472f, 48f));
+
+            // Mục 4: Tiện ích
+            var utilityCard = CreateGlassCard("RoomUtilitySectionCard", settingsBg.transform, SectionBgColor, glassButtonSprite,
+                new Vector2(0f, -238f), new Vector2(512f, 102f));
+            CreateLabel("RoomUtilitySectionTitle", utilityCard.transform, "TIỆN ÍCH", 20, FontStyles.Bold,
+                CyanAccentColor, new Vector2(-86f, 32f), new Vector2(300f, 26f), TextAlignmentOptions.Left);
+            var soundBtn = CreateGazeButton("SoundToggleButton", utilityCard.transform, config, glassButtonSprite, ringSprite,
+                "Âm thanh: BẬT", new Vector2(-124f, -16f), new Vector2(236f, 52f), 21);
+            var challengeBtn = CreateGazeButton("ChallengeToggleButton", utilityCard.transform, config, glassButtonSprite, ringSprite,
+                "Thử thách: BẬT", new Vector2(124f, -16f), new Vector2(236f, 52f), 21);
+
+            settingsCanvas.SetActive(false);
 
             // 4. Box thuyết minh chức năng (kính tối + vạch nhấn cyan dọc bên trái)
             var tooltipCanvas = CreateWorldCanvas("TooltipBannerCanvas", root.transform, new Vector2(880f, 106f), 0.002f);
-            tooltipCanvas.transform.localPosition = new Vector3(0f, 0.86f, distance);
+            tooltipCanvas.transform.localPosition = new Vector3(0f, 0.89f, distance);
             tooltipCanvas.transform.localRotation = Quaternion.Euler(-12f, 0f, 0f);
 
             var tooltipBoxGo = CreateGlassCard("TooltipBox", tooltipCanvas.transform, TooltipBgColor, glassButtonSprite,
@@ -193,7 +268,7 @@ namespace SliceVR.UI.Editor
 
             // 5. Thẻ Thử thách thao tác khám phá mặt cong (đặt ngay dưới hộp thuyết minh, phía trên mô hình 3D)
             var challengeCanvas = CreateWorldCanvas("ChallengeBannerCanvas", root.transform, new Vector2(880f, 154f), 0.0017f);
-            challengeCanvas.transform.localPosition = new Vector3(0f, 0.59f, distance);
+            challengeCanvas.transform.localPosition = new Vector3(0f, 0.62f, distance);
             challengeCanvas.transform.localRotation = Quaternion.Euler(-8f, 0f, 0f);
 
             var challengeCard = CreateGlassCard("ChallengeCard", challengeCanvas.transform, TooltipBgColor, glassButtonSprite,
@@ -210,20 +285,20 @@ namespace SliceVR.UI.Editor
             challengeAccentImg.raycastTarget = false;
 
             var challengeHeader = CreateLabel("ChallengeHeaderText", challengeCard.transform,
-                "THỬ THÁCH 1/5  ·  Hai đường thẳng cắt nhau", 20, FontStyles.Bold, CyanAccentColor,
+                "THỬ THÁCH 1/5  ·  Hai đường thẳng cắt nhau", 22, FontStyles.Bold, CyanAccentColor,
                 new Vector2(-158f, 42f), new Vector2(492f, 34f), TextAlignmentOptions.Left);
             var challengeProgress = CreateLabel("ChallengeProgressText", challengeCard.transform,
-                "Đã khám phá: 0/5", 17, FontStyles.Bold, MutedTextColor,
+                "Đã khám phá: 0/5", 19, FontStyles.Bold, MutedTextColor,
                 new Vector2(266f, 42f), new Vector2(286f, 32f), TextAlignmentOptions.Right);
             var challengeBody = CreateLabel("ChallengeBodyText", challengeCard.transform,
                 "Chọn mặt Yên ngựa (z = x² − y²) rồi cắt để thấy thiết diện là 2 đường thẳng cắt nhau.",
-                20, FontStyles.Normal, HeaderTextColor,
-                new Vector2(-108f, -16f), new Vector2(592f, 76f), TextAlignmentOptions.Left);
+                22, FontStyles.Normal, HeaderTextColor,
+                new Vector2(-122f, -16f), new Vector2(562f, 76f), TextAlignmentOptions.Left);
 
             var challengePrevBtn = CreateGazeButton("ChallengePrevButton", challengeCard.transform, config, glassButtonSprite, ringSprite,
-                "Trước", new Vector2(260f, -18f), new Vector2(98f, 48f), 17);
+                "Trước", new Vector2(248f, -18f), new Vector2(112f, 50f), 20);
             var challengeNextBtn = CreateGazeButton("ChallengeNextButton", challengeCard.transform, config, glassButtonSprite, ringSprite,
-                "Tiếp", new Vector2(370f, -18f), new Vector2(98f, 48f), 17);
+                "Tiếp", new Vector2(368f, -18f), new Vector2(112f, 50f), 20);
 
             var challengePanel = challengeCanvas.AddComponent<DiscoveryChallengePanel>();
             challengePanel.Configure(
@@ -236,9 +311,9 @@ namespace SliceVR.UI.Editor
                 challengePrevBtn,
                 challengeNextBtn);
 
-            // 3. Cánh phải (+48°): Bảng 2D thiết diện (S3-13) — đối xứng với bảng trái
-            var rightCanvas = CreateWorldCanvas("SlicePlot2DCanvas", root.transform, new Vector2(540f, 650f), 0.002f);
-            PlaceOnArc(rightCanvas.transform, distance, 48f, 0.05f);
+            // 3. Cánh phải (+58°): Bảng 2D thiết diện (S3-13) — mở rộng để không che hộp công tắc ánh sáng (+34°..+40°)
+            var rightCanvas = CreateWorldCanvas("SlicePlot2DCanvas", root.transform, new Vector2(540f, 650f), 0.0019f);
+            PlaceOnArc(rightCanvas.transform, distance, 58f, 0.05f);
 
             var rightBg = AddPanelBackground(rightCanvas.transform, PanelBgColor, glassPanelSprite);
             var plotPanel = rightCanvas.AddComponent<SlicePlot2DPanel>();
@@ -274,7 +349,7 @@ namespace SliceVR.UI.Editor
 
             var boundsPill = CreateGlassCard("BoundsPill", rightBg.transform, SectionBgColor, glassButtonSprite,
                 new Vector2(0f, -282f), new Vector2(444f, 36f));
-            var boundsLabel = CreateLabel("BoundsText", boundsPill.transform, "y ∈ [-2, 2] | z ∈ [-4, 4]", 17,
+            var boundsLabel = CreateLabel("BoundsText", boundsPill.transform, "y [-2, 2]  |  z [-4, 4]", 17,
                 FontStyles.Normal, MutedTextColor, Vector2.zero, new Vector2(420f, 28f));
 
             var emptyLabel = CreateLabel("EmptyStateText", plotAreaGo.transform, string.Empty, 20,
@@ -289,7 +364,8 @@ namespace SliceVR.UI.Editor
                 centerCanvas.GetComponent<CanvasGroup>(),
                 rightCanvas.GetComponent<CanvasGroup>(),
                 tooltipCanvas.GetComponent<CanvasGroup>(),
-                challengeCanvas.GetComponent<CanvasGroup>()
+                challengeCanvas.GetComponent<CanvasGroup>(),
+                settingsCanvas.GetComponent<CanvasGroup>()
             });
 
             // Gán tham chiếu cho ControlPanelController qua SerializedObject để lưu vào Prefab
@@ -323,6 +399,19 @@ namespace SliceVR.UI.Editor
             ctrlSerialized.FindProperty("_soundToggleButton").objectReferenceValue = soundBtn;
             ctrlSerialized.FindProperty("_challengeToggleButton").objectReferenceValue = challengeBtn;
             ctrlSerialized.FindProperty("_challengePanel").objectReferenceValue = challengePanel;
+            ctrlSerialized.FindProperty("_mainControlsView").objectReferenceValue = mainControlsView;
+            ctrlSerialized.FindProperty("_settingsPanelRoot").objectReferenceValue = settingsCanvas;
+            ctrlSerialized.FindProperty("_settingsToggleButton").objectReferenceValue = settingsToggleBtn;
+            ctrlSerialized.FindProperty("_settingsCloseButton").objectReferenceValue = settingsCloseBtn;
+            ctrlSerialized.FindProperty("_displaySectionBody").objectReferenceValue = displayCard.transform;
+            ctrlSerialized.FindProperty("_inputModeSectionBody").objectReferenceValue = inputModeCard.transform;
+            ctrlSerialized.FindProperty("_inputModeFallbackNote").objectReferenceValue = inputModeFallbackNote.gameObject;
+            ctrlSerialized.FindProperty("_panelMover").objectReferenceValue = panelMover;
+            ctrlSerialized.FindProperty("_movePanelButton").objectReferenceValue = movePanelBtn;
+            ctrlSerialized.FindProperty("_moveCloserButton").objectReferenceValue = moveCloserBtn;
+            ctrlSerialized.FindProperty("_moveFartherButton").objectReferenceValue = moveFartherBtn;
+            ctrlSerialized.FindProperty("_resetPanelPosButton").objectReferenceValue = resetPanelPosBtn;
+            ctrlSerialized.FindProperty("_panelDistanceText").objectReferenceValue = panelDistanceText;
             ctrlSerialized.FindProperty("_functionTitleText").objectReferenceValue = fnTitleText;
             ctrlSerialized.FindProperty("_sliceValueText").objectReferenceValue = sliceValText;
             ctrlSerialized.FindProperty("_rotationText").objectReferenceValue = rotText;
@@ -726,6 +815,111 @@ namespace SliceVR.UI.Editor
             return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
         }
 
+        private static GazeButton CreateGearToggleButton(
+            string name,
+            Transform parent,
+            UIConfig config,
+            Sprite buttonSprite,
+            Sprite gearSprite,
+            Sprite ringSprite,
+            Vector2 anchoredPos,
+            Vector2 size)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(BoxCollider), typeof(GazeButton));
+            go.transform.SetParent(parent, false);
+            var rect = go.GetComponent<RectTransform>();
+            rect.anchoredPosition = anchoredPos;
+            rect.sizeDelta = size;
+
+            var bg = go.GetComponent<UnityEngine.UI.Image>();
+            bg.sprite = buttonSprite;
+            bg.type = UnityEngine.UI.Image.Type.Sliced;
+            bg.color = config != null ? config.NormalColor : new Color(0.10f, 0.21f, 0.35f, 0.80f);
+            bg.raycastTarget = false;
+
+            var col = go.GetComponent<BoxCollider>();
+            col.center = Vector3.zero;
+            col.size = new Vector3(size.x, size.y, 6f);
+
+            var iconGo = new GameObject("GearIcon", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            iconGo.transform.SetParent(go.transform, false);
+            var iconRect = iconGo.GetComponent<RectTransform>();
+            iconRect.anchoredPosition = Vector2.zero;
+            iconRect.sizeDelta = new Vector2(34f, 34f);
+            var iconImg = iconGo.GetComponent<UnityEngine.UI.Image>();
+            iconImg.sprite = gearSprite;
+            iconImg.color = Color.white;
+            iconImg.raycastTarget = false;
+
+            var ringGo = new GameObject("DwellProgress", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            ringGo.transform.SetParent(go.transform, false);
+            var ringRect = ringGo.GetComponent<RectTransform>();
+            ringRect.anchoredPosition = Vector2.zero;
+            ringRect.sizeDelta = new Vector2(48f, 48f);
+            var ringImg = ringGo.GetComponent<UnityEngine.UI.Image>();
+            ringImg.sprite = ringSprite;
+            ringImg.type = UnityEngine.UI.Image.Type.Filled;
+            ringImg.fillMethod = UnityEngine.UI.Image.FillMethod.Radial360;
+            ringImg.fillOrigin = (int)UnityEngine.UI.Image.Origin360.Top;
+            ringImg.fillClockwise = true;
+            ringImg.fillAmount = 0f;
+            ringImg.color = config != null ? config.DwellProgressColor : new Color(1.00f, 0.84f, 0.26f, 1.00f);
+            ringImg.raycastTarget = false;
+
+            var btn = go.GetComponent<GazeButton>();
+            btn.Configure(config, bg, ringImg, null);
+            return btn;
+        }
+
+        private static Sprite CreateGearIconSprite(string assetPath)
+        {
+            const int size = 128;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var center = (size - 1) * 0.5f;
+            const int teeth = 8;
+
+            for (var y = 0; y < size; y++)
+            {
+                for (var x = 0; x < size; x++)
+                {
+                    var dx = (x - center) / center;
+                    var dy = (y - center) / center;
+                    var r = Mathf.Sqrt(dx * dx + dy * dy);
+                    var angle = Mathf.Atan2(dy, dx);
+
+                    // 8 răng bánh răng đều, bo mềm để khử răng cưa trong VR
+                    var toothWave = Mathf.Cos(angle * teeth);
+                    var toothProfile = Mathf.Clamp01((toothWave - 0.12f) / 0.30f);
+                    var outerR = Mathf.Lerp(0.62f, 0.88f, toothProfile);
+                    const float innerR = 0.29f;
+
+                    var outerAlpha = Mathf.Clamp01((outerR - r) * 32f + 0.5f);
+                    var innerAlpha = Mathf.Clamp01((r - innerR) * 32f + 0.5f);
+                    var alpha = outerAlpha * innerAlpha;
+
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+
+            tex.Apply();
+            var pngBytes = tex.EncodeToPNG();
+            Object.DestroyImmediate(tex);
+
+            System.IO.File.WriteAllBytes(assetPath, pngBytes);
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.alphaIsTransparency = true;
+                importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+        }
+
         private static void ApplyOceanThemeToConfig(UIConfig config)
         {
             if (config == null)
@@ -734,7 +928,7 @@ namespace SliceVR.UI.Editor
             }
 
             var serialized = new SerializedObject(config);
-            serialized.FindProperty("_normalColor").colorValue = new Color(0.10f, 0.21f, 0.35f, 0.80f);
+            serialized.FindProperty("_normalColor").colorValue = new Color(0.10f, 0.21f, 0.35f, 0.92f);
             serialized.FindProperty("_hoverColor").colorValue = new Color(0.16f, 0.46f, 0.74f, 0.94f);
             serialized.FindProperty("_activeColor").colorValue = new Color(0.06f, 0.58f, 0.84f, 0.96f);
             serialized.FindProperty("_dwellProgressColor").colorValue = new Color(1.00f, 0.84f, 0.26f, 1.00f);

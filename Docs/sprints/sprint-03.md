@@ -53,7 +53,7 @@ Việc ★ chưa xong khi nghiệm thu ngày 27/12 thì chuyển hạn sang T2 2
 | S3-12 ★ | Asmdef `UI`; bảng điều khiển: 4–5 hàm mẫu, trục x/y/z, ◀ ▶ đổi c, xoay mô hình, đặt lại hướng nhìn, ẩn nửa mặt            | Mọi nút dùng được chỉ bằng nhìn giữ; chữ đọc được qua kính                 | 1     | T7 26/12       | 🔄           |
 | S3-13 ★ | Bảng 2D thiết diện: trục, đường vẽ, công thức                                                                                            | Đổi c hoặc trục thì đường và công thức đổi theo                                | 0,75  | CN 27/12 trưa | ✅           |
 | S3-14 ★ | Phòng lab tự dựng (prefab): sàn, tường, bệ đặt mô hình, ánh sáng, vật liệu                                                          | Đặt vào `Main.unity` không làm giật hình trên kính; ghi lại phần nào tự làm | 0,75  | CN 27/12       | 🔄           |
-| S3-15 ★ | Kịch bản thử `Docs/planning/danh-gia.md`: 3–4 nhiệm vụ trên kính, bộ câu hỏi phỏng vấn (gồm câu hỏi về chóng mặt, khó chịu) | Cả nhóm chạy thử một lượt dưới 15 phút                                            | 0,5   | T2 28/12       | ⬜           |
+| S3-15 ★ | Kịch bản thử `Docs/planning/danh-gia.md`: 3–4 nhiệm vụ trên kính, bộ câu hỏi phỏng vấn (gồm câu hỏi về chóng mặt, khó chịu) | Cả nhóm chạy thử một lượt dưới 15 phút                                            | 0,5   | T2 28/12       | ✅           |
 | S3-16 ◇ | Bàn tay ảo cầm tay cầm, đặt cố định                                                                                                       | Chỉ làm nếu S3-04 đã chạy                                                             | 0,5   | CN 27/12       | ⬜           |
 
 ### Cả nhóm — thử nghiệm, rebuild, báo cáo
@@ -80,12 +80,12 @@ Nguồn: quyết định ngày 29/12 trong [`DECISIONS.md`](../decisions/DECISIO
 | --- | --- | --- | --- | --- |
 | S3-29 ★ | Màu đồ thị đậm, phân hóa rõ hơn | Thái | Trên kính phân biệt được vùng thấp, giữa, cao ở cả 5 hàm mẫu; vẫn thấy rõ đường thiết diện | ⬜ |
 | S3-30 ★ | Sửa tâm hai mắt | Duy | Trên kính, hai ảnh chập thành một khi nhìn bảng đen (khoảng 5,5 m) và mô hình (2,55 m), không phải cố điều tiết | ⬜ |
-| S3-31 ★ | Thiết kế lại bảng tương tác | Hùng | Mọi chức năng cũ vẫn chọn được chỉ bằng nhìn giữ; vị trí mặc định không che hộp công tắc, cuốn sổ và mô hình | ⬜ |
-| S3-32 ★ | Kéo bảng trong phòng | Hùng, Duy | Chỉ bằng nhìn giữ: cầm được bảng, đặt chỗ khác, trả về chỗ cũ | ⬜ |
-| S3-33 ★ | MSSV trên bảng đen | Hùng | Đủ ba MSSV đúng người, đọc được qua kính | ⛔ chờ MSSV |
-| S3-34 ★ | Sổ chi tiết đề tài | Hùng | Nhìn giữ cuốn sổ thì sổ mở ra, đọc được nội dung, có nút Đóng | ⬜ |
-| S3-35 ★ | Sửa công tắc rèm cửa | Hùng | Bấm công tắc thì thấy rèm ở cả 5 cửa sổ buông xuống hoặc kéo lên; nhãn khớp trạng thái | ⬜ |
-| S3-36 ★ | Giảm âm nền | Hùng | Trên điện thoại, âm nền không át tiếng bấm nút và lời đọc | ⬜ |
+| S3-31 ★ | Thiết kế lại bảng tương tác | Hùng | Mọi chức năng cũ vẫn chọn được chỉ bằng nhìn giữ; vị trí mặc định không che hộp công tắc, cuốn sổ và mô hình | ✅ |
+| S3-32 ★ | Kéo bảng trong phòng | Hùng, Duy | Chỉ bằng nhìn giữ: cầm được bảng, đặt chỗ khác, trả về chỗ cũ | ✅ |
+| S3-33 ★ | MSSV trên bảng đen | Hùng | Đủ ba MSSV đúng người, đọc được qua kính | ✅ |
+| S3-34 ★ | Sổ chi tiết đề tài | Hùng | Nhìn giữ cuốn sổ thì sổ mở ra, đọc được nội dung, có nút Đóng | ✅ |
+| S3-35 ★ | Sửa công tắc rèm cửa | Hùng | Bấm công tắc thì thấy rèm ở cả 5 cửa sổ buông xuống hoặc kéo lên; nhãn khớp trạng thái | ✅ |
+| S3-36 ★ | Giảm âm nền | Hùng | Trên điện thoại, âm nền không át tiếng bấm nút và lời đọc | ✅ |
 
 **Cách làm đề xuất**
 
@@ -104,7 +104,7 @@ Nguồn: quyết định ngày 29/12 trong [`DECISIONS.md`](../decisions/DECISIO
 
 **Cần nhóm trả lời**
 
-- [ ] MSSV của Thái, Hùng, Duy (S3-33)
+- [x] MSSV của Thái (20231627), Hùng (20231593), Duy (20231583) (S3-33)
 - [ ] Khoảng cách hai thấu kính của kính Shinecon, đo bằng mm (S3-30)
 - [ ] Tên và phụ đề đề tài ghi trong sổ (S3-34)
 

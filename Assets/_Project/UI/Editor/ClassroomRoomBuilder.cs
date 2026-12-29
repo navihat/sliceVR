@@ -35,6 +35,7 @@ namespace SliceVR.UI.Editor
         private const string GlassButtonSpritePath = "Assets/_Project/UI/Materials/LiquidGlassButton.png";
         private const string AmbienceClipPath = "Assets/_Project/UI/Audio/ClassroomAmbience.mp3";
         private const string FiveTeachingsClipPath = "Assets/_Project/UI/Audio/FiveTeachingsVoice.mp3";
+        private const string BookCoverTexturePath = MaterialFolder + "/AttendanceBookCover.png";
 
         private const string TopBannerMessage = "HỌC TẬP VÀ LÀM THEO TẤM GƯƠNG ĐẠO ĐỨC HỒ CHÍ MINH";
         private const string FiveTeachingsTitle = "5 ĐIỀU BÁC HỒ DẠY";
@@ -83,6 +84,10 @@ namespace SliceVR.UI.Editor
             public Material TrashBinTeal;
             public Material TrashBinDark;
             public Material StudentDeskSteel;
+            public Material BookPaperCream;
+            public Material BookCoverWhite;
+            public Material BookTrimNavy;
+            public Material BookCoverTop;
         }
 
         [MenuItem("SliceVR/2b. Tạo Riêng Các Prefab 3D Phòng Học")]
@@ -208,7 +213,7 @@ namespace SliceVR.UI.Editor
             for (var i = 0; i < windowZPositions.Length; i++)
             {
                 var winGo = InstantiatePrefabAt(windowPrefab, windows.transform, "ClassroomWindow_" + (i + 1),
-                    new Vector3(-4.88f, 0.42f, windowZPositions[i]), Quaternion.Euler(0f, 90f, 0f));
+                    new Vector3(-4.88f, 0.42f, windowZPositions[i]), Quaternion.Euler(0f, -90f, 0f));
                 CollectCurtainPivot(winGo, curtainDrapePivots);
             }
 
@@ -216,7 +221,7 @@ namespace SliceVR.UI.Editor
             for (var i = 0; i < rightWindowZPositions.Length; i++)
             {
                 var winGo = InstantiatePrefabAt(windowPrefab, windows.transform, "ClassroomWindowRight_" + (i + 1),
-                    new Vector3(4.88f, 0.42f, rightWindowZPositions[i]), Quaternion.Euler(0f, -90f, 0f));
+                    new Vector3(4.88f, 0.42f, rightWindowZPositions[i]), Quaternion.Euler(0f, 90f, 0f));
                 CollectCurtainPivot(winGo, curtainDrapePivots);
             }
 
@@ -357,7 +362,7 @@ namespace SliceVR.UI.Editor
             ambienceSource.spatialBlend = 0f;
             var ambienceClip = AssetDatabase.LoadAssetAtPath<AudioClip>(AmbienceClipPath);
             var audioController = audioGroup.AddComponent<ClassroomAudioController>();
-            audioController.Configure(ambienceSource, ambienceClip, 0.24f);
+            audioController.Configure(ambienceSource, ambienceClip, 0.10f);
 
             PrefabUtility.SaveAsPrefabAsset(root, LabRoomPrefabPath);
             Object.DestroyImmediate(root);
@@ -423,7 +428,7 @@ namespace SliceVR.UI.Editor
                 "AttendanceText",
                 boardCanvas.transform,
                 "Sĩ số:\nVắng:",
-                30f,
+                34f,
                 FontStyles.Bold,
                 new Color(0.96f, 0.97f, 0.94f, 1.00f),
                 new Vector2(975f, 294f),
@@ -436,22 +441,22 @@ namespace SliceVR.UI.Editor
                 "GroupTitleText",
                 boardCanvas.transform,
                 "Thành viên nhóm:",
-                24f,
+                30f,
                 FontStyles.Bold,
                 new Color(1.00f, 0.89f, 0.42f, 1.00f),
-                new Vector2(925f, -196f),
-                new Vector2(340f, 34f),
+                new Vector2(755f, -152f),
+                new Vector2(660f, 44f),
                 TextAlignmentOptions.Left);
 
             CreateText(
                 "GroupMembersText",
                 boardCanvas.transform,
-                "• Trương Văn Thái\n• Âu Mạnh Hùng\n• Đào Khánh Duy",
-                21f,
-                FontStyles.Normal,
-                new Color(0.95f, 0.96f, 0.94f, 1.00f),
-                new Vector2(925f, -278f),
-                new Vector2(340f, 128f),
+                "• Trương Văn Thái - 20231627\n• Âu Mạnh Hùng - 20231593\n• Đào Khánh Duy - 20231583",
+                29f,
+                FontStyles.Bold,
+                new Color(0.97f, 0.98f, 0.96f, 1.00f),
+                new Vector2(755f, -258f),
+                new Vector2(660f, 160f),
                 TextAlignmentOptions.TopLeft);
 
             // Khẩu hiệu đỏ viền vàng phía trên bảng đen (cân đối chính giữa bảng mở rộng)
@@ -560,7 +565,7 @@ namespace SliceVR.UI.Editor
             var voiceClip = AssetDatabase.LoadAssetAtPath<AudioClip>(FiveTeachingsClipPath);
 
             var interactable = notice.AddComponent<ClassroomNoticeInteractable>();
-            interactable.Configure(noticeCollider, progressImg, highlightImg, popupRoot, closeButton, voiceSource, voiceClip);
+            interactable.Configure(noticeCollider, progressImg, highlightImg, popupRoot, closeButton, voiceSource, voiceClip, tabOrder: 900);
 
             SavePrefabAndDestroy(root, ChalkboardPrefabPath);
         }
@@ -1003,10 +1008,72 @@ namespace SliceVR.UI.Editor
                     new Vector3(0f, dy, 0.345f), new Vector3(0.11f, 0.02f, 0.02f), mats.AluminumFrame);
             }
 
-            // Sổ đầu bài nhỏ trên mặt bàn
-            CreatePart("AttendanceBook", PrimitiveType.Cube, root.transform,
-                new Vector3(-0.26f, 0.775f, 0.04f), new Vector3(0.34f, 0.028f, 0.24f), mats.BannerRed,
-                Quaternion.Euler(0f, -12f, 0f));
+            // Sổ chi tiết đề tài tương tác trên mặt bàn giáo viên (nhìn giữ 1,5s để mở pop-up 2 trang)
+            var ringSprite = AssetDatabase.LoadAssetAtPath<Sprite>(RingSpritePath);
+            var glassButtonSprite = AssetDatabase.LoadAssetAtPath<Sprite>(GlassButtonSpritePath);
+            var uiConfig = AssetDatabase.LoadAssetAtPath<UIConfig>(UIConfigPath);
+
+            var bookGroup = CreateGroup("AttendanceBook", root.transform);
+            bookGroup.transform.localPosition = new Vector3(-0.22f, 0.769f, 0.02f);
+            bookGroup.transform.localRotation = Quaternion.Euler(0f, -18f, 0f);
+
+            // Khổ sách dọc mỏng thực tế (1,2 cm), đúng tỉ lệ ảnh bìa "SỔ GHI ĐẦU BÀI" (315:447 ≈ 0.28m × 0.392m)
+            CreatePart("BookCover", PrimitiveType.Cube, bookGroup.transform,
+                Vector3.zero, new Vector3(0.28f, 0.012f, 0.392f), mats.BookCoverWhite);
+            CreatePart("BookPagesBlock", PrimitiveType.Cube, bookGroup.transform,
+                new Vector3(0.006f, 0f, 0f), new Vector3(0.268f, 0.009f, 0.378f), mats.BookPaperCream);
+            CreatePart("BookSpine", PrimitiveType.Cube, bookGroup.transform,
+                new Vector3(-0.142f, 0f, 0f), new Vector3(0.012f, 0.014f, 0.396f), mats.BookTrimNavy);
+
+            // Dán trực tiếp ảnh bìa lên mặt trên của cuốn sổ (không dùng bảng dựng đứng phía trên)
+            CreatePart("BookCoverTopQuad", PrimitiveType.Quad, bookGroup.transform,
+                new Vector3(0f, 0.007f, 0f), new Vector3(0.278f, 0.390f, 1f), mats.BookCoverTop,
+                Quaternion.Euler(90f, 0f, 0f));
+
+            var bookCollider = bookGroup.AddComponent<BoxCollider>();
+            bookCollider.center = new Vector3(0f, 0.035f, 0f);
+            bookCollider.size = new Vector3(0.36f, 0.12f, 0.46f);
+
+            // Lớp phủ phẳng trong suốt trên mặt bìa chỉ để hiện viền hover & vòng tròn load nhìn giữ
+            var bookOverlayCanvas = CreateWorldCanvas("BookCoverOverlayCanvas", bookGroup.transform, new Vector2(278f, 390f), 0.001f);
+            bookOverlayCanvas.transform.localPosition = new Vector3(0f, 0.0085f, 0f);
+            bookOverlayCanvas.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+
+            var bookHighlightGo = new GameObject("HoverHighlight", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            bookHighlightGo.transform.SetParent(bookOverlayCanvas.transform, false);
+            var bookHighlightRect = bookHighlightGo.GetComponent<RectTransform>();
+            bookHighlightRect.anchorMin = Vector2.zero;
+            bookHighlightRect.anchorMax = Vector2.one;
+            bookHighlightRect.offsetMin = new Vector2(-4f, -4f);
+            bookHighlightRect.offsetMax = new Vector2(4f, 4f);
+            var bookHighlightImg = bookHighlightGo.GetComponent<UnityEngine.UI.Image>();
+            bookHighlightImg.color = new Color(0.08f, 0.24f, 0.68f, 0.00f);
+            bookHighlightImg.fillCenter = false;
+            bookHighlightImg.raycastTarget = false;
+            var bookOutline = bookHighlightGo.AddComponent<UnityEngine.UI.Outline>();
+            bookOutline.effectColor = new Color(0.08f, 0.24f, 0.68f, 0.92f);
+            bookOutline.effectDistance = new Vector2(5f, 5f);
+
+            var bookProgressGo = new GameObject("BookDwellProgress", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            bookProgressGo.transform.SetParent(bookOverlayCanvas.transform, false);
+            var bookProgressRect = bookProgressGo.GetComponent<RectTransform>();
+            bookProgressRect.anchoredPosition = new Vector2(0f, -60f);
+            bookProgressRect.sizeDelta = new Vector2(76f, 76f);
+            var bookProgressImg = bookProgressGo.GetComponent<UnityEngine.UI.Image>();
+            bookProgressImg.sprite = ringSprite;
+            bookProgressImg.type = UnityEngine.UI.Image.Type.Filled;
+            bookProgressImg.fillMethod = UnityEngine.UI.Image.FillMethod.Radial360;
+            bookProgressImg.fillOrigin = (int)UnityEngine.UI.Image.Origin360.Top;
+            bookProgressImg.fillClockwise = true;
+            bookProgressImg.fillAmount = 0f;
+            bookProgressImg.color = new Color(0.09f, 0.42f, 0.88f, 1.00f);
+            bookProgressImg.raycastTarget = false;
+
+            var bookPopupRoot = BuildProjectBook3DPopup(bookGroup.transform, mats, uiConfig, glassButtonSprite, ringSprite, out var bookCloseButton);
+            bookPopupRoot.SetActive(false);
+
+            var bookInteractable = bookGroup.AddComponent<ClassroomNoticeInteractable>();
+            bookInteractable.Configure(bookCollider, bookProgressImg, bookHighlightImg, bookPopupRoot, bookCloseButton, null, null, tabOrder: 902, openScale: 0.98f);
 
             // Ghế giáo viên đặt phía sau bàn (+Z)
             var chair = CreateGroup("TeacherChair", root.transform);
@@ -1030,6 +1097,172 @@ namespace SliceVR.UI.Editor
             }
 
             SavePrefabAndDestroy(root, TeacherDeskPrefabPath);
+        }
+
+        private static GameObject BuildProjectBook3DPopup(
+            Transform parent,
+            ClassroomMaterials mats,
+            UIConfig uiConfig,
+            Sprite buttonSprite,
+            Sprite ringSprite,
+            out GazeButton closeButton)
+        {
+            var popup = CreateGroup("ProjectBook3DPopup", parent);
+
+            // Bìa trắng viền xanh mực cổ điển chuẩn mẫu "SỔ GHI ĐẦU BÀI", hướng về -Z local
+            CreatePart("BookBackCover", PrimitiveType.Cube, popup.transform,
+                new Vector3(0f, 0f, 0.018f), new Vector3(1.44f, 1.00f, 0.024f), mats.BookCoverWhite);
+            CreatePart("BookBorderTop", PrimitiveType.Cube, popup.transform,
+                new Vector3(0f, 0.505f, 0.012f), new Vector3(1.47f, 0.024f, 0.036f), mats.BookTrimNavy);
+            CreatePart("BookBorderBottom", PrimitiveType.Cube, popup.transform,
+                new Vector3(0f, -0.505f, 0.012f), new Vector3(1.47f, 0.024f, 0.036f), mats.BookTrimNavy);
+            CreatePart("BookBorderLeft", PrimitiveType.Cube, popup.transform,
+                new Vector3(-0.725f, 0f, 0.012f), new Vector3(0.024f, 1.03f, 0.036f), mats.BookTrimNavy);
+            CreatePart("BookBorderRight", PrimitiveType.Cube, popup.transform,
+                new Vector3(0.725f, 0f, 0.012f), new Vector3(0.024f, 1.03f, 0.036f), mats.BookTrimNavy);
+            CreatePart("BookSpine", PrimitiveType.Cube, popup.transform,
+                new Vector3(0f, 0f, 0.006f), new Vector3(0.036f, 1.01f, 0.034f), mats.BookTrimNavy);
+
+            CreatePart("LeftPageMesh", PrimitiveType.Cube, popup.transform,
+                new Vector3(-0.345f, 0.040f, -0.002f), new Vector3(0.65f, 0.85f, 0.020f), mats.BookPaperCream);
+            CreatePart("RightPageMesh", PrimitiveType.Cube, popup.transform,
+                new Vector3(0.345f, 0.040f, -0.002f), new Vector3(0.65f, 0.85f, 0.020f), mats.BookPaperCream);
+            CreatePart("CenterCrease", PrimitiveType.Cube, popup.transform,
+                new Vector3(0f, 0.040f, -0.011f), new Vector3(0.010f, 0.85f, 0.006f), mats.AluminumFrame);
+
+            var popupCanvas = CreateWorldCanvas("PopupContentCanvas", popup.transform, new Vector2(1360f, 940f), 0.00102f);
+            popupCanvas.transform.localPosition = new Vector3(0f, 0f, -0.024f);
+
+            // Hai trang giấy Unlit trắng sáng đặt ngay sau chữ để không bị bóng tối ngược sáng của đèn phòng làm xám
+            var pageColor = new Color(0.97f, 0.97f, 0.95f, 1.00f);
+            var leftPaperGo = new GameObject("LeftPagePaper", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            leftPaperGo.transform.SetParent(popupCanvas.transform, false);
+            var leftPaperRect = leftPaperGo.GetComponent<RectTransform>();
+            leftPaperRect.anchoredPosition = new Vector2(-338f, 39f);
+            leftPaperRect.sizeDelta = new Vector2(636f, 830f);
+            var leftPaperImg = leftPaperGo.GetComponent<UnityEngine.UI.Image>();
+            leftPaperImg.color = pageColor;
+            leftPaperImg.raycastTarget = false;
+
+            var rightPaperGo = new GameObject("RightPagePaper", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            rightPaperGo.transform.SetParent(popupCanvas.transform, false);
+            var rightPaperRect = rightPaperGo.GetComponent<RectTransform>();
+            rightPaperRect.anchoredPosition = new Vector2(338f, 39f);
+            rightPaperRect.sizeDelta = new Vector2(636f, 830f);
+            var rightPaperImg = rightPaperGo.GetComponent<UnityEngine.UI.Image>();
+            rightPaperImg.color = pageColor;
+            rightPaperImg.raycastTarget = false;
+
+            var inkNavy = new Color(0.05f, 0.10f, 0.37f, 1.00f);
+            var royalNavy = new Color(0.08f, 0.20f, 0.51f, 1.00f);
+            var jetInk = new Color(0.05f, 0.07f, 0.12f, 1.00f);
+            var footerColor = new Color(0.24f, 0.29f, 0.40f, 1.00f);
+
+            // Trang trái: thông tin đề tài, phạm vi & nhóm thực hiện kèm vai trò
+            CreateText("LeftCourseHeader", popupCanvas.transform,
+                "HỌC PHẦN AC4010 (THỰC TẠI ẢO)", 23f, FontStyles.Bold, inkNavy,
+                new Vector2(-338f, 408f), new Vector2(596f, 36f), TextAlignmentOptions.Center);
+            CreateText("LeftProjectTitle", popupCanvas.transform,
+                "SLICEVR", 48f, FontStyles.Bold, inkNavy,
+                new Vector2(-338f, 350f), new Vector2(596f, 62f), TextAlignmentOptions.Center);
+            CreateText("LeftTopicName", popupCanvas.transform,
+                "Mô phỏng thiết diện hình học 3D", 29f, FontStyles.Bold, royalNavy,
+                new Vector2(-338f, 286f), new Vector2(596f, 42f), TextAlignmentOptions.Center);
+            CreateText("LeftTopicSubtitle", popupCanvas.transform,
+                "Khảo sát mặt cong z = f(x, y) bằng lát cắt\ntrong thực tại ảo", 22f, FontStyles.Normal, jetInk,
+                new Vector2(-338f, 224f), new Vector2(596f, 62f), TextAlignmentOptions.Center);
+            CreateSolidBar("LeftGoldDivider", popupCanvas.transform,
+                new Vector2(-338f, 178f), new Vector2(500f, 3.5f), royalNavy);
+            CreateText("LeftScopeTitle", popupCanvas.transform,
+                "ĐỐI TƯỢNG & PHẠM VI", 24f, FontStyles.Bold, inkNavy,
+                new Vector2(-338f, 146f), new Vector2(596f, 34f), TextAlignmentOptions.Left);
+            CreateText("LeftScopeBody", popupCanvas.transform,
+                "Phòng lab VR khám phá tự do cho sinh viên Giải tích nhiều biến — xem mặt cong, đường đồng mức và yên ngựa.",
+                22f, FontStyles.Normal, jetInk,
+                new Vector2(-338f, 70f), new Vector2(596f, 108f), TextAlignmentOptions.TopLeft);
+            CreateText("LeftTeamTitle", popupCanvas.transform,
+                "NHÓM THỰC HIỆN & PHÂN CÔNG", 24f, FontStyles.Bold, inkNavy,
+                new Vector2(-338f, -10f), new Vector2(596f, 34f), TextAlignmentOptions.Left);
+            CreateText("LeftTeamMembers", popupCanvas.transform,
+                "• <b>Trương Văn Thái — 20231627</b>\n   Mặt cong, lát cắt, Core & quản lý\n• <b>Âu Mạnh Hùng — 20231593</b>\n   Phòng học 3D, UI & đánh giá\n• <b>Đào Khánh Duy — 20231583</b>\n   Stereo VR, đầu, tay cầm & build",
+                22f, FontStyles.Normal, jetInk,
+                new Vector2(-338f, -176f), new Vector2(596f, 264f), TextAlignmentOptions.TopLeft);
+            CreateText("LeftPageFooter", popupCanvas.transform,
+                "Trang 1 / 2 · Sổ ghi đầu bài — Thông tin đề tài", 19f, FontStyles.Bold, footerColor,
+                new Vector2(-338f, -346f), new Vector2(596f, 32f), TextAlignmentOptions.Center);
+
+            // Trang phải: mục tiêu, chức năng chính, công nghệ & phần cứng
+            CreateText("RightGoalTitle", popupCanvas.transform,
+                "1. MỤC TIÊU ĐỀ TÀI", 24f, FontStyles.Bold, inkNavy,
+                new Vector2(338f, 412f), new Vector2(596f, 34f), TextAlignmentOptions.Left);
+            CreateText("RightGoalBody", popupCanvas.transform,
+                "Giúp đọc hình dạng z = f(x, y) qua lát cắt x, y, z = c (đường đồng mức), phân biệt cực trị – yên ngựa và tham số p.",
+                22f, FontStyles.Normal, jetInk,
+                new Vector2(338f, 326f), new Vector2(596f, 126f), TextAlignmentOptions.TopLeft);
+
+            CreateText("RightFeaturesTitle", popupCanvas.transform,
+                "2. CHỨC NĂNG CHÍNH", 24f, FontStyles.Bold, inkNavy,
+                new Vector2(338f, 232f), new Vector2(596f, 34f), TextAlignmentOptions.Left);
+            CreateText("RightFeaturesBody", popupCanvas.transform,
+                "• 5 hàm mẫu, nhập hàm & mặt phẳng\n• Cắt 3 trục, trượt c, xoay 45°\n• Ẩn nửa mặt, tô màu độ cao, bảng 2D\n• Kéo bảng, công tắc đèn – rèm, thử thách",
+                22f, FontStyles.Normal, jetInk,
+                new Vector2(338f, 108f), new Vector2(596f, 198f), TextAlignmentOptions.TopLeft);
+
+            CreateText("RightTechTitle", popupCanvas.transform,
+                "3. CÔNG NGHỆ & PHẦN CỨNG", 24f, FontStyles.Bold, inkNavy,
+                new Vector2(338f, -16f), new Vector2(596f, 34f), TextAlignmentOptions.Left);
+            CreateText("RightTechBody", popupCanvas.transform,
+                "• Unity 6 (URP), C#, NCalc, TMP\n• Kiến trúc: Core ← XR, Graphing ← UI\n• Android + kính VR Shinecon (3DoF)\n• Nhìn giữ 1,5s + tay cầm VR Park",
+                22f, FontStyles.Normal, jetInk,
+                new Vector2(338f, -162f), new Vector2(596f, 236f), TextAlignmentOptions.TopLeft);
+
+            CreateText("RightPageFooter", popupCanvas.transform,
+                "Trang 2 / 2 · Mục tiêu, chức năng & công nghệ", 19f, FontStyles.Bold, footerColor,
+                new Vector2(338f, -346f), new Vector2(596f, 32f), TextAlignmentOptions.Center);
+
+            // Nút nhìn giữ "Đóng" đặt chính giữa chân pop-up
+            var closeGo = new GameObject("CloseButton", typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(BoxCollider), typeof(GazeButton));
+            closeGo.transform.SetParent(popupCanvas.transform, false);
+            var closeRect = closeGo.GetComponent<RectTransform>();
+            closeRect.anchoredPosition = new Vector2(0f, -418f);
+            closeRect.sizeDelta = new Vector2(240f, 62f);
+
+            var closeBg = closeGo.GetComponent<UnityEngine.UI.Image>();
+            closeBg.sprite = buttonSprite;
+            closeBg.type = UnityEngine.UI.Image.Type.Sliced;
+            closeBg.color = uiConfig != null ? uiConfig.NormalColor : new Color(0.08f, 0.34f, 0.58f, 0.85f);
+            closeBg.raycastTarget = false;
+
+            var closeCol = closeGo.GetComponent<BoxCollider>();
+            closeCol.center = Vector3.zero;
+            closeCol.size = new Vector3(240f, 62f, 8f);
+
+            var closeRingGo = new GameObject("DwellProgress", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            closeRingGo.transform.SetParent(closeGo.transform, false);
+            var closeRingRect = closeRingGo.GetComponent<RectTransform>();
+            closeRingRect.anchorMin = new Vector2(1f, 0.5f);
+            closeRingRect.anchorMax = new Vector2(1f, 0.5f);
+            closeRingRect.pivot = new Vector2(1f, 0.5f);
+            closeRingRect.anchoredPosition = new Vector2(-10f, 0f);
+            closeRingRect.sizeDelta = new Vector2(40f, 40f);
+            var closeRingImg = closeRingGo.GetComponent<UnityEngine.UI.Image>();
+            closeRingImg.sprite = ringSprite;
+            closeRingImg.type = UnityEngine.UI.Image.Type.Filled;
+            closeRingImg.fillMethod = UnityEngine.UI.Image.FillMethod.Radial360;
+            closeRingImg.fillOrigin = (int)UnityEngine.UI.Image.Origin360.Top;
+            closeRingImg.fillClockwise = true;
+            closeRingImg.fillAmount = 0f;
+            closeRingImg.color = uiConfig != null ? uiConfig.DwellProgressColor : new Color(1.00f, 0.82f, 0.28f, 1.00f);
+            closeRingImg.raycastTarget = false;
+
+            var closeLabel = CreateText("Label", closeGo.transform, "Đóng", 26f, FontStyles.Bold,
+                Color.white, new Vector2(-14f, 0f), new Vector2(150f, 48f), TextAlignmentOptions.Center);
+
+            closeButton = closeGo.GetComponent<GazeButton>();
+            closeButton.Configure(uiConfig, closeBg, closeRingImg, closeLabel);
+            closeButton.SetBehaviorOptions(allowWhileModalOpen: true, repeatWhileHeld: false);
+
+            return popup;
         }
 
         /// <summary>8. Cửa ra vào lớp học (dùng cho góc trên bên phải và góc dưới bên phải).</summary>
@@ -1248,6 +1481,7 @@ namespace SliceVR.UI.Editor
         {
             var floorTex = CreateClassroomTileTexture(MaterialFolder + "/ClassroomFloorTile.png");
             var blackboardTex = CreateBlackboardTexture(MaterialFolder + "/BlackboardSurface.png");
+            var bookCoverTex = LoadBookCoverTexture(BookCoverTexturePath);
 
             return new ClassroomMaterials
             {
@@ -1280,8 +1514,33 @@ namespace SliceVR.UI.Editor
                 MetalCabinetDark = CreateUrpMaterial(MaterialFolder + "/MetalCabinetDark.mat", new Color(0.28f, 0.31f, 0.34f), 0.25f, 0.25f),
                 TrashBinTeal = CreateUrpMaterial(MaterialFolder + "/TrashBinTeal.mat", new Color(0.18f, 0.52f, 0.54f), 0.38f, 0.05f),
                 TrashBinDark = CreateUrpMaterial(MaterialFolder + "/TrashBinDark.mat", new Color(0.14f, 0.36f, 0.39f), 0.30f, 0.05f),
-                StudentDeskSteel = CreateUrpMaterial(MaterialFolder + "/StudentDeskSteel.mat", new Color(0.42f, 0.48f, 0.50f), 0.45f, 0.55f)
+                StudentDeskSteel = CreateUrpMaterial(MaterialFolder + "/StudentDeskSteel.mat", new Color(0.42f, 0.48f, 0.50f), 0.45f, 0.55f),
+                BookPaperCream = CreateUrpMaterial(MaterialFolder + "/BookPaperCream.mat", new Color(0.98f, 0.98f, 0.99f), 0.08f),
+                BookCoverWhite = CreateUrpMaterial(MaterialFolder + "/BookCoverWhite.mat", new Color(0.95f, 0.96f, 0.98f), 0.14f),
+                BookTrimNavy = CreateUrpMaterial(MaterialFolder + "/BookTrimNavy.mat", new Color(0.08f, 0.14f, 0.40f), 0.22f),
+                BookCoverTop = CreateUrpMaterial(MaterialFolder + "/AttendanceBookCover.mat", Color.white, 0.10f, 0f, bookCoverTex)
             };
+        }
+
+        private static Texture2D LoadBookCoverTexture(string assetPath)
+        {
+            if (!System.IO.File.Exists(assetPath))
+            {
+                return null;
+            }
+
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.anisoLevel = 4;
+                importer.sRGBTexture = true;
+                importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
         }
 
         /// <summary>
@@ -1385,6 +1644,20 @@ namespace SliceVR.UI.Editor
             DrawChalkLine(tex, ex - 70, ey + 18, ex + 70, ey - 18, chalk, 0.48f, 0);
             DrawChalkLine(tex, 540, 66, 678, 66, chalk, 0.64f, 1);
             DrawChalkLine(tex, 558, 44, 662, 44, chalk, 0.56f, 1);
+
+            // Lật ngang trục X vì mặt -Z của Cube trong Unity có UV U chạy từ phải sang trái:
+            // đảm bảo toàn bộ hình vẽ phấn nằm hẳn ở 68% bên trái, để trống 32% bên phải cho Sĩ số & MSSV.
+            for (var y = 0; y < height; y++)
+            {
+                for (var x = 0; x < width / 2; x++)
+                {
+                    var mirrorX = width - 1 - x;
+                    var leftPx = tex.GetPixel(x, y);
+                    var rightPx = tex.GetPixel(mirrorX, y);
+                    tex.SetPixel(x, y, rightPx);
+                    tex.SetPixel(mirrorX, y, leftPx);
+                }
+            }
 
             tex.Apply();
             var pngBytes = tex.EncodeToPNG();

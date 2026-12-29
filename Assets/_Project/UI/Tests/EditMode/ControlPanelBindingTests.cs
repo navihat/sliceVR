@@ -74,5 +74,34 @@ namespace SliceVR.UI.Tests
             Assert.AreEqual(SliceAxisType.Y, _panel.State.SliceAxis);
             Assert.IsTrue(_plot.gameObject.activeSelf);
         }
+
+        [Test]
+        public void SettingsPanel_TogglesBetweenMainControlsAndSettings()
+        {
+            var mainView = new GameObject("MainControlsView");
+            mainView.transform.SetParent(_panel.transform);
+            var settingsView = new GameObject("SettingsPanel");
+            settingsView.transform.SetParent(_panel.transform);
+
+            var settings = new SerializedObject(_panel);
+            settings.FindProperty("_mainControlsView").objectReferenceValue = mainView;
+            settings.FindProperty("_settingsPanelRoot").objectReferenceValue = settingsView;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+
+            StartPanel(true);
+            Assert.IsFalse(_panel.IsSettingsOpen);
+            Assert.IsTrue(mainView.activeSelf);
+            Assert.IsFalse(settingsView.activeSelf);
+
+            _panel.ToggleSettingsPanel();
+            Assert.IsTrue(_panel.IsSettingsOpen);
+            Assert.IsTrue(mainView.activeSelf);
+            Assert.IsTrue(settingsView.activeSelf);
+
+            _panel.SetSettingsOpen(false);
+            Assert.IsFalse(_panel.IsSettingsOpen);
+            Assert.IsTrue(mainView.activeSelf);
+            Assert.IsFalse(settingsView.activeSelf);
+        }
     }
 }

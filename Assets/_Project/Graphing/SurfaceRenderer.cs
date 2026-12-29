@@ -25,13 +25,14 @@ namespace SliceVR.Graphing
         [Range(8, 128)]
         [SerializeField] private int _resolution = 64;
 
-        // Bản đồ nhiệt RdYlBu (ColorBrewer): xanh = thấp, vàng nhạt = 0, đỏ = cao; an toàn cho người mù màu.
+        // Bản đồ nhiệt đậm: xanh dương = thấp nhất, vàng = giữa, đỏ = cao nhất. Không có đoạn nhạt để
+        // không bị bệt dưới đèn; xanh và đỏ vẫn khác nhau với người mù màu.
         private static readonly Color32[] HeightRamp =
         {
-            new Color32(49, 54, 149, 255), new Color32(69, 117, 180, 255), new Color32(116, 173, 209, 255),
-            new Color32(171, 217, 233, 255), new Color32(224, 243, 248, 255), new Color32(255, 255, 191, 255),
-            new Color32(254, 224, 144, 255), new Color32(253, 174, 97, 255), new Color32(244, 109, 67, 255),
-            new Color32(215, 48, 39, 255), new Color32(165, 0, 38, 255)
+            new Color32(35, 60, 190, 255), new Color32(15, 95, 220, 255), new Color32(0, 135, 235, 255),
+            new Color32(0, 175, 225, 255), new Color32(45, 205, 175, 255), new Color32(200, 225, 50, 255),
+            new Color32(255, 195, 0, 255), new Color32(255, 145, 0, 255), new Color32(240, 95, 15, 255),
+            new Color32(215, 40, 30, 255), new Color32(165, 0, 40, 255)
         };
 
         private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
@@ -75,7 +76,7 @@ namespace SliceVR.Graphing
         internal Mesh SurfaceMesh => _mesh;
 
         /// <summary>
-        /// Tô màu mặt theo z trên thang cố định [-ZLimit, ZLimit]; tắt thì trả lại màu của material.
+        /// Tô màu mặt theo z từ điểm thấp nhất đến cao nhất của mặt đang vẽ; tắt thì trả lại màu của material.
         /// </summary>
         public void SetHeightColoring(bool enabled)
         {
@@ -104,8 +105,12 @@ namespace SliceVR.Graphing
         }
 
         // Đầu mút của z rơi vào tâm texel đầu và cuối để ra đúng màu đầu mút.
-        private float RampCoordinate(float z) =>
-            (Mathf.InverseLerp(-_zLimit, _zLimit, z) * (HeightRamp.Length - 1) + 0.5f) / HeightRamp.Length;
+        // Mặt phẳng ngang (chênh lệch chỉ do sai số số thực) lấy màu giữa.
+        private float RampCoordinate(float z, float min, float max)
+        {
+            var t = max - min > 1e-4f * _zLimit ? Mathf.InverseLerp(min, max, z) : 0.5f;
+            return (t * (HeightRamp.Length - 1) + 0.5f) / HeightRamp.Length;
+        }
 
         /// <summary>Biên dịch và vẽ lại mặt. Trả về thông báo lỗi tiếng Việt, hoặc null nếu thành công.</summary>
         public string Draw(string expression) => Draw(expression, _range, _zLimit);
@@ -155,6 +160,7 @@ namespace SliceVR.Graphing
             var vertices = new Vector3[side * side];
             var uv = new Vector2[vertices.Length];
             var valid = new bool[vertices.Length];
+            float min = float.PositiveInfinity, max = float.NegativeInfinity;
 
             for (var j = 0; j < side; j++)
             {
@@ -165,9 +171,16 @@ namespace SliceVR.Graphing
                     var z = Height(x, y);
                     var index = j * side + i;
                     valid[index] = !float.IsNaN(z);
-                    if (!valid[index]) z = 0f;
+                    if (valid[index])
+                    {
+                        min = Mathf.Min(min, z);
+                        max = Mathf.Max(max, z);
+                    }
+                    else
+                    {
+                        z = 0f;
+                    }
                     vertices[index] = new Vector3(x, z, y);
-                    uv[index] = new Vector2(RampCoordinate(z), 0.5f);
                 }
             }
 
@@ -189,6 +202,11 @@ namespace SliceVR.Graphing
             }
 
             if (triangles.Count == 0) return false;
+
+            for (var i = 0; i < vertices.Length; i++)
+            {
+                uv[i] = new Vector2(RampCoordinate(vertices[i].y, min, max), 0.5f);
+            }
 
             _mesh.Clear();
             _mesh.vertices = vertices;

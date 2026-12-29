@@ -1,13 +1,16 @@
 # Decisions
 
-Sổ các quyết định đã thống nhất giữa nhiều người: họp nhóm, báo cáo trên lớp, góp ý của giảng viên (trực tiếp hoặc online). Mỗi quyết định một dòng, mới nhất ở trên. Chi tiết nằm trong file biên bản cùng thư mục, đặt tên `YYYY-MM-DD_<nguồn>_<chủ-đề>.md` theo mẫu [`_template.md`](_template.md).
+Sổ các quyết định đã thống nhất giữa nhiều người: họp nhóm, báo cáo trên lớp, góp ý của giảng viên (trực tiếp hoặc online). Mỗi quyết định một dòng, mới nhất ở trên. Nhóm không viết biên bản họp riêng; cột Chi tiết dẫn tới tài liệu liên quan, nếu có.
 
 Nguồn: `hop-nhom` · `hop-gv` · `bao-cao-lop` · `gop-y-online`
 
 Khi quyết định ở đây mâu thuẫn với `Docs/planning/`, quyết định ở đây được ưu tiên.
 
-| Ngày | Quyết định | Nguồn | Biên bản |
+| Ngày | Quyết định | Nguồn | Chi tiết |
 | --- | --- | --- | --- |
+| 2026-12-29 | **Tám chỉnh sửa cho `v1.1`, xong trong ngày 29/12:** màu đồ thị đậm và phân hóa rõ hơn; sửa tâm hai mắt; thiết kế lại bảng tương tác; kéo được bảng trong phòng; MSSV trên bảng đen; sổ chi tiết đề tài; sửa công tắc rèm cửa; giảm âm nền | `hop-nhom` | [sprint 3](../sprints/sprint-03.md#việc-từ-buổi-họp-2912) |
+| 2026-12-29 | **Bảng tương tác** được thiết kế lại; người dùng chủ động kéo bảng tới chỗ khác trong phòng học | `hop-nhom` | [sprint 3](../sprints/sprint-03.md#việc-từ-buổi-họp-2912) |
+| 2026-12-29 | **Phòng học giới thiệu đề tài:** mở cuốn sổ ra là chi tiết đề tài; bảng đen ghi MSSV cạnh tên thành viên | `hop-nhom` | [sprint 3](../sprints/sprint-03.md#việc-từ-buổi-họp-2912) |
 | 2026-12-27 | **Lịch cuối** (thay lịch 25/12, giữ hạn nộp 30/12): 27/12 nghiệm thu nội bộ; 28/12 hoàn thiện, xong khi có một sản phẩm chạy trọn vẹn đến cuối; 29/12 thử với người dùng thực tế, tối sửa thêm một vài tính năng theo góp ý; 30/12 làm báo cáo, slide và tập thuyết trình | `<bổ sung>` | [sprint 3](../sprints/sprint-03.md) |
 | 2026-12-27 | **Đánh giá người dùng dựa trên phỏng vấn** sau khi thử, thay bộ SUS, SSQ và bài kiểm tra trước/sau | `<bổ sung>` | [sprint 3](../sprints/sprint-03.md) |
 | 2026-12-25 | **Hạn nộp mới: hết ngày thứ Tư 30/12/2026** (thay hạn 28/12). Đóng băng tính năng tối 27/12, thử với người dùng 28/12, rebuild APK nộp trưa 29/12 (**lịch này đã đổi**, xem 2026-12-27), mục tiêu nộp trước 18h ngày 30/12 | `<bổ sung>` | [sprint 3](../sprints/sprint-03.md) |

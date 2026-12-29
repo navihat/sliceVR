@@ -8,6 +8,7 @@ Khi quyết định ở đây mâu thuẫn với `Docs/planning/`, quyết đị
 
 | Ngày | Quyết định | Nguồn | Chi tiết |
 | --- | --- | --- | --- |
+| 2026-12-29 | **Tô màu theo độ cao mặc định bật** (thay "mặc định tắt" ngày 15/12); thang màu lấy theo điểm thấp nhất và cao nhất của từng mặt, nên cùng một màu ở hai hàm không ứng với cùng độ cao | `<bổ sung>` | [S3-29](../sprints/sprint-03.md#việc-từ-buổi-họp-2912) |
 | 2026-12-29 | **Tám chỉnh sửa cho `v1.1`, xong trong ngày 29/12:** màu đồ thị đậm và phân hóa rõ hơn; sửa tâm hai mắt; thiết kế lại bảng tương tác; kéo được bảng trong phòng; MSSV trên bảng đen; sổ chi tiết đề tài; sửa công tắc rèm cửa; giảm âm nền | `hop-nhom` | [sprint 3](../sprints/sprint-03.md#việc-từ-buổi-họp-2912) |
 | 2026-12-29 | **Bảng tương tác** được thiết kế lại; người dùng chủ động kéo bảng tới chỗ khác trong phòng học | `hop-nhom` | [sprint 3](../sprints/sprint-03.md#việc-từ-buổi-họp-2912) |
 | 2026-12-29 | **Phòng học giới thiệu đề tài:** mở cuốn sổ ra là chi tiết đề tài; bảng đen ghi MSSV cạnh tên thành viên | `hop-nhom` | [sprint 3](../sprints/sprint-03.md#việc-từ-buổi-họp-2912) |

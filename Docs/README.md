@@ -4,7 +4,7 @@ Cấu trúc theo dự án 3d_grapher.
 
 | Thư mục | Nội dung |
 |---|---|
-| [`decisions/`](decisions/) | Sổ quyết định [`DECISIONS.md`](decisions/DECISIONS.md) và biên bản họp `YYYY-MM-DD_<nguồn>_<chủ-đề>.md` (mẫu: [`_template.md`](decisions/_template.md)) |
+| [`decisions/`](decisions/) | Sổ quyết định [`DECISIONS.md`](decisions/DECISIONS.md), không có biên bản họp riêng |
 | [`planning/`](planning/) | Yêu cầu môn học [`de-cuong-AC4010.md`](planning/de-cuong-AC4010.md); tiêu chí chấm điểm [`tieu-chi-cham-diem.md`](planning/tieu-chi-cham-diem.md); ý tưởng, tính năng 3 tầng, phạm vi [`y-tuong-du-an.md`](planning/y-tuong-du-an.md) |
 | [`technical/`](technical/) | Thử nghiệm, kết quả đo, hướng dẫn kỹ thuật, mỗi chủ đề một file: [`xr-room-6dof.md`](technical/xr-room-6dof.md) |
 | [`sprints/`](sprints/) | Lộ trình, gate [`README.md`](sprints/README.md); mỗi sprint một file `sprint-NN.md` (mẫu: [`_template.md`](sprints/_template.md)) |

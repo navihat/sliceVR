@@ -66,11 +66,47 @@ Việc ★ chưa xong khi nghiệm thu ngày 27/12 thì chuyển hạn sang T2 2
 | S3-19 ★ | Thử nghiệm với người dùng thực tế bằng `v1.0`, phỏng vấn sau khi thử                                     | Hùng                 | Ít nhất 5 phiếu phỏng vấn, chỉ dùng mã P01, P02…                      | T3 29/12      | ⬜           |
 | S3-20 ★ | Đo độ trôi yaw khi để yên: 2 phút × 3 lần                                                                    | Duy                   | Bảng số liệu và điều kiện đo trong `Docs/planning/research-notes.md` | T2 28/12      | ✅           |
 | S3-21 ★ | Tổng hợp phỏng vấn: ý kiến lặp lại, việc nên sửa; viết bình luận kết quả                               | Thái                 | Có danh sách sửa cho S3-22 và bảng tổng hợp cho báo cáo               | T3 29/12      | ⬜           |
-| S3-22 ★ | Sửa lỗi và một vài tính năng nhỏ theo góp ý người dùng, **rebuild** `v1.1`, thử lại trên kính | Cả nhóm (Duy build) | Chạy hết kịch bản không lỗi chặn                                        | T3 29/12 tối | ⬜           |
+| S3-22 ★ | Sửa lỗi và một vài tính năng nhỏ theo góp ý người dùng, cùng S3-29 đến S3-36, **rebuild** `v1.1`, thử lại trên kính | Cả nhóm (Duy build) | Chạy hết kịch bản không lỗi chặn                                        | T3 29/12 tối | ⬜           |
 | S3-23 ★ | Báo cáo (dàn ý bên dưới)                                                                                        | Thái                 | Đủ mục theo dàn ý, đã rà theo bảng tiêu chí                         | T4 30/12      | ⬜           |
 | S3-24 ★ | Slide và video demo quay bằng bản nộp                                                                              | Hùng                 | Slide đủ mục; có video dự phòng khi demo lỗi                            | T4 30/12      | ⬜           |
 | S3-25 ★ | Tập thuyết trình và hỏi đáp                                                                                     | Cả nhóm             | Mỗi người giải thích được phần của hai người còn lại             | T4 30/12      | ⬜           |
 | S3-26 ★ | Rà soát và **nộp**                                                                                           | Thái                 | Đã nộp trước 18h, tải lại file để kiểm tra                           | T4 30/12, 18h | ⬜           |
+
+### Việc từ buổi họp 29/12
+
+Nguồn: quyết định ngày 29/12 trong [`DECISIONS.md`](../decisions/DECISIONS.md). Hạn chung: T3 29/12, vào `v1.1` (S3-22). Người nhận và cách làm là **đề xuất**, nhóm xác nhận trước khi làm. Nguyên nhân dưới đây rút ra từ đọc code và prefab, chưa kiểm tra lại trên kính.
+
+| # | Việc | Người | Xong khi | Trạng thái |
+| --- | --- | --- | --- | --- |
+| S3-29 ★ | Màu đồ thị đậm, phân hóa rõ hơn | Thái | Trên kính phân biệt được vùng thấp, giữa, cao ở cả 5 hàm mẫu; vẫn thấy rõ đường thiết diện | ⬜ |
+| S3-30 ★ | Sửa tâm hai mắt | Duy | Trên kính, hai ảnh chập thành một khi nhìn bảng đen (khoảng 5,5 m) và mô hình (2,55 m), không phải cố điều tiết | ⬜ |
+| S3-31 ★ | Thiết kế lại bảng tương tác | Hùng | Mọi chức năng cũ vẫn chọn được chỉ bằng nhìn giữ; vị trí mặc định không che hộp công tắc, cuốn sổ và mô hình | ⬜ |
+| S3-32 ★ | Kéo bảng trong phòng | Hùng, Duy | Chỉ bằng nhìn giữ: cầm được bảng, đặt chỗ khác, trả về chỗ cũ | ⬜ |
+| S3-33 ★ | MSSV trên bảng đen | Hùng | Đủ ba MSSV đúng người, đọc được qua kính | ⛔ chờ MSSV |
+| S3-34 ★ | Sổ chi tiết đề tài | Hùng | Nhìn giữ cuốn sổ thì sổ mở ra, đọc được nội dung, có nút Đóng | ⬜ |
+| S3-35 ★ | Sửa công tắc rèm cửa | Hùng | Bấm công tắc thì thấy rèm ở cả 5 cửa sổ buông xuống hoặc kéo lên; nhãn khớp trạng thái | ⬜ |
+| S3-36 ★ | Giảm âm nền | Hùng | Trên điện thoại, âm nền không át tiếng bấm nút và lời đọc | ⬜ |
+
+**Cách làm đề xuất**
+
+- **S3-29** (`SurfaceRenderer`). Bảng màu hiện tại nhạt dần về vàng nhạt ở giữa, và thang màu cố định theo `[-ZLimit, ZLimit]` nên hàm chỉ có z ≥ 0 (paraboloid) dùng nửa bảng màu. Thay các màu nhạt ở giữa bằng màu đậm, giữ yêu cầu an toàn cho người mù màu (S3-09), và lấy thang theo z nhỏ nhất, lớn nhất của mặt đang vẽ. Đánh đổi: cùng một màu ở hai hàm khác nhau không còn ứng với cùng độ cao.
+- **S3-30** (`StereoControl`). Mỗi mắt đang được vẽ với tâm ở giữa nửa màn hình. Trên Pixel 4 XL (khoảng 537 ppi), hai tâm ảnh cách nhau khoảng 72 mm, trong khi khoảng cách hai mắt đang đặt là 64 mm, nên mỗi ảnh lệch ra ngoài khoảng 4 mm. Dời tâm chiếu của từng mắt vào trong bằng ma trận chiếu lệch tâm, tính từ `Screen.dpi` và khoảng cách hai thấu kính. Cần đo khoảng cách thấu kính của kính Shinecon; thêm chỉnh tay từng mm vì `Screen.dpi` có thể sai. Không dời tâm ở chế độ 1 màn hình.
+- **S3-31** (`LabUIBuilder`, `ControlPanelController`). Bảng 2D bên phải che hộp công tắc (hướng khoảng 37°), bảng chọn hàm bên trái che cuốn sổ (khoảng 39°). Gom nút theo việc: chọn hàm, cắt, hiển thị, cài đặt; việc ít dùng (stereo, âm thanh, chế độ nhập) đưa vào nhóm cài đặt để nút chính to hơn. `ControlPanelController` còn dời nút lúc chạy (`SetupMainControls`, `SetupCustomPlane`, `SetupCustomFunction`), phải sửa cùng builder để hai bên không lệch nhau.
+- **S3-32.** Nhìn giữ nút **Di chuyển** thì bảng đi theo hướng nhìn; giữ yên đầu 1,5 giây hoặc bấm Chọn thì đặt xuống. Thêm nút Gần, Xa và Về chỗ cũ. Giới hạn 1,2–3,5 m vì `GazePointer` chỉ nhận nút trong 4 m. Chỉ bảng di chuyển, camera đứng yên (quy tắc 9). `UIAttentionFader` đang làm mờ bảng theo hướng ban đầu nên phải tính theo vị trí mới.
+- **S3-33** (`ClassroomRoomBuilder`). Thêm MSSV vào `GroupMembersText`, nới khung chữ cho vừa một dòng mỗi người.
+- **S3-34** (`ClassroomRoomBuilder`). Dùng `AttendanceBook` trên bàn giáo viên, mở pop-up hai trang theo cách của bảng 5 điều Bác Hồ dạy (`ClassroomNoticeInteractable`, bỏ giọng đọc). Trang trái: tên đề tài, học phần AC4010, nhóm. Trang phải: mục tiêu, chức năng chính, công nghệ. Phụ đề đề tài vẫn **chưa chốt** (xem quyết định 09/12), nhóm cần chốt câu chữ. Phụ thuộc S3-31 vì sổ đang bị bảng trái che.
+- **S3-35** (`ClassroomRoomBuilder`). Năm cửa sổ bị xoay ngược 180°, nên rèm nằm chìm trong tường: bấm công tắc chỉ thấy ánh sáng đổi. Đổi góc xoay tường trái từ 90° sang −90°, tường phải từ −90° sang 90°. Hộp công tắc còn bị bảng 2D che, giải quyết ở S3-31.
+- **S3-36.** Giảm `_ambienceVolume` từ 0,24 xuống khoảng 0,10 rồi nghe thử. Giá trị đang dùng lưu trong `LabRoom.prefab`; chỉ đổi mặc định trong code thì không có tác dụng.
+
+**Thứ tự:** S3-29 và S3-30 làm song song, không đụng prefab. S3-33, S3-35, S3-36 gộp một lần dựng phòng. S3-31 → S3-32 và S3-34. Cuối cùng là S3-22.
+
+**Dựng lại prefab** (người làm, trong Unity Editor): sau khi sửa code, chạy **SliceVR → 1. Tạo Assets & Prefab UI** và **SliceVR → 2. Tạo Prefab Phòng Lab**. Mở `Main.unity` kiểm tra `SurfaceMountPoint/GraphBoxContainer/Graph`, các tham chiếu của `LabControlRig` và phím tắt trên `Rig` còn nguyên, rồi mới commit. Chạy test EditMode trước khi build.
+
+**Cần nhóm trả lời**
+
+- [ ] MSSV của Thái, Hùng, Duy (S3-33)
+- [ ] Khoảng cách hai thấu kính của kính Shinecon, đo bằng mm (S3-30)
+- [ ] Tên và phụ đề đề tài ghi trong sổ (S3-34)
 
 ## Lịch theo ngày
 

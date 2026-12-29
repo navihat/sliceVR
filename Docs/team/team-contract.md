@@ -13,7 +13,7 @@
 ## Làm việc chung
 
 - Kênh liên lạc: `<Zalo / Discord / ...>`; trả lời trong vòng `<12>` giờ.
-- Họp nhóm: Chủ nhật hằng tuần, biên bản lưu ở `Docs/decisions/`.
+- Họp nhóm: Chủ nhật hằng tuần, quyết định ghi vào [`DECISIONS.md`](../decisions/DECISIONS.md).
 - Task theo dõi trên GitHub Projects; mỗi việc là một Issue có người nhận và hạn.
 - Mỗi tuần mỗi người review code của người khác ít nhất một lần.
 - Quyết định ảnh hưởng nhiều người phải ghi vào `Docs/decisions/DECISIONS.md`.

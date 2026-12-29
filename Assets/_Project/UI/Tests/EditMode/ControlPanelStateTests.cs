@@ -15,7 +15,7 @@ namespace SliceVR.UI.Tests
             Assert.That(state.SliceAxis, Is.EqualTo(SliceAxisType.X));
             Assert.That(state.SliceValue, Is.EqualTo(0f));
             Assert.That(state.HiddenHalf, Is.EqualTo(HiddenHalf.None));
-            Assert.That(state.HeightColoringEnabled, Is.False);
+            Assert.That(state.HeightColoringEnabled, Is.True);
             Assert.That(state.StereoEnabled, Is.True);
         }
 
@@ -85,7 +85,7 @@ namespace SliceVR.UI.Tests
             Assert.That(state.CycleHiddenHalf(), Is.EqualTo(HiddenHalf.Below));
             Assert.That(state.CycleHiddenHalf(), Is.EqualTo(HiddenHalf.None));
 
-            Assert.That(state.ToggleHeightColoring(), Is.True);
+            Assert.That(state.ToggleHeightColoring(), Is.False);
             Assert.That(state.ToggleStereo(), Is.False);
         }
     }

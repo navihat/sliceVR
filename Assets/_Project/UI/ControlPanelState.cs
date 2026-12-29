@@ -24,7 +24,7 @@ namespace SliceVR.UI
         public float ParameterP { get; private set; }
         public float ModelYawDegrees { get; private set; }
         public HiddenHalf HiddenHalf { get; private set; }
-        public bool HeightColoringEnabled { get; private set; }
+        public bool HeightColoringEnabled { get; private set; } = true;
         public bool StereoEnabled { get; private set; } = true;
 
         public IReadOnlyList<FunctionPreset> Presets => _presets;

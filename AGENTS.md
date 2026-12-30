@@ -7,7 +7,7 @@ App VR trên Android chạy với kính VR Shinecon (kính đặt điện thoạ
 ## Stack
 
 - Unity 6000.6.4f1, URP, C#, Input System; Google Cardboard XR Plugin (chưa cài, xem `Docs/decisions/DECISIONS.md`)
-- NCalc (parser biểu thức), lấy lại từ 3d_grapher
+- Parser biểu thức lấy lại từ 3d_grapher; phần tính giá trị tự viết (`CompiledFunction`), thay cho NCalc
 - Android, chỉ theo vết hướng đầu (3DoF), không có tay cầm: chọn bằng **nhìn giữ** (gaze dwell)
 - Code viết trong VS Code; scene, prefab, build làm trong Unity Editor
 - Asset Serialization = Force Text: `.unity`, `.prefab`, `.asset`, `.meta` là YAML đọc được
@@ -16,7 +16,6 @@ App VR trên Android chạy với kính VR Shinecon (kính đặt điện thoạ
 
 ```
 Assets/_Project/   code và asset của nhóm, chia theo module (xem bảng dưới)
-Assets/Plugins/    thư viện ngoài (NCalc.dll)
 Assets/Scenes/     Main.unity (build APK) và Sandbox/<Tên>.unity; script chỉ dùng cho sandbox để ở Sandbox/<Tên>/
 Docs/team/         quy ước nhóm — đọc trước khi làm việc
 Docs/decisions/    quyết định đã thống nhất với nhóm/giảng viên — DECISIONS.md là bản tóm tắt

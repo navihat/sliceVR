@@ -35,7 +35,7 @@ Tiến độ theo tuần: [`Docs/sprints/`](Docs/sprints/).
 
 - Unity **6000.6.4f1**, URP, C#, Input System
 - Google Cardboard XR Plugin for Unity (stereo, chỉnh méo thấu kính, theo vết đầu). Phương án dự phòng: tự dựng hai camera và đọc `AttitudeSensor`
-- NCalc (tính biểu thức), kèm bước tiền xử lý cú pháp kiểu sách giáo khoa, lấy từ 3d_grapher
+- Parser biểu thức kiểu sách giáo khoa lấy từ 3d_grapher; phần tính giá trị tự viết, không dùng thư viện ngoài
 - Android 10+ (API 29), IL2CPP, ARM64
 - Kính VR Shinecon, chỉ theo vết hướng đầu (3DoF), không có tay cầm
 
@@ -77,7 +77,6 @@ Assets/_Project/     code và asset của nhóm, chia theo module
   Graphing/          parser, lưới mặt cong, mặt phẳng cắt, thiết diện, đường đồng mức
   UI/                bảng world-space, chọn hàm, thanh trượt, bảng 2D thiết diện
 Assets/Scenes/       Main.unity (build APK) và Sandbox/ (scene thử của từng người)
-Assets/Plugins/      thư viện ngoài (NCalc.dll)
 Docs/                team/, decisions/, planning/, sprints/, weekly_report/
 ```
 

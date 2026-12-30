@@ -101,7 +101,7 @@ Theo thứ tự ưu tiên:
 
 | Thành phần | Dùng cho | Cần sửa |
 | --- | --- | --- |
-| `CompiledFunction`, `ExpressionPreprocessor` (NCalc) | Tính z = f(x, y) | Khai báo `y` là tham số (`TryCompile(..., "y")`), gọi `SetParameter("y", ...)` cho mỗi hàng lưới; thêm test nhân ngầm `xy` |
+| `CompiledFunction`, `ExpressionPreprocessor` (NCalc, đã thay bằng phần tính tự viết ngày 30/12) | Tính z = f(x, y) | Khai báo `y` là tham số (`TryCompile(..., "y")`), gọi `SetParameter("y", ...)` cho mỗi hàng lưới; thêm test nhân ngầm `xy` |
 | `CurveGeometry` | Đường thiết diện x = c, y = c | Không |
 | `DomainValidator` | Bỏ điểm ngoài tập xác định (√, ln, chia 0) | Mở rộng sang hai biến |
 | Cách tổ chức `GraphRenderer` | Khung cho `SurfaceRenderer` | Viết mới phần lưới mặt |

@@ -1,14 +1,37 @@
 // Lấy từ 3d_grapher: Assets/_Project/Graphing/ExpressionPreprocessor.cs
+// Phần mới của SliceVR: sinh dãy lệnh hậu tố thay cho chuỗi NCalc.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 
 namespace SliceVR.Graphing
 {
+    internal enum OpCode : byte
+    {
+        Constant, Variable,
+        Add, Subtract, Multiply, Divide, Power,
+        Negate, Square, Cube,
+        Sin, Cos, Tan, Cot, Sqrt, Ln, Log10, Exp, Abs
+    }
+
+    /// <summary>Một lệnh trên ngăn xếp: Value dùng cho Constant, Index (thứ tự biến) dùng cho Variable.</summary>
+    internal readonly struct Instruction
+    {
+        public readonly OpCode Op;
+        public readonly int Index;
+        public readonly double Value;
+
+        public Instruction(OpCode op, double value = 0, int index = 0)
+        {
+            Op = op;
+            Value = value;
+            Index = index;
+        }
+    }
+
     /// <summary>
-    /// Chuyển biểu thức kiểu sách giáo khoa (2x, sin x, x², -2^2, |x|, √x, 0,5x) sang cú pháp NCalc 1.3.8.
-    /// Chuỗi kết quả luôn đóng ngoặc đầy đủ nên thứ tự phép tính do lớp này quyết định, không phụ thuộc NCalc
-    /// (trong NCalc 1.3.8, ^ là XOR nên luỹ thừa được đổi thành Pow).
+    /// Chuyển biểu thức kiểu sách giáo khoa (2x, sin x, x², -2^2, |x|, √x, 0,5x) sang dãy lệnh hậu tố:
+    /// toán hạng đứng trước phép tính, ví dụ x² + 1 thành x, Square, 1, Add.
     /// Lỗi cú pháp ném FormatException với thông báo tiếng Việt.
     /// </summary>
     /// <remarks>
@@ -24,22 +47,20 @@ namespace SliceVR.Graphing
 
         private const string SupportedNames = "biến x và các hàm sin, cos, tan, cot, sqrt, ln, log, exp, abs";
 
-        private static readonly Dictionary<string, Func<string, string>> Functions =
-            new Dictionary<string, Func<string, string>>
-            {
-                { "sin", a => "Sin(" + a + ")" },
-                { "cos", a => "Cos(" + a + ")" },
-                { "tan", a => "Tan(" + a + ")" },
-                { "tg", a => "Tan(" + a + ")" },
-                { "cot", a => "(1.0 / Tan(" + a + "))" },
-                { "cotg", a => "(1.0 / Tan(" + a + "))" },
-                { "sqrt", a => "Sqrt(" + a + ")" },
-                { "ln", a => "Log(" + a + ", " + Literal(Math.E) + ")" },
-                { "log", a => "Log10(" + a + ")" },
-                { "exp", a => "Exp(" + a + ")" },
-                // Abs của NCalc 1.3.8 trả về decimal, trộn với double sẽ lỗi, nên dùng if.
-                { "abs", a => "if(" + a + " < 0.0, (-" + a + "), " + a + ")" },
-            };
+        private static readonly Dictionary<string, OpCode> Functions = new Dictionary<string, OpCode>
+        {
+            { "sin", OpCode.Sin },
+            { "cos", OpCode.Cos },
+            { "tan", OpCode.Tan },
+            { "tg", OpCode.Tan },
+            { "cot", OpCode.Cot },
+            { "cotg", OpCode.Cot },
+            { "sqrt", OpCode.Sqrt },
+            { "ln", OpCode.Ln },
+            { "log", OpCode.Log10 },
+            { "exp", OpCode.Exp },
+            { "abs", OpCode.Abs },
+        };
 
         private static readonly Dictionary<string, double> Constants = new Dictionary<string, double>
         {
@@ -47,39 +68,20 @@ namespace SliceVR.Graphing
             { "e", Math.E },
         };
 
-        public static string ToNCalc(string input, ICollection<string> parameterNames)
+        /// <summary>variables: tên các biến viết thường, theo đúng thứ tự Index trong lệnh Variable.</summary>
+        public static Instruction[] Parse(string input, string[] variables)
         {
             if (string.IsNullOrWhiteSpace(input))
             {
                 throw Error("Chưa nhập biểu thức.");
             }
 
-            var parameters = new HashSet<string>();
-            if (parameterNames != null)
-            {
-                foreach (var name in parameterNames)
-                {
-                    parameters.Add(name.ToLowerInvariant());
-                }
-            }
-
-            var parser = new Parser(Tokenize(input, parameters), parameters);
-            return parser.ParseAll();
+            return new Parser(Tokenize(input, variables), variables).ParseAll();
         }
 
         private static FormatException Error(string message)
         {
             return new FormatException(message);
-        }
-
-        private static string Literal(double value)
-        {
-            return value.ToString("0.0###############", CultureInfo.InvariantCulture);
-        }
-
-        private static string Pow(string baseValue, string exponent)
-        {
-            return "Pow(" + baseValue + ", " + exponent + ")";
         }
 
         // ---------- Tách token ----------
@@ -109,7 +111,7 @@ namespace SliceVR.Graphing
             }
         }
 
-        private static List<Token> Tokenize(string input, HashSet<string> parameters)
+        private static List<Token> Tokenize(string input, string[] variables)
         {
             var tokens = new List<Token>();
             var i = 0;
@@ -136,7 +138,7 @@ namespace SliceVR.Graphing
                     {
                         i++;
                     }
-                    SplitNames(input.Substring(start, i - start), parameters, tokens);
+                    SplitNames(input.Substring(start, i - start), variables, tokens);
                 }
                 else
                 {
@@ -170,13 +172,13 @@ namespace SliceVR.Graphing
                 throw Error("Số không hợp lệ: '" + text + "'.");
             }
 
-            // Giữ nguyên chữ người dùng gõ để thông báo lỗi hiện đúng; đổi sang dạng NCalc khi sinh biểu thức.
+            // Giữ nguyên chữ người dùng gõ để thông báo lỗi hiện đúng; đổi sang số khi sinh lệnh.
             tokens.Add(new Token(TokenKind.Number, text));
             return i;
         }
 
         // Tách chuỗi chữ liền nhau thành các tên đã biết, ưu tiên tên dài nhất: "sinx" → sin, x; "2xe" → x, e.
-        private static void SplitNames(string run, HashSet<string> parameters, List<Token> tokens)
+        private static void SplitNames(string run, string[] variables, List<Token> tokens)
         {
             var lower = run.ToLowerInvariant();
             var pos = 0;
@@ -186,8 +188,8 @@ namespace SliceVR.Graphing
                 for (var length = lower.Length - pos; length > 0; length--)
                 {
                     var candidate = lower.Substring(pos, length);
-                    if (candidate == Variable || Functions.ContainsKey(candidate)
-                        || Constants.ContainsKey(candidate) || parameters.Contains(candidate))
+                    if (Functions.ContainsKey(candidate) || Constants.ContainsKey(candidate)
+                        || Array.IndexOf(variables, candidate) >= 0)
                     {
                         tokens.Add(new Token(TokenKind.Name, candidate));
                         matched = length;
@@ -247,25 +249,26 @@ namespace SliceVR.Graphing
         private sealed class Parser
         {
             private readonly List<Token> _tokens;
-            private readonly HashSet<string> _parameters;
+            private readonly string[] _variables;
+            private readonly List<Instruction> _code = new List<Instruction>();
             private int _pos;
             private int _absDepth;
 
-            public Parser(List<Token> tokens, HashSet<string> parameters)
+            public Parser(List<Token> tokens, string[] variables)
             {
                 _tokens = tokens;
-                _parameters = parameters;
+                _variables = variables;
             }
 
             private Token Current => _tokens[_pos];
 
-            public string ParseAll()
+            public Instruction[] ParseAll()
             {
-                var result = ParseExpression();
+                ParseExpression();
                 switch (Current.Kind)
                 {
                     case TokenKind.End:
-                        return result;
+                        return _code.ToArray();
                     case TokenKind.RightParen:
                         throw Error("Thừa dấu ngoặc đóng ')'.");
                     case TokenKind.Pipe:
@@ -278,118 +281,129 @@ namespace SliceVR.Graphing
             }
 
             // expression := term (('+' | '-') term)*
-            private string ParseExpression()
+            private void ParseExpression()
             {
-                var left = ParseTerm();
+                ParseTerm();
                 while (IsOperator("+") || IsOperator("-"))
                 {
-                    var op = Next().Text;
-                    left = "(" + left + " " + op + " " + ParseTerm() + ")";
+                    var op = Next().Text == "+" ? OpCode.Add : OpCode.Subtract;
+                    ParseTerm();
+                    Emit(op);
                 }
-                return left;
             }
 
             // term := unary (('*' | '/') unary | power)*   — vế sau "power" là nhân ngầm: 2x, x(x+1), 2sin x
-            private string ParseTerm()
+            private void ParseTerm()
             {
-                var left = ParseUnary();
+                ParseUnary();
                 while (true)
                 {
                     if (IsOperator("*") || IsOperator("/"))
                     {
-                        var op = Next().Text;
-                        left = "(" + left + " " + op + " " + ParseUnary() + ")";
+                        var op = Next().Text == "*" ? OpCode.Multiply : OpCode.Divide;
+                        ParseUnary();
+                        Emit(op);
                     }
                     else if (StartsImplicitFactor())
                     {
-                        left = "(" + left + " * " + ParsePower() + ")";
+                        ParsePower();
+                        Emit(OpCode.Multiply);
                     }
                     else
                     {
-                        return left;
+                        return;
                     }
                 }
             }
 
             // unary := ('-' | '+') unary | power
-            private string ParseUnary()
+            private void ParseUnary()
             {
                 if (IsOperator("-"))
                 {
                     Next();
-                    return "(-" + ParseUnary() + ")";
+                    ParseUnary();
+                    Emit(OpCode.Negate);
+                    return;
                 }
                 if (IsOperator("+"))
                 {
                     Next();
-                    return ParseUnary();
+                    ParseUnary();
+                    return;
                 }
-                return ParsePower();
+                ParsePower();
             }
 
             // power := postfix ('^' unary)?   — kết hợp phải: 2^3^2 = 2^(3^2); cho phép x^-1
-            private string ParsePower()
+            private void ParsePower()
             {
-                var baseValue = ParsePostfix();
+                ParsePostfix();
                 if (IsOperator("^"))
                 {
                     Next();
-                    return Pow(baseValue, ParseUnary());
+                    ParseUnary();
+                    EmitPower();
                 }
-                return baseValue;
             }
 
             // postfix := primary ('²' | '³')*
-            private string ParsePostfix()
+            private void ParsePostfix()
             {
-                var value = ParsePrimary();
+                ParsePrimary();
                 while (Current.Kind == TokenKind.Superscript)
                 {
-                    value = Pow(value, Literal(double.Parse(Next().Text, CultureInfo.InvariantCulture)));
+                    Emit(Next().Text == "2" ? OpCode.Square : OpCode.Cube);
                 }
-                return value;
             }
 
-            private string ParsePrimary()
+            private void ParsePrimary()
             {
                 var token = Current;
                 switch (token.Kind)
                 {
                     case TokenKind.Number:
                         Next();
-                        var value = double.Parse(token.Text.Replace(',', '.'), NumberStyles.Float,
-                            CultureInfo.InvariantCulture);
-                        return Literal(value);
+                        EmitConstant(double.Parse(token.Text.Replace(',', '.'), NumberStyles.Float,
+                            CultureInfo.InvariantCulture));
+                        return;
 
                     case TokenKind.LeftParen:
                         Next();
-                        var inner = ParseExpression();
+                        ParseExpression();
                         Expect(TokenKind.RightParen, "Thiếu dấu ngoặc đóng ')'.");
-                        return "(" + inner + ")";
+                        return;
 
                     case TokenKind.Pipe:
                         Next();
                         _absDepth++;
-                        var absInner = ParseExpression();
+                        ParseExpression();
                         Expect(TokenKind.Pipe, "Thiếu dấu '|' đóng giá trị tuyệt đối.");
                         _absDepth--;
-                        return Functions["abs"](absInner);
+                        Emit(OpCode.Abs);
+                        return;
 
                     case TokenKind.Root:
                         Next();
-                        return ParseFunction("sqrt");
+                        ParseFunction("sqrt");
+                        return;
 
                     case TokenKind.Name:
                         Next();
-                        if (token.Text == Variable || _parameters.Contains(token.Text))
+                        var index = Array.IndexOf(_variables, token.Text);
+                        if (index >= 0)
                         {
-                            return token.Text;
+                            _code.Add(new Instruction(OpCode.Variable, index: index));
                         }
-                        if (Constants.TryGetValue(token.Text, out var constant))
+                        else if (Constants.TryGetValue(token.Text, out var constant))
                         {
-                            return Literal(constant);
+                            EmitConstant(constant);
                         }
-                        return ParseFunction(token.Text);
+                        else
+                        {
+                            ParseFunction(token.Text);
+                        }
+                        return;
 
                     case TokenKind.End:
                         throw _pos > 0 && _tokens[_pos - 1].Kind == TokenKind.Operator
@@ -405,18 +419,17 @@ namespace SliceVR.Graphing
             }
 
             // Tên hàm đã được đọc. Có ngoặc: sin(x). Không ngoặc: sin 2x, sin x^2, sin -x. Có thể có mũ: sin²x.
-            private string ParseFunction(string name)
+            private void ParseFunction(string name)
             {
-                var exponents = new List<string>();
+                var exponents = new List<OpCode>();
                 while (Current.Kind == TokenKind.Superscript)
                 {
-                    exponents.Add(Literal(double.Parse(Next().Text, CultureInfo.InvariantCulture)));
+                    exponents.Add(Next().Text == "2" ? OpCode.Square : OpCode.Cube);
                 }
 
-                string argument;
                 if (Current.Kind == TokenKind.LeftParen)
                 {
-                    argument = ParsePrimary();
+                    ParsePrimary();
                 }
                 else if (Current.Kind == TokenKind.End || Current.Kind == TokenKind.RightParen
                          || Current.Kind == TokenKind.Pipe && _absDepth > 0
@@ -426,31 +439,56 @@ namespace SliceVR.Graphing
                 }
                 else
                 {
-                    argument = ParseBareArgument();
+                    ParseBareArgument();
                 }
 
-                var result = Functions[name](argument);
+                Emit(Functions[name]);
                 foreach (var exponent in exponents)
                 {
-                    result = Pow(result, exponent);
+                    Emit(exponent);
                 }
-                return result;
             }
 
-            private string ParseBareArgument()
+            private void ParseBareArgument()
             {
                 if (IsOperator("-"))
                 {
                     Next();
-                    return "(-" + ParseBareArgument() + ")";
+                    ParseBareArgument();
+                    Emit(OpCode.Negate);
+                    return;
                 }
 
-                var argument = ParsePower();
+                ParsePower();
                 while (StartsImplicitFactor() && !StartsFunction())
                 {
-                    argument = "(" + argument + " * " + ParsePower() + ")";
+                    ParsePower();
+                    Emit(OpCode.Multiply);
                 }
-                return argument;
+            }
+
+            private void Emit(OpCode op)
+            {
+                _code.Add(new Instruction(op));
+            }
+
+            private void EmitConstant(double value)
+            {
+                _code.Add(new Instruction(OpCode.Constant, value));
+            }
+
+            // Số mũ vừa được sinh ra. Mũ 2 và 3 đổi thành phép nhân vì nhanh hơn Math.Pow nhiều lần.
+            private void EmitPower()
+            {
+                var last = _code[_code.Count - 1];
+                if (last.Op == OpCode.Constant && (last.Value == 2 || last.Value == 3))
+                {
+                    _code[_code.Count - 1] = new Instruction(last.Value == 2 ? OpCode.Square : OpCode.Cube);
+                }
+                else
+                {
+                    Emit(OpCode.Power);
+                }
             }
 
             // Không nhân ngầm trước số ("x 2" là lỗi) và trước '|' khi đang ở trong | | (đó là dấu đóng).

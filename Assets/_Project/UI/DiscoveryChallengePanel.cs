@@ -9,12 +9,12 @@ namespace SliceVR.UI
     /// </summary>
     public class DiscoveryChallengePanel : MonoBehaviour
     {
-        private static readonly Color PendingCardColor = new Color(0.04f, 0.11f, 0.21f, 0.88f);
-        private static readonly Color CompletedCardColor = new Color(0.04f, 0.18f, 0.16f, 0.90f);
-        private static readonly Color PendingAccentColor = new Color(0.24f, 0.82f, 1.00f, 1.00f);
-        private static readonly Color CompletedAccentColor = new Color(0.22f, 0.90f, 0.54f, 1.00f);
-        private static readonly Color PendingProgressColor = new Color(0.68f, 0.82f, 0.94f, 1.00f);
-        private static readonly Color CompletedProgressColor = new Color(0.45f, 0.96f, 0.68f, 1.00f);
+        private static readonly Color PendingCardColor = new Color(0.03f, 0.08f, 0.16f, 1.00f);
+        private static readonly Color CompletedCardColor = new Color(0.03f, 0.16f, 0.14f, 1.00f);
+        private static readonly Color PendingAccentColor = new Color(0.36f, 0.88f, 1.00f, 1.00f);
+        private static readonly Color CompletedAccentColor = new Color(0.26f, 0.94f, 0.58f, 1.00f);
+        private static readonly Color PendingProgressColor = new Color(0.84f, 0.92f, 1.00f, 1.00f);
+        private static readonly Color CompletedProgressColor = new Color(0.55f, 0.98f, 0.74f, 1.00f);
 
         [SerializeField] private GameObject _cardRoot;
         [SerializeField] private UnityEngine.UI.Image _cardBackground;

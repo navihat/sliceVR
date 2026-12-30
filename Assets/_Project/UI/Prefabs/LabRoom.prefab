@@ -1549,6 +1549,7 @@ Transform:
   - {fileID: 3168606277667860200}
   - {fileID: 7433471395618201871}
   - {fileID: 8343675624450622557}
+  - {fileID: 304012292619968388}
   m_Father: {fileID: 5444336552732777759}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7360861264557840658
@@ -3107,6 +3108,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: ClassroomWindowRight_2
       objectReference: {fileID: 0}
+    - target: {fileID: 2053686681879578290, guid: c61af7fed74d0204bbccc9b64ced6181, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: d754980d038c6cd4e890f79624453544, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -3260,6 +3265,68 @@ Transform:
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 7899663683774258044, guid: 16c453417a8fd0f4a957afbdc9899974, type: 3}
   m_PrefabInstance: {fileID: 5894021665374787851}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &5900130058383865019
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8614831509777440095}
+    m_Modifications:
+    - target: {fileID: 4475998631892895031, guid: b0c4c3506a16ff145a149cdc3407cd99, type: 3}
+      propertyPath: m_Name
+      value: ClassroomWallClock
+      objectReference: {fileID: 0}
+    - target: {fileID: 6186090560489794367, guid: b0c4c3506a16ff145a149cdc3407cd99, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6186090560489794367, guid: b0c4c3506a16ff145a149cdc3407cd99, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.88
+      objectReference: {fileID: 0}
+    - target: {fileID: 6186090560489794367, guid: b0c4c3506a16ff145a149cdc3407cd99, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -5.89
+      objectReference: {fileID: 0}
+    - target: {fileID: 6186090560489794367, guid: b0c4c3506a16ff145a149cdc3407cd99, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.00000004371139
+      objectReference: {fileID: 0}
+    - target: {fileID: 6186090560489794367, guid: b0c4c3506a16ff145a149cdc3407cd99, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6186090560489794367, guid: b0c4c3506a16ff145a149cdc3407cd99, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6186090560489794367, guid: b0c4c3506a16ff145a149cdc3407cd99, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6186090560489794367, guid: b0c4c3506a16ff145a149cdc3407cd99, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6186090560489794367, guid: b0c4c3506a16ff145a149cdc3407cd99, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6186090560489794367, guid: b0c4c3506a16ff145a149cdc3407cd99, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b0c4c3506a16ff145a149cdc3407cd99, type: 3}
+--- !u!4 &304012292619968388 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6186090560489794367, guid: b0c4c3506a16ff145a149cdc3407cd99, type: 3}
+  m_PrefabInstance: {fileID: 5900130058383865019}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &6127827512939969679
 PrefabInstance:
@@ -3653,6 +3720,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: ClassroomWindowRight_1
       objectReference: {fileID: 0}
+    - target: {fileID: 2053686681879578290, guid: c61af7fed74d0204bbccc9b64ced6181, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: d754980d038c6cd4e890f79624453544, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

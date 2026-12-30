@@ -21,8 +21,8 @@ namespace SliceVR.UI
         private static readonly Color TubeOnBaseColor = Color.white;
         private static readonly Color TubeOnEmission = new Color(1.00f, 1.00f, 1.00f, 1f) * 1.65f;
 
-        private static readonly Color TableAccentNormalEmission = new Color(0.10f, 0.62f, 0.92f, 1f) * 0.85f;
-        private static readonly Color TableAccentFocusEmission = new Color(0.12f, 0.72f, 1.00f, 1f) * 1.50f;
+        private static readonly Color TableAccentNormalEmission = Color.black;
+        private static readonly Color TableAccentFocusEmission = new Color(0.95f, 0.88f, 0.72f, 1f) * 0.18f;
 
         [Header("Công tắc tường 3D")]
         [SerializeField] private ClassroomWallSwitch _lightsSwitch;

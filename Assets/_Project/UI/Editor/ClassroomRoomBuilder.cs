@@ -29,6 +29,7 @@ namespace SliceVR.UI.Editor
         private const string MetalCabinetPrefabPath = ClassroomPrefabFolder + "/MetalStorageCabinet.prefab";
         private const string TrashBinPrefabPath = ClassroomPrefabFolder + "/ClassroomTrashBin.prefab";
         private const string StudentDeskSetPrefabPath = ClassroomPrefabFolder + "/StudentDeskSet.prefab";
+        public const string WallClockPrefabPath = ClassroomPrefabFolder + "/ClassroomWallClock.prefab";
 
         private const string UIConfigPath = "Assets/_Project/UI/Config/UIConfig.asset";
         private const string RingSpritePath = "Assets/_Project/UI/Materials/RadialRingSprite.png";
@@ -36,6 +37,14 @@ namespace SliceVR.UI.Editor
         private const string AmbienceClipPath = "Assets/_Project/UI/Audio/ClassroomAmbience.mp3";
         private const string FiveTeachingsClipPath = "Assets/_Project/UI/Audio/FiveTeachingsVoice.mp3";
         private const string BookCoverTexturePath = MaterialFolder + "/AttendanceBookCover.png";
+        private const string FloorTileTexturePath = MaterialFolder + "/ClassroomFloorTile.png";
+        private const string DeskWoodTexturePath = MaterialFolder + "/DeskWood.png";
+        private const string WindowDaylightTexturePath = MaterialFolder + "/WindowDaylightSky.png";
+        private const string CurtainFabricTexturePath = MaterialFolder + "/CurtainFabric.png";
+        private const string WallPlasterTexturePath = MaterialFolder + "/WallPlaster.png";
+        private const string WindowFramePaintTexturePath = MaterialFolder + "/WindowFramePaint.png";
+        private const string PlatformStoneTexturePath = MaterialFolder + "/PlatformStone.png";
+        private const string BackDutyBoardTexturePath = MaterialFolder + "/BackDutyBoardSurface.png";
 
         private const string TopBannerMessage = "HỌC TẬP VÀ LÀM THEO TẤM GƯƠNG ĐẠO ĐỨC HỒ CHÍ MINH";
         private const string FiveTeachingsTitle = "5 ĐIỀU BÁC HỒ DẠY";
@@ -88,6 +97,10 @@ namespace SliceVR.UI.Editor
             public Material BookCoverWhite;
             public Material BookTrimNavy;
             public Material BookCoverTop;
+            public Material ClockFrameDark;
+            public Material ClockDialWhite;
+            public Material ClockHandDark;
+            public Material ClockSecondRed;
         }
 
         [MenuItem("SliceVR/2b. Tạo Riêng Các Prefab 3D Phòng Học")]
@@ -100,6 +113,72 @@ namespace SliceVR.UI.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[SliceVR] Đã tạo 8 Prefab 3D phòng học riêng tại: " + ClassroomPrefabFolder);
+        }
+
+        [MenuItem("SliceVR/2c. Cập Nhật Material & Texture Phòng Học")]
+        public static void ApplyClassroomMaterialsOnly()
+        {
+            EnsureFolder(MaterialFolder);
+            CreateMaterials();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[SliceVR] Đã cập nhật toàn bộ Material & Texture phòng học tại: " + MaterialFolder);
+        }
+
+        [MenuItem("SliceVR/2d. Thêm Đồng Hồ Treo Tường Vào LabRoom")]
+        public static void AddOrUpdateWallClockInLabRoom()
+        {
+            EnsureFolder(ClassroomPrefabFolder);
+            EnsureFolder(MaterialFolder);
+
+            var aluminumFrame = AssetDatabase.LoadAssetAtPath<Material>(MaterialFolder + "/AluminumFrame.mat")
+                                ?? CreateUrpMaterial(MaterialFolder + "/AluminumFrame.mat", new Color(0.80f, 0.83f, 0.86f), 0.55f, 0.45f);
+            var clockMats = new ClassroomMaterials
+            {
+                AluminumFrame = aluminumFrame,
+                ClockFrameDark = CreateUrpMaterial(MaterialFolder + "/ClockFrameDark.mat", new Color(0.18f, 0.17f, 0.16f), 0.38f, 0.25f),
+                ClockDialWhite = CreateUrpMaterial(MaterialFolder + "/ClockDialWhite.mat", new Color(0.97f, 0.97f, 0.95f), 0.10f),
+                ClockHandDark = CreateUrpMaterial(MaterialFolder + "/ClockHandDark.mat", new Color(0.10f, 0.11f, 0.13f), 0.20f),
+                ClockSecondRed = CreateUrpMaterial(MaterialFolder + "/ClockSecondRed.mat", new Color(0.80f, 0.13f, 0.15f), 0.25f)
+            };
+
+            BuildWallClockPrefab(clockMats);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            var wallClockPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(WallClockPrefabPath);
+            var prefabRoot = PrefabUtility.LoadPrefabContents(LabRoomPrefabPath);
+            try
+            {
+                var backArea = prefabRoot.transform.Find("BackClassroomArea");
+                if (backArea == null)
+                {
+                    backArea = CreateGroup("BackClassroomArea", prefabRoot.transform).transform;
+                }
+
+                var existingClock = backArea.Find("ClassroomWallClock");
+                if (existingClock != null)
+                {
+                    Object.DestroyImmediate(existingClock.gameObject);
+                }
+
+                InstantiatePrefabAt(
+                    wallClockPrefab,
+                    backArea,
+                    "ClassroomWallClock",
+                    new Vector3(0f, 1.88f, -5.89f),
+                    Quaternion.Euler(0f, 180f, 0f));
+
+                PrefabUtility.SaveAsPrefabAsset(prefabRoot, LabRoomPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(prefabRoot);
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[SliceVR] Đã thêm/cập nhật ClassroomWallClock.prefab vào LabRoom.prefab (giữ nguyên toàn bộ fileID cũ).");
         }
 
         /// <summary>
@@ -129,6 +208,7 @@ namespace SliceVR.UI.Editor
             var metalCabinetPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MetalCabinetPrefabPath);
             var trashBinPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(TrashBinPrefabPath);
             var studentDeskSetPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(StudentDeskSetPrefabPath);
+            var wallClockPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(WallClockPrefabPath);
 
             var root = new GameObject("LabRoom");
 
@@ -174,6 +254,8 @@ namespace SliceVR.UI.Editor
             var backArea = CreateGroup("BackClassroomArea", root.transform);
             InstantiatePrefabAt(backDutyBoardPrefab, backArea.transform, "BackDutyBoard",
                 new Vector3(0f, 0.52f, -5.88f), Quaternion.Euler(0f, 180f, 0f));
+            InstantiatePrefabAt(wallClockPrefab, backArea.transform, "ClassroomWallClock",
+                new Vector3(0f, 1.88f, -5.89f), Quaternion.Euler(0f, 180f, 0f));
             InstantiatePrefabAt(metalCabinetPrefab, backArea.transform, "MetalStorageCabinet",
                 new Vector3(-4.18f, -1.60f, -5.58f), Quaternion.Euler(0f, 180f, 0f));
             InstantiatePrefabAt(trashBinPrefab, backArea.transform, "ClassroomTrashBin",
@@ -385,6 +467,7 @@ namespace SliceVR.UI.Editor
             BuildMetalCabinetPrefab(mats);
             BuildTrashBinPrefab(mats);
             BuildStudentDeskSetPrefab(mats);
+            BuildWallClockPrefab(mats);
         }
 
         /// <summary>1. Bảng đen phấn lì mở rộng (5.6m x 1.8m, chạm đường phân cách tường) + khung nhôm + cột sĩ số/thành viên nhóm.</summary>
@@ -992,13 +1075,13 @@ namespace SliceVR.UI.Editor
                 new Vector3(0f, 0.42f, -0.31f), new Vector3(1.28f, 0.60f, 0.03f), mats.DeskWood);
             // Chân ván bên trái
             CreatePart("LeftSidePanel", PrimitiveType.Cube, root.transform,
-                new Vector3(-0.64f, 0.36f, 0f), new Vector3(0.045f, 0.72f, 0.66f), mats.WindowFrameWood);
+                new Vector3(-0.64f, 0.36f, 0f), new Vector3(0.045f, 0.72f, 0.66f), mats.DeskWood);
 
             // Hộc tủ 3 ngăn kéo bên phải + 3 tay nắm nhôm
             var cabinet = CreateGroup("DrawerCabinet", root.transform);
             cabinet.transform.localPosition = new Vector3(0.45f, 0.36f, 0f);
             CreatePart("CabinetBody", PrimitiveType.Cube, cabinet.transform,
-                Vector3.zero, new Vector3(0.40f, 0.72f, 0.64f), mats.WindowFrameWood);
+                Vector3.zero, new Vector3(0.40f, 0.72f, 0.64f), mats.DeskWood);
             for (var i = 0; i < 3; i++)
             {
                 var dy = 0.21f - i * 0.21f;
@@ -1093,7 +1176,7 @@ namespace SliceVR.UI.Editor
             for (var i = 0; i < chairLegs.Length; i++)
             {
                 CreatePart("ChairLeg_" + (i + 1), PrimitiveType.Cube, chair.transform,
-                    chairLegs[i], new Vector3(0.035f, chairLegHeights[i], 0.035f), mats.WindowFrameWood);
+                    chairLegs[i], new Vector3(0.035f, chairLegHeights[i], 0.035f), mats.DeskWood);
             }
 
             SavePrefabAndDestroy(root, TeacherDeskPrefabPath);
@@ -1273,13 +1356,13 @@ namespace SliceVR.UI.Editor
             CreatePart("DoorFrame", PrimitiveType.Cube, root.transform,
                 Vector3.zero, new Vector3(0.10f, 2.30f, 1.16f), mats.WindowFrameWood);
             CreatePart("DoorLeaf", PrimitiveType.Cube, root.transform,
-                new Vector3(-0.02f, -0.10f, 0f), new Vector3(0.06f, 2.02f, 1.00f), mats.DoorWood);
+                new Vector3(-0.028f, -0.10f, 0f), new Vector3(0.06f, 2.02f, 1.00f), mats.DoorWood);
             CreatePart("DoorWindowPane", PrimitiveType.Cube, root.transform,
-                new Vector3(-0.045f, 0.44f, 0f), new Vector3(0.03f, 0.56f, 0.60f), mats.WindowGlassDaylight);
+                new Vector3(-0.052f, 0.44f, 0f), new Vector3(0.028f, 0.56f, 0.60f), mats.WindowGlassDaylight);
             CreatePart("DoorTransomGlass", PrimitiveType.Cube, root.transform,
-                new Vector3(-0.045f, 0.99f, 0f), new Vector3(0.03f, 0.24f, 0.96f), mats.WindowGlassDaylight);
+                new Vector3(-0.048f, 0.99f, 0f), new Vector3(0.028f, 0.24f, 0.96f), mats.WindowGlassDaylight);
             CreatePart("DoorHandle", PrimitiveType.Cube, root.transform,
-                new Vector3(-0.075f, -0.08f, -0.36f), new Vector3(0.05f, 0.04f, 0.14f), mats.AluminumFrame);
+                new Vector3(-0.083f, -0.08f, -0.36f), new Vector3(0.05f, 0.04f, 0.14f), mats.AluminumFrame);
 
             SavePrefabAndDestroy(root, ClassroomDoorPrefabPath);
         }
@@ -1356,6 +1439,109 @@ namespace SliceVR.UI.Editor
                 TextAlignmentOptions.Center);
 
             SavePrefabAndDestroy(root, BackDutyBoardPrefabPath);
+        }
+
+        /// <summary>9b. Đồng hồ treo tường 3D chạy theo giờ thực Việt Nam (UTC+7), đặt chính giữa trên bảng trực nhật cuối lớp.</summary>
+        private static void BuildWallClockPrefab(ClassroomMaterials mats)
+        {
+            var root = new GameObject("ClassroomWallClock");
+
+            // Vành đồng hồ tròn hướng mặt về local -Z (lật 180° quanh Y khi đặt lên tường sau để hướng vào lớp)
+            CreatePart("ClockRim", PrimitiveType.Cylinder, root.transform,
+                Vector3.zero, new Vector3(0.68f, 0.024f, 0.68f), mats.ClockFrameDark,
+                Quaternion.Euler(90f, 0f, 0f));
+            CreatePart("ClockInnerRing", PrimitiveType.Cylinder, root.transform,
+                Vector3.zero, new Vector3(0.63f, 0.025f, 0.63f), mats.AluminumFrame,
+                Quaternion.Euler(90f, 0f, 0f));
+            CreatePart("ClockDial", PrimitiveType.Cylinder, root.transform,
+                Vector3.zero, new Vector3(0.605f, 0.026f, 0.605f), mats.ClockDialWhite,
+                Quaternion.Euler(90f, 0f, 0f));
+
+            var faceCanvas = CreateWorldCanvas("ClockFaceCanvas", root.transform, new Vector2(600f, 600f), 0.001f);
+            faceCanvas.transform.localPosition = new Vector3(0f, 0f, -0.0285f);
+
+            var hourTickColor = new Color(0.094f, 0.118f, 0.149f, 1f);   // #181E26
+            var minuteTickColor = new Color(0.361f, 0.396f, 0.439f, 1f); // #5C6570
+            for (var i = 0; i < 60; i++)
+            {
+                var isHour = i % 5 == 0;
+                var rad = (90f - i * 6f) * Mathf.Deg2Rad;
+                var tickGo = new GameObject("Tick_" + i, typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                tickGo.transform.SetParent(faceCanvas.transform, false);
+                var tickRect = tickGo.GetComponent<RectTransform>();
+                tickRect.anchoredPosition = new Vector2(Mathf.Cos(rad) * 274f, Mathf.Sin(rad) * 274f);
+                tickRect.sizeDelta = isHour ? new Vector2(6f, 20f) : new Vector2(2.5f, 10f);
+                tickRect.localRotation = Quaternion.Euler(0f, 0f, -i * 6f);
+                var tickImg = tickGo.GetComponent<UnityEngine.UI.Image>();
+                tickImg.color = isHour ? hourTickColor : minuteTickColor;
+                tickImg.raycastTarget = false;
+            }
+
+            var numeralColor = new Color(0.086f, 0.106f, 0.133f, 1f); // #161B22
+            for (var h = 1; h <= 12; h++)
+            {
+                var rad = (90f - h * 30f) * Mathf.Deg2Rad;
+                CreateText(
+                    "Hour_" + h,
+                    faceCanvas.transform,
+                    h.ToString(),
+                    48f,
+                    FontStyles.Bold,
+                    numeralColor,
+                    new Vector2(Mathf.Cos(rad) * 218f, Mathf.Sin(rad) * 218f),
+                    new Vector2(90f, 64f),
+                    TextAlignmentOptions.Center);
+            }
+
+            CreateText(
+                "TimezoneLabel",
+                faceCanvas.transform,
+                "VN (UTC+7)",
+                20f,
+                FontStyles.Bold,
+                new Color(0.290f, 0.333f, 0.392f, 1f), // #4A5564
+                new Vector2(0f, 92f),
+                new Vector2(220f, 34f),
+                TextAlignmentOptions.Center);
+
+            CreateSolidBar("DigitalBacking", faceCanvas.transform,
+                new Vector2(0f, -104f), new Vector2(164f, 44f), new Color(0.87f, 0.90f, 0.87f, 1f));
+            var digitalText = CreateText(
+                "DigitalTimeText",
+                faceCanvas.transform,
+                "00:00:00",
+                28f,
+                FontStyles.Bold,
+                new Color(0.078f, 0.125f, 0.094f, 1f), // #142018
+                new Vector2(0f, -104f),
+                new Vector2(160f, 40f),
+                TextAlignmentOptions.Center);
+
+            // 3 kim đồng hồ 3D xếp lớp trước mặt số (giờ → phút → giây đỏ → chốt tâm)
+            var hourPivot = CreateGroup("HourHandPivot", root.transform);
+            hourPivot.transform.localPosition = new Vector3(0f, 0f, -0.032f);
+            CreatePart("HourHandBar", PrimitiveType.Cube, hourPivot.transform,
+                new Vector3(0f, 0.068f, 0f), new Vector3(0.018f, 0.175f, 0.004f), mats.ClockHandDark);
+
+            var minutePivot = CreateGroup("MinuteHandPivot", root.transform);
+            minutePivot.transform.localPosition = new Vector3(0f, 0f, -0.037f);
+            CreatePart("MinuteHandBar", PrimitiveType.Cube, minutePivot.transform,
+                new Vector3(0f, 0.095f, 0f), new Vector3(0.012f, 0.245f, 0.004f), mats.ClockHandDark);
+
+            var secondPivot = CreateGroup("SecondHandPivot", root.transform);
+            secondPivot.transform.localPosition = new Vector3(0f, 0f, -0.042f);
+            CreatePart("SecondHandBar", PrimitiveType.Cube, secondPivot.transform,
+                new Vector3(0f, 0.095f, 0f), new Vector3(0.005f, 0.275f, 0.003f), mats.ClockSecondRed);
+
+            CreatePart("CenterPin", PrimitiveType.Cylinder, root.transform,
+                new Vector3(0f, 0f, -0.044f), new Vector3(0.028f, 0.005f, 0.028f), mats.ClockSecondRed,
+                Quaternion.Euler(90f, 0f, 0f));
+
+            var clock = root.AddComponent<ClassroomWallClock>();
+            clock.Configure(hourPivot.transform, minutePivot.transform, secondPivot.transform, digitalText, smoothSeconds: false);
+            clock.ApplyTime(ClassroomWallClock.GetVietnamTime(System.DateTime.UtcNow));
+
+            SavePrefabAndDestroy(root, WallClockPrefabPath);
         }
 
         /// <summary>10. Tủ sắt đựng đồ 2 cánh đặt góc dưới bên trái phòng học (y = 0 local là mặt sàn).</summary>
@@ -1479,36 +1665,44 @@ namespace SliceVR.UI.Editor
 
         private static ClassroomMaterials CreateMaterials()
         {
-            var floorTex = CreateClassroomTileTexture(MaterialFolder + "/ClassroomFloorTile.png");
+            var floorTex = LoadClassroomTexture(FloorTileTexturePath, TextureWrapMode.Repeat)
+                           ?? CreateClassroomTileTexture(FloorTileTexturePath);
+            var deskWoodTex = LoadClassroomTexture(DeskWoodTexturePath, TextureWrapMode.Repeat);
+            var windowDaylightTex = LoadClassroomTexture(WindowDaylightTexturePath, TextureWrapMode.Clamp);
+            var curtainFabricTex = LoadClassroomTexture(CurtainFabricTexturePath, TextureWrapMode.Repeat);
+            var wallPlasterTex = LoadClassroomTexture(WallPlasterTexturePath, TextureWrapMode.Repeat);
+            var windowFramePaintTex = LoadClassroomTexture(WindowFramePaintTexturePath, TextureWrapMode.Repeat);
+            var platformStoneTex = LoadClassroomTexture(PlatformStoneTexturePath, TextureWrapMode.Repeat);
             var blackboardTex = CreateBlackboardTexture(MaterialFolder + "/BlackboardSurface.png");
+            var backDutyBoardTex = CreateBackDutyBoardTexture(BackDutyBoardTexturePath);
             var bookCoverTex = LoadBookCoverTexture(BookCoverTexturePath);
 
             return new ClassroomMaterials
             {
-                Floor = CreateUrpMaterial(MaterialFolder + "/ClassroomFloor.mat", new Color(0.96f, 0.95f, 0.92f), 0.36f, 0.02f, floorTex, new Vector2(12f, 14f)),
-                MintWall = CreateUrpMaterial(MaterialFolder + "/ClassroomMintWall.mat", new Color(0.73f, 0.87f, 0.82f), 0.12f),
-                MintLowerWall = CreateUrpMaterial(MaterialFolder + "/ClassroomMintLower.mat", new Color(0.66f, 0.82f, 0.77f), 0.18f),
-                CeilingWhite = CreateUrpMaterial(MaterialFolder + "/ClassroomCeiling.mat", new Color(0.96f, 0.96f, 0.94f), 0.10f),
+                Floor = CreateUrpMaterial(MaterialFolder + "/ClassroomFloor.mat", new Color(0.98f, 0.98f, 0.97f), 0.32f, 0.02f, floorTex, new Vector2(10f, 12f)),
+                MintWall = CreateUrpMaterial(MaterialFolder + "/ClassroomMintWall.mat", new Color(0.80f, 0.93f, 0.88f), 0.08f, 0f, wallPlasterTex, new Vector2(4f, 2f)),
+                MintLowerWall = CreateUrpMaterial(MaterialFolder + "/ClassroomMintLower.mat", new Color(0.72f, 0.87f, 0.82f), 0.15f, 0f, wallPlasterTex, new Vector2(5f, 1f)),
+                CeilingWhite = CreateUrpMaterial(MaterialFolder + "/ClassroomCeiling.mat", new Color(0.99f, 0.99f, 0.98f), 0.06f, 0f, wallPlasterTex, new Vector2(4f, 5f)),
                 BlackboardMat = CreateUrpMaterial(MaterialFolder + "/Blackboard.mat", Color.white, 0.08f, 0f, blackboardTex),
                 AluminumFrame = CreateUrpMaterial(MaterialFolder + "/AluminumFrame.mat", new Color(0.80f, 0.83f, 0.86f), 0.55f, 0.45f),
                 BannerRed = CreateUrpMaterial(MaterialFolder + "/BannerRed.mat", new Color(0.76f, 0.14f, 0.16f), 0.15f),
                 BannerGold = CreateUrpMaterial(MaterialFolder + "/BannerGold.mat", new Color(0.96f, 0.82f, 0.24f), 0.35f, 0.15f),
                 ChalkWhite = CreateUrpMaterial(MaterialFolder + "/ChalkWhite.mat", new Color(0.96f, 0.96f, 0.94f), 0.05f),
-                EraserWood = CreateUrpMaterial(MaterialFolder + "/EraserWood.mat", new Color(0.55f, 0.36f, 0.22f), 0.20f),
+                EraserWood = CreateUrpMaterial(MaterialFolder + "/EraserWood.mat", new Color(0.95f, 0.90f, 0.84f), 0.20f, 0f, deskWoodTex, Vector2.one),
                 SwitchPanelBody = CreateUrpMaterial(MaterialFolder + "/ClassroomSwitchPanelBody.mat", new Color(0.93f, 0.94f, 0.93f), 0.25f),
                 SwitchRocker = CreateUrpMaterial(MaterialFolder + "/ClassroomSwitchRocker.mat", new Color(0.98f, 0.98f, 0.97f), 0.35f),
-                WindowFrameWood = CreateUrpMaterial(MaterialFolder + "/WindowFrameWood.mat", new Color(0.45f, 0.34f, 0.24f), 0.28f),
-                WindowGlassDaylight = CreateUnlitUrpMaterial(MaterialFolder + "/WindowGlassDaylight.mat", new Color(0.90f, 0.96f, 1.00f)),
+                WindowFrameWood = CreateUrpMaterial(MaterialFolder + "/WindowFrameWood.mat", new Color(0.98f, 0.97f, 0.93f), 0.24f, 0f, windowFramePaintTex, new Vector2(2f, 2f)),
+                WindowGlassDaylight = CreateUnlitUrpMaterial(MaterialFolder + "/WindowGlassDaylight.mat", new Color(0.96f, 0.98f, 0.96f), windowDaylightTex, Vector2.one),
                 WindowBarsWhite = CreateUrpMaterial(MaterialFolder + "/WindowBarsWhite.mat", new Color(0.86f, 0.89f, 0.90f), 0.40f, 0.25f),
-                CurtainRedPink = CreateUrpMaterial(MaterialFolder + "/CurtainRedPink.mat", new Color(0.78f, 0.11f, 0.36f), 0.08f),
-                DeskWood = CreateUrpMaterial(MaterialFolder + "/StudentDeskWood.mat", new Color(0.87f, 0.74f, 0.50f), 0.30f),
+                CurtainRedPink = CreateUrpMaterial(MaterialFolder + "/CurtainRedPink.mat", new Color(0.96f, 0.98f, 0.96f), 0.06f, 0f, curtainFabricTex, new Vector2(2f, 1f)),
+                DeskWood = CreateUrpMaterial(MaterialFolder + "/StudentDeskWood.mat", new Color(1.00f, 0.98f, 0.95f), 0.30f, 0f, deskWoodTex, Vector2.one),
                 FanTeal = CreateUrpMaterial(MaterialFolder + "/CeilingFanTeal.mat", new Color(0.36f, 0.68f, 0.61f), 0.42f, 0.15f),
                 LightTubeGlow = CreateEmissiveUrpMaterial(MaterialFolder + "/FluorescentTubeGlow.mat", Color.white, Color.white * 1.65f),
                 LightHousingWhite = CreateUrpMaterial(MaterialFolder + "/LightHousingWhite.mat", new Color(0.90f, 0.92f, 0.93f), 0.35f),
-                PedestalStone = CreateUrpMaterial(MaterialFolder + "/PedestalStone.mat", new Color(0.88f, 0.89f, 0.87f), 0.30f),
-                PedestalAccent = CreateEmissiveUrpMaterial(MaterialFolder + "/PedestalAccent.mat", new Color(0.08f, 0.54f, 0.82f), new Color(0.10f, 0.62f, 0.92f) * 0.85f),
-                DoorWood = CreateUrpMaterial(MaterialFolder + "/ClassroomDoorWood.mat", new Color(0.65f, 0.80f, 0.74f), 0.25f),
-                BackDutyBoardMat = CreateUrpMaterial(MaterialFolder + "/BackDutyBoard.mat", new Color(0.102f, 0.114f, 0.125f), 0.08f),
+                PedestalStone = CreateUrpMaterial(MaterialFolder + "/PedestalStone.mat", new Color(0.96f, 0.96f, 0.95f), 0.30f, 0f, platformStoneTex, new Vector2(5f, 1.5f)),
+                PedestalAccent = CreateEmissiveUrpMaterial(MaterialFolder + "/PedestalAccent.mat", new Color(0.28f, 0.30f, 0.32f), Color.black, 0.26f, 0.18f),
+                DoorWood = CreateUrpMaterial(MaterialFolder + "/ClassroomDoorWood.mat", new Color(0.96f, 0.93f, 0.88f), 0.28f, 0f, deskWoodTex, new Vector2(1f, 2f)),
+                BackDutyBoardMat = CreateUrpMaterial(MaterialFolder + "/BackDutyBoard.mat", Color.white, 0.08f, 0f, backDutyBoardTex, Vector2.one),
                 MetalCabinetGray = CreateUrpMaterial(MaterialFolder + "/MetalCabinetGray.mat", new Color(0.72f, 0.76f, 0.79f), 0.42f, 0.35f),
                 MetalCabinetDoor = CreateUrpMaterial(MaterialFolder + "/MetalCabinetDoor.mat", new Color(0.78f, 0.81f, 0.84f), 0.45f, 0.35f),
                 MetalCabinetDark = CreateUrpMaterial(MaterialFolder + "/MetalCabinetDark.mat", new Color(0.28f, 0.31f, 0.34f), 0.25f, 0.25f),
@@ -1518,8 +1712,35 @@ namespace SliceVR.UI.Editor
                 BookPaperCream = CreateUrpMaterial(MaterialFolder + "/BookPaperCream.mat", new Color(0.98f, 0.98f, 0.99f), 0.08f),
                 BookCoverWhite = CreateUrpMaterial(MaterialFolder + "/BookCoverWhite.mat", new Color(0.95f, 0.96f, 0.98f), 0.14f),
                 BookTrimNavy = CreateUrpMaterial(MaterialFolder + "/BookTrimNavy.mat", new Color(0.08f, 0.14f, 0.40f), 0.22f),
-                BookCoverTop = CreateUrpMaterial(MaterialFolder + "/AttendanceBookCover.mat", Color.white, 0.10f, 0f, bookCoverTex)
+                BookCoverTop = CreateUrpMaterial(MaterialFolder + "/AttendanceBookCover.mat", Color.white, 0.10f, 0f, bookCoverTex),
+                ClockFrameDark = CreateUrpMaterial(MaterialFolder + "/ClockFrameDark.mat", new Color(0.18f, 0.17f, 0.16f), 0.38f, 0.25f),
+                ClockDialWhite = CreateUrpMaterial(MaterialFolder + "/ClockDialWhite.mat", new Color(0.97f, 0.97f, 0.95f), 0.10f),
+                ClockHandDark = CreateUrpMaterial(MaterialFolder + "/ClockHandDark.mat", new Color(0.10f, 0.11f, 0.13f), 0.20f),
+                ClockSecondRed = CreateUrpMaterial(MaterialFolder + "/ClockSecondRed.mat", new Color(0.80f, 0.13f, 0.15f), 0.25f)
             };
+        }
+
+        private static Texture2D LoadClassroomTexture(string assetPath, TextureWrapMode wrapMode)
+        {
+            if (!System.IO.File.Exists(assetPath))
+            {
+                return null;
+            }
+
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.sRGBTexture = true;
+                importer.mipmapEnabled = true;
+                importer.wrapMode = wrapMode;
+                importer.anisoLevel = 4;
+                importer.maxTextureSize = 1024;
+                importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
         }
 
         private static Texture2D LoadBookCoverTexture(string assetPath)
@@ -1669,6 +1890,52 @@ namespace SliceVR.UI.Editor
             var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
             if (importer != null)
             {
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.anisoLevel = 4;
+                importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+        }
+
+        /// <summary>
+        /// Sinh texture nền bảng trực nhật cuối lớp (512x320) kèm lớp bụi phấn xóa mờ nhẹ,
+        /// không vẽ hình để giữ độ tương phản cao cho chữ lịch trực nhật.
+        /// </summary>
+        private static Texture2D CreateBackDutyBoardTexture(string assetPath)
+        {
+            const int width = 512;
+            const int height = 320;
+            var tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            var bgDark = new Color(0.102f, 0.114f, 0.125f, 1f); // #1A1D20
+
+            for (var y = 0; y < height; y++)
+            {
+                for (var x = 0; x < width; x++)
+                {
+                    var haze = (Mathf.Sin(x * 0.036f + y * 0.022f) * 0.5f + 0.5f)
+                             * (Mathf.Sin(x * 0.019f - y * 0.041f) * 0.5f + 0.5f);
+                    var swipe = Mathf.Sin(x * 0.014f + Mathf.Sin(y * 0.055f) * 0.8f) * 0.5f + 0.5f;
+                    var centerFade = 1f - Mathf.Clamp01(new Vector2(
+                        (x - width * 0.5f) / (width * 0.55f),
+                        (y - height * 0.5f) / (height * 0.62f)).magnitude);
+                    var dust = (haze * 0.65f + swipe * 0.35f) * centerFade * 0.038f;
+                    tex.SetPixel(x, y, new Color(bgDark.r + dust, bgDark.g + dust, bgDark.b + dust, 1f));
+                }
+            }
+
+            tex.Apply();
+            var pngBytes = tex.EncodeToPNG();
+            Object.DestroyImmediate(tex);
+
+            System.IO.File.WriteAllBytes(assetPath, pngBytes);
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.sRGBTexture = true;
                 importer.wrapMode = TextureWrapMode.Clamp;
                 importer.anisoLevel = 4;
                 importer.SaveAndReimport();
@@ -1935,14 +2202,13 @@ namespace SliceVR.UI.Editor
 
             if (mainTex != null)
             {
+                var scale = tiling ?? Vector2.one;
                 mat.mainTexture = mainTex;
+                mat.mainTextureScale = scale;
                 if (mat.HasProperty("_BaseMap"))
                 {
                     mat.SetTexture("_BaseMap", mainTex);
-                    if (tiling.HasValue)
-                    {
-                        mat.SetTextureScale("_BaseMap", tiling.Value);
-                    }
+                    mat.SetTextureScale("_BaseMap", scale);
                 }
             }
 
@@ -1950,7 +2216,11 @@ namespace SliceVR.UI.Editor
             return mat;
         }
 
-        private static Material CreateUnlitUrpMaterial(string assetPath, Color color)
+        private static Material CreateUnlitUrpMaterial(
+            string assetPath,
+            Color color,
+            Texture2D mainTex = null,
+            Vector2? tiling = null)
         {
             var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
             var mat = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
@@ -1970,13 +2240,30 @@ namespace SliceVR.UI.Editor
                 mat.SetColor("_BaseColor", color);
             }
 
+            if (mainTex != null)
+            {
+                var scale = tiling ?? Vector2.one;
+                mat.mainTexture = mainTex;
+                mat.mainTextureScale = scale;
+                if (mat.HasProperty("_BaseMap"))
+                {
+                    mat.SetTexture("_BaseMap", mainTex);
+                    mat.SetTextureScale("_BaseMap", scale);
+                }
+            }
+
             EditorUtility.SetDirty(mat);
             return mat;
         }
 
-        private static Material CreateEmissiveUrpMaterial(string assetPath, Color baseColor, Color emissionColor)
+        private static Material CreateEmissiveUrpMaterial(
+            string assetPath,
+            Color baseColor,
+            Color emissionColor,
+            float smoothness = 0.55f,
+            float metallic = 0.05f)
         {
-            var mat = CreateUrpMaterial(assetPath, baseColor, 0.55f, 0.05f);
+            var mat = CreateUrpMaterial(assetPath, baseColor, smoothness, metallic);
             mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             mat.EnableKeyword("_EMISSION");
             if (mat.HasProperty("_EmissionColor"))

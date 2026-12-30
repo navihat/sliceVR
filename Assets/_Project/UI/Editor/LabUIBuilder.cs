@@ -267,13 +267,21 @@ namespace SliceVR.UI.Editor
             tooltipBoxGo.SetActive(false);
 
             // 5. Thẻ Thử thách thao tác khám phá mặt cong (đặt ngay dưới hộp thuyết minh, phía trên mô hình 3D)
-            var challengeCanvas = CreateWorldCanvas("ChallengeBannerCanvas", root.transform, new Vector2(880f, 154f), 0.0017f);
+            var challengeCanvas = CreateWorldCanvas("ChallengeBannerCanvas", root.transform, new Vector2(880f, 164f), 0.00185f);
             challengeCanvas.transform.localPosition = new Vector3(0f, 0.62f, distance);
             challengeCanvas.transform.localRotation = Quaternion.Euler(-8f, 0f, 0f);
+            var challengeCanvasComp = challengeCanvas.GetComponent<Canvas>();
+            if (challengeCanvasComp != null)
+            {
+                challengeCanvasComp.sortingOrder = 5;
+            }
 
             var challengeCard = CreateGlassCard("ChallengeCard", challengeCanvas.transform, TooltipBgColor, glassButtonSprite,
-                Vector2.zero, new Vector2(880f, 154f));
+                Vector2.zero, new Vector2(880f, 164f));
             var challengeCardBg = challengeCard.GetComponent<UnityEngine.UI.Image>();
+            challengeCardBg.sprite = null;
+            challengeCardBg.type = UnityEngine.UI.Image.Type.Simple;
+            challengeCardBg.color = new Color(0.03f, 0.08f, 0.16f, 1.00f);
 
             var challengeAccentGo = new GameObject("ChallengeAccentBar", typeof(RectTransform), typeof(UnityEngine.UI.Image));
             challengeAccentGo.transform.SetParent(challengeCard.transform, false);
@@ -281,24 +289,26 @@ namespace SliceVR.UI.Editor
             challengeAccentRect.anchoredPosition = new Vector2(-422f, 0f);
             challengeAccentRect.sizeDelta = new Vector2(6f, 108f);
             var challengeAccentImg = challengeAccentGo.GetComponent<UnityEngine.UI.Image>();
-            challengeAccentImg.color = CyanAccentColor;
+            challengeAccentImg.color = new Color(0.36f, 0.88f, 1.00f, 1.00f);
             challengeAccentImg.raycastTarget = false;
 
             var challengeHeader = CreateLabel("ChallengeHeaderText", challengeCard.transform,
-                "THỬ THÁCH 1/5  ·  Hai đường thẳng cắt nhau", 22, FontStyles.Bold, CyanAccentColor,
-                new Vector2(-158f, 42f), new Vector2(492f, 34f), TextAlignmentOptions.Left);
+                "THỬ THÁCH 1/5  ·  Hai đường thẳng cắt nhau", 23, FontStyles.Bold, new Color(0.36f, 0.88f, 1.00f, 1.00f),
+                new Vector2(-84f, 46f), new Vector2(640f, 36f), TextAlignmentOptions.Left);
             var challengeProgress = CreateLabel("ChallengeProgressText", challengeCard.transform,
-                "Đã khám phá: 0/5", 19, FontStyles.Bold, MutedTextColor,
-                new Vector2(266f, 42f), new Vector2(286f, 32f), TextAlignmentOptions.Right);
+                "Đã khám phá: 0/5", 21, FontStyles.Bold, new Color(0.84f, 0.92f, 1.00f, 1.00f),
+                new Vector2(310f, 46f), new Vector2(210f, 34f), TextAlignmentOptions.Right);
             var challengeBody = CreateLabel("ChallengeBodyText", challengeCard.transform,
                 "Chọn mặt Yên ngựa (z = x² − y²) rồi cắt để thấy thiết diện là 2 đường thẳng cắt nhau.",
-                22, FontStyles.Normal, HeaderTextColor,
-                new Vector2(-122f, -16f), new Vector2(562f, 76f), TextAlignmentOptions.Left);
+                23, FontStyles.Bold, Color.white,
+                new Vector2(-126f, -18f), new Vector2(554f, 88f), TextAlignmentOptions.Left);
 
             var challengePrevBtn = CreateGazeButton("ChallengePrevButton", challengeCard.transform, config, glassButtonSprite, ringSprite,
-                "Trước", new Vector2(248f, -18f), new Vector2(112f, 50f), 20);
+                "Trước", new Vector2(232f, -18f), new Vector2(124f, 50f), 22);
             var challengeNextBtn = CreateGazeButton("ChallengeNextButton", challengeCard.transform, config, glassButtonSprite, ringSprite,
-                "Tiếp", new Vector2(368f, -18f), new Vector2(112f, 50f), 20);
+                "Tiếp", new Vector2(364f, -18f), new Vector2(124f, 50f), 22);
+            ConfigureSingleLineChallengeButtonLabel(challengePrevBtn);
+            ConfigureSingleLineChallengeButtonLabel(challengeNextBtn);
 
             var challengePanel = challengeCanvas.AddComponent<DiscoveryChallengePanel>();
             challengePanel.Configure(
@@ -678,6 +688,35 @@ namespace SliceVR.UI.Editor
             var button = go.GetComponent<GazeButton>();
             button.Configure(config, bg, progressImg, label);
             return button;
+        }
+
+        private static void ConfigureSingleLineChallengeButtonLabel(GazeButton button)
+        {
+            if (button == null)
+            {
+                return;
+            }
+
+            var labelTransform = button.transform.Find("Label");
+            if (labelTransform == null)
+            {
+                return;
+            }
+
+            var labelRect = labelTransform.GetComponent<RectTransform>();
+            if (labelRect != null)
+            {
+                labelRect.anchoredPosition = new Vector2(-14f, 0f);
+                labelRect.sizeDelta = new Vector2(86f, 40f);
+            }
+
+            var tmp = labelTransform.GetComponent<TMP_Text>();
+            if (tmp != null)
+            {
+                tmp.fontSize = 22f;
+                tmp.color = Color.white;
+                tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            }
         }
 
         private static Sprite CreateRingSprite(string assetPath)

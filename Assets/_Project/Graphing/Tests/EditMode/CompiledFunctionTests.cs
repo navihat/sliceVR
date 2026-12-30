@@ -55,6 +55,13 @@ namespace SliceVR.Graphing.Tests
             yield return new TestCaseData("2πx", 1.0, 2 * Math.PI);
             yield return new TestCaseData("pi", 0.0, Math.PI);
 
+            // Thứ tự toán hạng trên ngăn xếp, mũ 2 và 3 cạnh mũ khác
+            yield return new TestCaseData("x - (2 - (3 - x))", 5.0, 1.0);
+            yield return new TestCaseData("12/x/2", 3.0, 2.0);
+            yield return new TestCaseData("x^-2", 2.0, 0.25);
+            yield return new TestCaseData("2^x", 3.0, 8.0);
+            yield return new TestCaseData("x^4", 2.0, 16.0);
+
             // Cách viết kiểu Việt Nam / ký tự Unicode
             yield return new TestCaseData("0,5x", 4.0, 2.0);
             yield return new TestCaseData("3 − 2x", 1.0, 1.0);
@@ -72,7 +79,7 @@ namespace SliceVR.Graphing.Tests
         {
             Assert.IsTrue(CompiledFunction.TryCompile(input, out var function, out var error), error);
 
-            Assert.AreEqual(expected, function.Evaluate(x), Tolerance, function.NCalcText);
+            Assert.AreEqual(expected, function.Evaluate(x), Tolerance, input);
         }
 
         private static IEnumerable<TestCaseData> ErrorCases()

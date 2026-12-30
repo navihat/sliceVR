@@ -20,7 +20,7 @@ $Staging = (Resolve-Path -LiteralPath $Staging).Path
 if ((Split-Path $Staging -Parent) -ne (Resolve-Path $env:TEMP).Path -or
     (Split-Path $Staging -Leaf) -notlike 'SliceVR-P0-*' -or
     (Get-Content "$Staging/p0-revision.txt") -ne $revision -or
-    (Get-Item "$Staging/Assets/Plugins/NCalc.dll").Length -lt 500) {
+    (Get-Item "$Staging/Assets/TextMesh Pro/Fonts/LiberationSans.ttf").Length -lt 500) {
     throw 'Cần bản sao P0 đúng commit và đủ dữ liệu Git LFS.'
 }
 Write-Output "Staging $Staging"

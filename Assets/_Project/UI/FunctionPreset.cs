@@ -15,7 +15,7 @@ namespace SliceVR.UI
         [Tooltip("Biểu thức hiển thị đẹp cho người dùng")]
         [SerializeField] private string _displayFormula = "z = x² − y²";
 
-        [Tooltip("Biểu thức truyền vào NCalc / SurfaceRenderer")]
+        [Tooltip("Biểu thức truyền vào SurfaceRenderer")]
         [SerializeField] private string _expression = "x^2 - y^2";
 
         [Tooltip("Ghi chú ngắn về ý nghĩa toán học")]

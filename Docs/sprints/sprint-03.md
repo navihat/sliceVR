@@ -161,7 +161,7 @@ Thử trong Editor bằng **Tab**, **W/A/S/D** và **Space**. Trong Main chưa n
 | 1. Bài toán                         | Lý do dùng VR, người dùng, phạm vi                                                                                                        | Thái         |
 | 2. Thiết kế                         | Kiến trúc, cảnh 3D, kịch bản sử dụng                                                                                                     | Hùng         |
 | 3. Cài đặt                         | Mặt cong và lát cắt (Thái); stereo, theo vết đầu, nhìn giữ, tránh say VR (Duy); bảng điều khiển và bảng 2D (Hùng)             | Cả nhóm     |
-| 4. Phần kế thừa và phần tự làm | Kế thừa từ 3d_grapher: NCalc, parser, `CurveGeometry`, `DomainValidator`. Tự làm: mặt cong, lát cắt, hệ trục, cảnh, tương tác | Thái         |
+| 4. Phần kế thừa và phần tự làm | Kế thừa từ 3d_grapher: parser, `CurveGeometry`, `DomainValidator`. Tự làm: phần tính giá trị biểu thức (thay NCalc), mặt cong, lát cắt, hệ trục, cảnh, tương tác | Thái         |
 | 5. Thử nghiệm và đánh giá       | Kịch bản, kết quả phỏng vấn, độ trôi, bình luận                                                                                      | Hùng, Duy    |
 | 6. Hạn chế và hướng phát triển | Chưa chỉnh méo thấu kính; các tính năng đã hoãn                                                                                      | Duy           |
 

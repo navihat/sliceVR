@@ -11,6 +11,81 @@ namespace SliceVR.Sandbox.Tests
 {
     public sealed class RoomViewTests
     {
+        [TestCase(.39f, .29f, true)]
+        [TestCase(.41f, .1f, false)]
+        [TestCase(.2f, .31f, false)]
+        public void TwoShortTapsAreRequiredAndConsumedOnce(float gap, float duration, bool expected)
+        {
+            var taps = new DoubleTapDetector();
+            Assert.False(taps.Sample(true, 0));
+            Assert.False(taps.Sample(false, .1f));
+            float next = .1f + gap;
+            Assert.False(taps.Sample(true, next));
+            Assert.False(taps.Sample(true, next + duration / 2));
+            Assert.AreEqual(expected, taps.Sample(false, next + duration));
+            if (!expected) return;
+            Assert.False(taps.Sample(true, next + duration + .05f));
+            Assert.False(taps.Sample(false, next + duration + .1f));
+        }
+
+        [Test]
+        public void CancelOrPauseForgetsPendingTap()
+        {
+            var taps = new DoubleTapDetector();
+            taps.Sample(true, 0);
+            taps.Sample(false, .1f);
+            taps.Reset();
+            taps.Sample(true, .2f);
+            Assert.False(taps.Sample(false, .3f));
+        }
+
+        [TestCase(.69f, .71f, false)]
+        [TestCase(.71f, .69f, false)]
+        [TestCase(.70f, .70f, true)]
+        public void BoxMustClearBothEyes(float left, float right, bool expected)
+        {
+            Assert.AreEqual(expected, DuyRoomBox.ClearOfEyes(Vector3.zero,
+                Vector3.left * left, Vector3.right * right));
+        }
+
+        [Test]
+        public void ViewedSidesKeepTheSameDisplayOrder()
+        {
+            Assert.AreEqual("Đã xem 0/4", DuyRoomStatusView.FormatProgress(0));
+            Assert.AreEqual("Đã xem 2/4 · Phải · Sau",
+                DuyRoomStatusView.FormatProgress(RoomPoseSpace.Sides.Back | RoomPoseSpace.Sides.Right));
+        }
+
+        [UnityTest]
+        public IEnumerator ClosingControllerViewsDiscardsUnsavedRotation()
+        {
+            yield return new EnterPlayMode();
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Sandbox/Duy.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            var router = VRControlsRouter.Instance;
+            var settings = new GameObject("Settings").AddComponent<VRControlsSettingsUI>();
+            settings.Open();
+            var original = router.ActiveProfile.invertH;
+            settings.Draft.invertH = !original;
+            settings.VrAvailable = true;
+            settings.ShowVr(true);
+            Assert.True(settings.InVr);
+            settings.ShowVr(false);
+            Assert.AreNotEqual(original, settings.Draft.invertH);
+            settings.ToggleAxes();
+            Assert.True(settings.Setup.DetectingAxes);
+            settings.ToggleAxes();
+            Assert.False(settings.Setup.DetectingAxes);
+            settings.Close();
+            Assert.False(router.SettingsModalOpen);
+            settings.Open();
+            Assert.AreEqual(original, settings.Draft.invertH);
+            settings.Close();
+            Object.Destroy(settings.gameObject);
+            yield return new ExitPlayMode();
+        }
+
         [UnityTest]
         public IEnumerator WalkingChangesGraphProjectionButPreservesPanelsAndGaze()
         {

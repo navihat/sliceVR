@@ -8,6 +8,65 @@ namespace SliceVR.XR.Tests
         private static Pose At(float x, float pitch = 0) =>
             new Pose(Vector3.right * x, Quaternion.Euler(pitch, 0, 0));
 
+        [Test]
+        public void DiagnosticPollsLossTwicePerSecondButReportsTransitionsImmediately()
+        {
+            var diagnostics = new RoomDiagnostics();
+            const RoomSession.Phase hold = RoomSession.Phase.Hold;
+            Assert.True(diagnostics.ShouldCheck(1, hold, false));
+            Assert.True(diagnostics.Record(1, hold, "STALE"));
+            Assert.False(diagnostics.ShouldCheck(1.49f, hold, false));
+            Assert.True(diagnostics.ShouldCheck(1.5f, hold, false));
+            Assert.False(diagnostics.Record(1.5f, hold, "STALE"));
+            Assert.True(diagnostics.ShouldCheck(1.51f, hold, true));
+            Assert.True(diagnostics.Record(1.51f, hold, "OK"));
+            Assert.False(diagnostics.ShouldCheck(3f, hold, true));
+            Assert.True(diagnostics.ShouldCheck(3f, hold, false));
+            Assert.True(diagnostics.ShouldCheck(3f, RoomSession.Phase.Live, true));
+            diagnostics.Reset();
+            Assert.True(diagnostics.ShouldCheck(3f, hold, true));
+        }
+
+        [TestCase("INSUFFICIENT_LIGHT", "Thiếu sáng")]
+        [TestCase("INSUFFICIENT_FEATURES", "Ít chi tiết")]
+        [TestCase("EXCESSIVE_MOTION", "chuyển động nhanh")]
+        [TestCase("STALE", "Gián đoạn")]
+        [TestCase("OUT_OF_ORDER", "Gián đoạn")]
+        [TestCase(null, "Mất định vị")]
+        public void LostTrackingExplainsTheReason(string reason, string expected)
+        {
+            StringAssert.Contains(expected, RoomDiagnostics.LossHint(reason));
+        }
+
+        [Test]
+        public void RoomPreviewFollowsOpticalCentersAndRestoresSecondEye()
+        {
+            var parent = new GameObject("Rig");
+            try
+            {
+                var preview = new RoomPreviewView(parent.transform);
+                var cover = parent.transform.Find("Room tracking status");
+                var left = (RectTransform)cover.GetChild(0);
+                var right = (RectTransform)cover.GetChild(2);
+                var l = new Vector2(.276f, .5f);
+                var r = new Vector2(.724f, .5f);
+                preview.Layout(false, l, r);
+                Assert.AreEqual(l.x, left.anchorMin.x);
+                Assert.AreEqual(r.x, right.anchorMin.x);
+                preview.Layout(true, Vector2.one * .5f, Vector2.one * .5f);
+                Assert.False(right.gameObject.activeSelf);
+                Assert.AreEqual(.5f, left.anchorMin.x);
+                preview.Layout(false, l, r);
+                Assert.True(right.gameObject.activeSelf);
+                Assert.AreEqual(l.x, left.anchorMin.x);
+                preview.Hide();
+                Assert.False(preview.Visible);
+                preview.Show("Đã tìm lại mốc");
+                Assert.True(preview.Visible);
+            }
+            finally { Object.DestroyImmediate(parent); }
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void CameraWaitsForBothFocusAndResume(bool pauseFirst)

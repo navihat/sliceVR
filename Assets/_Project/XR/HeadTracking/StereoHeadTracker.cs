@@ -7,7 +7,7 @@ namespace SliceVR.XR
 {
     /// <summary>
     /// Stereo tự dựng (phương án S1-02): hai camera con chia đôi màn hình, lệch nhau một khoảng IPD;
-    /// mặc định dùng AttitudeSensor (3DoF). Riêng Duy Room đọc cả vị trí và góc từ một anchor.
+    /// mặc định dùng AttitudeSensor (3DoF). Các bản Room đọc cả vị trí và góc từ một anchor.
     /// Chưa chỉnh méo thấu kính. Màn hình phải đặt Landscape Left.
     /// Trong Editor (không có cảm biến): giữ chuột phải và kéo để nhìn quanh.
     /// </summary>
@@ -79,13 +79,18 @@ namespace SliceVR.XR
         {
             HasCustomCalibration = true;
 #if SLICEVR_ROOM && UNITY_ANDROID && !UNITY_EDITOR
-            if (!_room)
-            {
-                _room = gameObject.AddComponent<RoomTracking>();
-                RoomEnabled = RoomBlocked = true;
-            }
+            EnableRoomTracking();
 #endif
         }
+
+#if UNITY_ANDROID && !UNITY_EDITOR && (SLICEVR_ROOM || SLICEVR_MAIN_ROOM)
+        private void EnableRoomTracking()
+        {
+            if (_room) return;
+            _room = gameObject.AddComponent<RoomTracking>();
+            RoomEnabled = RoomBlocked = true;
+        }
+#endif
 
         private void Awake()
         {
@@ -98,6 +103,10 @@ namespace SliceVR.XR
             DisplayPacing.Start();
             SetupEye(_leftEye, new Rect(0f, 0f, 0.5f, 1f), -_ipd / 2f);
             SetupEye(_rightEye, new Rect(0.5f, 0f, 0.5f, 1f), _ipd / 2f);
+#if SLICEVR_MAIN_ROOM && UNITY_ANDROID && !UNITY_EDITOR
+            // Main giữ cơ chế chạm đúp và căn hướng của VRParkShortcutBridge.
+            EnableRoomTracking();
+#endif
         }
 
         private void OnEnable()

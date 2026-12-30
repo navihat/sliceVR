@@ -77,6 +77,7 @@ namespace SliceVR.UI.Editor
             public Material SwitchRocker;
             public Material WindowFrameWood;
             public Material WindowGlassDaylight;
+            public Material WindowGlassCorridor;
             public Material WindowBarsWhite;
             public Material CurtainRedPink;
             public Material DeskWood;
@@ -179,6 +180,65 @@ namespace SliceVR.UI.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[SliceVR] Đã thêm/cập nhật ClassroomWallClock.prefab vào LabRoom.prefab (giữ nguyên toàn bộ fileID cũ).");
+        }
+
+        [MenuItem("SliceVR/2e. Cập Nhật Kính Hành Lang Tường Phải")]
+        public static void ApplyCorridorGlassToRightWall()
+        {
+            EnsureFolder(MaterialFolder);
+            var corridorGlass = CreateUnlitUrpMaterial(
+                MaterialFolder + "/WindowGlassCorridor.mat",
+                new Color(0.88f, 0.92f, 0.93f));
+            AssetDatabase.SaveAssets();
+
+            var doorRoot = PrefabUtility.LoadPrefabContents(ClassroomDoorPrefabPath);
+            try
+            {
+                AssignChildMaterial(doorRoot.transform, "DoorWindowPane", corridorGlass);
+                AssignChildMaterial(doorRoot.transform, "DoorTransomGlass", corridorGlass);
+                PrefabUtility.SaveAsPrefabAsset(doorRoot, ClassroomDoorPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(doorRoot);
+            }
+
+            var roomRoot = PrefabUtility.LoadPrefabContents(LabRoomPrefabPath);
+            try
+            {
+                AssignChildMaterial(roomRoot.transform, "Windows/ClassroomWindowRight_1/DaylightGlass", corridorGlass);
+                AssignChildMaterial(roomRoot.transform, "Windows/ClassroomWindowRight_2/DaylightGlass", corridorGlass);
+                PrefabUtility.SaveAsPrefabAsset(roomRoot, LabRoomPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(roomRoot);
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[SliceVR] Đã chuyển kính 2 cửa ra vào và 2 cửa sổ tường phải sang kính hành lang không ảnh.");
+        }
+
+        private static void AssignChildMaterial(Transform root, string relativePath, Material material)
+        {
+            if (root == null || material == null)
+            {
+                return;
+            }
+
+            var target = root.Find(relativePath);
+            if (target == null)
+            {
+                Debug.LogWarning("[SliceVR] Không tìm thấy object để gán material: " + relativePath);
+                return;
+            }
+
+            var rend = target.GetComponent<Renderer>();
+            if (rend != null)
+            {
+                rend.sharedMaterial = material;
+            }
         }
 
         /// <summary>
@@ -304,6 +364,11 @@ namespace SliceVR.UI.Editor
             {
                 var winGo = InstantiatePrefabAt(windowPrefab, windows.transform, "ClassroomWindowRight_" + (i + 1),
                     new Vector3(4.88f, 0.42f, rightWindowZPositions[i]), Quaternion.Euler(0f, 90f, 0f));
+                if (winGo != null)
+                {
+                    AssignChildMaterial(winGo.transform, "DaylightGlass", mats.WindowGlassCorridor);
+                }
+
                 CollectCurtainPivot(winGo, curtainDrapePivots);
             }
 
@@ -1358,9 +1423,9 @@ namespace SliceVR.UI.Editor
             CreatePart("DoorLeaf", PrimitiveType.Cube, root.transform,
                 new Vector3(-0.028f, -0.10f, 0f), new Vector3(0.06f, 2.02f, 1.00f), mats.DoorWood);
             CreatePart("DoorWindowPane", PrimitiveType.Cube, root.transform,
-                new Vector3(-0.052f, 0.44f, 0f), new Vector3(0.028f, 0.56f, 0.60f), mats.WindowGlassDaylight);
+                new Vector3(-0.052f, 0.44f, 0f), new Vector3(0.028f, 0.56f, 0.60f), mats.WindowGlassCorridor);
             CreatePart("DoorTransomGlass", PrimitiveType.Cube, root.transform,
-                new Vector3(-0.048f, 0.99f, 0f), new Vector3(0.028f, 0.24f, 0.96f), mats.WindowGlassDaylight);
+                new Vector3(-0.048f, 0.99f, 0f), new Vector3(0.028f, 0.24f, 0.96f), mats.WindowGlassCorridor);
             CreatePart("DoorHandle", PrimitiveType.Cube, root.transform,
                 new Vector3(-0.083f, -0.08f, -0.36f), new Vector3(0.05f, 0.04f, 0.14f), mats.AluminumFrame);
 
@@ -1693,6 +1758,7 @@ namespace SliceVR.UI.Editor
                 SwitchRocker = CreateUrpMaterial(MaterialFolder + "/ClassroomSwitchRocker.mat", new Color(0.98f, 0.98f, 0.97f), 0.35f),
                 WindowFrameWood = CreateUrpMaterial(MaterialFolder + "/WindowFrameWood.mat", new Color(0.98f, 0.97f, 0.93f), 0.24f, 0f, windowFramePaintTex, new Vector2(2f, 2f)),
                 WindowGlassDaylight = CreateUnlitUrpMaterial(MaterialFolder + "/WindowGlassDaylight.mat", new Color(0.96f, 0.98f, 0.96f), windowDaylightTex, Vector2.one),
+                WindowGlassCorridor = CreateUnlitUrpMaterial(MaterialFolder + "/WindowGlassCorridor.mat", new Color(0.88f, 0.92f, 0.93f)),
                 WindowBarsWhite = CreateUrpMaterial(MaterialFolder + "/WindowBarsWhite.mat", new Color(0.86f, 0.89f, 0.90f), 0.40f, 0.25f),
                 CurtainRedPink = CreateUrpMaterial(MaterialFolder + "/CurtainRedPink.mat", new Color(0.96f, 0.98f, 0.96f), 0.06f, 0f, curtainFabricTex, new Vector2(2f, 1f)),
                 DeskWood = CreateUrpMaterial(MaterialFolder + "/StudentDeskWood.mat", new Color(1.00f, 0.98f, 0.95f), 0.30f, 0f, deskWoodTex, Vector2.one),

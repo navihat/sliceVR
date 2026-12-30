@@ -22,7 +22,7 @@ if (!$Staging) {
         throw 'Chỉ dùng bản sao SliceVR trong thư mục tạm.'
     }
 }
-if ((Get-Item "$Staging/Assets/Plugins/NCalc.dll").Length -lt 500) { throw 'Thiếu dữ liệu Git LFS.' }
+if ((Get-Item "$Staging/Assets/TextMesh Pro/Fonts/LiberationSans.ttf").Length -lt 500) { throw 'Thiếu dữ liệu Git LFS.' }
 if (Test-Path "$Staging/Assets/Scenes/Editor/MainDeviceBuild.cs") { throw 'Không dùng lại thư mục dựng Main.' }
 Copy-SliceSources $source $Staging | Out-Null
 Write-Output "Staging $Staging"
